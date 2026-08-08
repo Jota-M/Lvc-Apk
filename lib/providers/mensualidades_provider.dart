@@ -1,0 +1,10 @@
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import '../models/mensualidad.dart';
+import '../services/pago_service.dart';
+
+/// Carga las mensualidades de un estudiante puntual.
+/// Uso: ref.watch(mensualidadesProvider(estudianteId))
+final mensualidadesProvider =
+FutureProvider.family<List<Mensualidad>, int>((ref, estudianteId) async {
+  return PagoService.obtenerMensualidades(estudianteId);
+});
