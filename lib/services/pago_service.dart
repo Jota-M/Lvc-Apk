@@ -2,6 +2,7 @@ import 'api_client.dart';
 import '../models/hijo.dart';
 import '../models/mensualidad.dart';
 import '../models/qr_pago.dart';
+import '../models/qr_pago_multiple.dart';
 
 class PagoService {
   static Future<List<Hijo>> obtenerHijos() async {
@@ -16,6 +17,8 @@ class PagoService {
     final mensualidades = response.data['data']['mensualidades'] as List;
     return mensualidades.map((m) => Mensualidad.fromJson(m)).toList();
   }
+
+  // ── QR de una sola mensualidad ──
 
   static Future<QrPago> generarQr(int mensualidadId) async {
     final response = await ApiClient.instance
@@ -32,5 +35,35 @@ class PagoService {
   static Future<void> cancelarQr(int mensualidadId) async {
     await ApiClient.instance
         .delete('/padre-p/mensualidad/$mensualidadId/cancelar-qr');
+  }
+
+  // ── QR de varias mensualidades juntas (pagar todo de un hijo) ──
+
+  static Future<QrPagoMultiple> generarQrMultiple({
+    required int estudianteId,
+    required List<int> mensualidadIds,
+  }) async {
+    final response = await ApiClient.instance.post(
+      '/padre-p/mensualidades/generar-qr-multiple',
+      data: {
+        'estudiante_id': estudianteId,
+        'mensualidad_ids': mensualidadIds,
+      },
+    );
+    return QrPagoMultiple.fromJson(response.data['data']);
+  }
+
+  static Future<EstadoQr> verificarEstadoQrMultiple(String alias) async {
+    final response = await ApiClient.instance.get(
+      '/padre-p/mensualidades/estado-qr-multiple',
+      queryParameters: {'alias': alias},
+    );
+    return estadoQrFromString(response.data['estado']);
+  }
+
+  static Future<void> cancelarQrMultiple(List<int> mensualidadIds) async {
+    for (final id in mensualidadIds) {
+      await cancelarQr(id);
+    }
   }
 }

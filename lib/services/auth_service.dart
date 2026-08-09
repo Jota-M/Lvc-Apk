@@ -13,8 +13,6 @@ class AuthService {
 
     final data = response.data['data'];
 
-    // Estos campos (accessToken/refreshToken) todavía no existen en el
-    // backend actual — hay que agregarlos en authController.login (Opción B).
     final accessToken = data['accessToken'];
     final refreshToken = data['refreshToken'];
 
@@ -25,7 +23,9 @@ class AuthService {
       );
     }
 
-    return Usuario.fromJson(data['user']);
+    // El login no devuelve los roles del usuario — solo /auth/me los trae.
+    // Pedimos el perfil completo ahora para saber a qué dashboard mandarlo.
+    return me();
   }
 
   static Future<void> logout() async {

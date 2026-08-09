@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'core/theme/app_theme.dart';
+import 'core/role_routes.dart';
 import 'providers/theme_provider.dart';
 import 'providers/auth_provider.dart';
-import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
 class LvcApp extends ConsumerWidget {
@@ -18,7 +18,7 @@ class LvcApp extends ConsumerWidget {
     if (authState.cargando) {
       home = const Scaffold(body: Center(child: CircularProgressIndicator()));
     } else if (authState.autenticado) {
-      home = const HomeScreen();
+      home = resolverPantallaPorRol(authState.usuario!.roles);
     } else {
       home = const LoginScreen();
     }
