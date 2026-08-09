@@ -3,6 +3,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/estudiante_provider.dart';
+import 'notas_screen.dart';
+import 'asistencia_screen.dart';
+import 'horario_screen.dart';
+import 'materias_screen.dart';
+import 'tareas_screen.dart';
 
 class EstudianteShell extends ConsumerWidget {
   const EstudianteShell({super.key});
@@ -50,11 +55,41 @@ class EstudianteShell extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const _ModuloTile(icon: Icons.menu_book_outlined, label: 'Mis materias'),
-          const _ModuloTile(icon: Icons.grade_outlined, label: 'Notas / Boletín'),
-          const _ModuloTile(icon: Icons.fact_check_outlined, label: 'Asistencia'),
-          const _ModuloTile(icon: Icons.calendar_month_outlined, label: 'Horario'),
-          const _ModuloTile(icon: Icons.assignment_outlined, label: 'Tareas'),
+          _ModuloTile(
+            icon: Icons.menu_book_outlined,
+            label: 'Mis materias',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MateriasScreen()),
+            ),
+          ),
+          _ModuloTile(
+            icon: Icons.grade_outlined,
+            label: 'Notas / Boletín',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NotasScreen()),
+            ),
+          ),
+          _ModuloTile(
+            icon: Icons.fact_check_outlined,
+            label: 'Asistencia',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AsistenciaScreen()),
+            ),
+          ),
+          _ModuloTile(
+            icon: Icons.calendar_month_outlined,
+            label: 'Horario',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const HorarioScreen()),
+            ),
+          ),
+          _ModuloTile(
+            icon: Icons.assignment_outlined,
+            label: 'Tareas',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const TareasScreen()),
+            ),
+          ),
         ],
       ),
     );
@@ -111,14 +146,16 @@ class _PerfilNoDisponible extends StatelessWidget {
 }
 
 class _ModuloTile extends StatelessWidget {
-  const _ModuloTile({required this.icon, required this.label});
+  const _ModuloTile({required this.icon, required this.label, this.onTap});
 
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final activo = onTap != null;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       elevation: 0,
@@ -127,10 +164,17 @@ class _ModuloTile extends StatelessWidget {
         side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.3)),
       ),
       child: ListTile(
-        leading: Icon(icon, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
+        leading: Icon(
+          icon,
+          color: activo
+              ? theme.colorScheme.primary
+              : theme.colorScheme.onSurface.withValues(alpha: 0.5),
+        ),
         title: Text(label),
-        trailing: const Chip(label: Text('Próximamente', style: TextStyle(fontSize: 11))),
-        onTap: null,
+        trailing: activo
+            ? const Icon(Icons.chevron_right)
+            : const Chip(label: Text('Próximamente', style: TextStyle(fontSize: 11))),
+        onTap: onTap,
       ),
     );
   }

@@ -1,30 +1,25 @@
-// This is a basic Flutter widget test.
+// Test básico de arranque de la app.
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// Verifica que LvcApp se construye sin errores. Como la pantalla inicial
+// depende de authProvider (login o dashboard según el rol), este test
+// solo comprueba que el árbol de widgets se levanta sin excepciones.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import 'package:lvc_platform/main.dart';
+import 'package:lvc_platform/app.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('LvcApp arranca sin errores', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: LvcApp(),
+      ),
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    // Al no haber sesión iniciada, debería mostrar el loader o el login.
+    // No afirmamos texto específico todavía — solo que no explota.
     await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
   });
 }
