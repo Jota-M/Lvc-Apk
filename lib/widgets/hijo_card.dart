@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import '../models/hijo.dart';
 
 class HijoCard extends StatelessWidget {
-  const HijoCard({super.key, required this.hijo, required this.onTap});
+  const HijoCard({super.key, required this.hijo, required this.onTap, this.mostrarBadgesPago = true});
 
   final Hijo hijo;
   final VoidCallback onTap;
+
+  /// Los badges "X al día" / "X pendientes" son específicos del módulo
+  /// de Pagos — en selectores genéricos de otros módulos (Notas,
+  /// Asistencia, Tareas) no aplican y solo confunden, así que se pueden
+  /// apagar.
+  final bool mostrarBadgesPago;
 
   @override
   Widget build(BuildContext context) {
@@ -61,21 +67,23 @@ class HijoCard extends StatelessWidget {
                         color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        _Badge(
-                          label: '${hijo.mensualidadesPagadas} al día',
-                          color: Colors.green,
-                        ),
-                        const SizedBox(width: 8),
-                        if (tienePendientes)
+                    if (mostrarBadgesPago) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
                           _Badge(
-                            label: '${hijo.mensualidadesPendientes} pendiente${hijo.mensualidadesPendientes == 1 ? '' : 's'}',
-                            color: Colors.redAccent,
+                            label: '${hijo.mensualidadesPagadas} al día',
+                            color: Colors.green,
                           ),
-                      ],
-                    ),
+                          const SizedBox(width: 8),
+                          if (tienePendientes)
+                            _Badge(
+                              label: '${hijo.mensualidadesPendientes} pendiente${hijo.mensualidadesPendientes == 1 ? '' : 's'}',
+                              color: Colors.redAccent,
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

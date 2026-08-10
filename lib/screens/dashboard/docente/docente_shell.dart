@@ -3,6 +3,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/docente_provider.dart';
+import 'asistencia/asistencia_screen.dart';
+import 'notas/notas_screen.dart';
 
 class DocenteShell extends ConsumerWidget {
   const DocenteShell({super.key});
@@ -51,8 +53,24 @@ class DocenteShell extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const _ModuloTile(icon: Icons.grade_outlined, label: 'Calificaciones'),
-          const _ModuloTile(icon: Icons.fact_check_outlined, label: 'Asistencia'),
+          _ModuloTile(
+            icon: Icons.grade_outlined,
+            label: 'Calificaciones',
+            disponible: true,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotasScreen()),
+            ),
+          ),
+          _ModuloTile(
+            icon: Icons.fact_check_outlined,
+            label: 'Asistencia',
+            disponible: true,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AsistenciaScreen()),
+            ),
+          ),
           const _ModuloTile(icon: Icons.calendar_month_outlined, label: 'Horario'),
           const _ModuloTile(icon: Icons.folder_outlined, label: 'Materiales'),
         ],
@@ -111,10 +129,17 @@ class _PerfilNoDisponible extends StatelessWidget {
 }
 
 class _ModuloTile extends StatelessWidget {
-  const _ModuloTile({required this.icon, required this.label});
+  const _ModuloTile({
+    required this.icon,
+    required this.label,
+    this.disponible = false,
+    this.onTap,
+  });
 
   final IconData icon;
   final String label;
+  final bool disponible;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -124,13 +149,22 @@ class _ModuloTile extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.3)),
+        side: BorderSide(
+          color: disponible
+              ? theme.colorScheme.primary.withValues(alpha: 0.4)
+              : theme.dividerColor.withValues(alpha: 0.3),
+        ),
       ),
       child: ListTile(
-        leading: Icon(icon, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
+        leading: Icon(
+          icon,
+          color: disponible ? theme.colorScheme.primary : theme.colorScheme.onSurface.withValues(alpha: 0.5),
+        ),
         title: Text(label),
-        trailing: const Chip(label: Text('Próximamente', style: TextStyle(fontSize: 11))),
-        onTap: null,
+        trailing: disponible
+            ? Icon(Icons.chevron_right, color: theme.colorScheme.primary)
+            : const Chip(label: Text('Próximamente', style: TextStyle(fontSize: 11))),
+        onTap: disponible ? onTap : null,
       ),
     );
   }

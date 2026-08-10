@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../models/qr_pago.dart';
 import '../models/qr_pago_multiple.dart';
-import '../services/pago_service.dart';
+import '../services/padre_pagos_service.dart';
 
 enum QrMultiFlowStatus { idle, cargando, activo, pagado, expirado, error }
 
@@ -35,7 +35,7 @@ class QrMultiFlowNotifier extends Notifier<QrMultiFlowState> {
   Future<void> iniciar({required int estudianteId, required List<int> mensualidadIds}) async {
     state = const QrMultiFlowState(status: QrMultiFlowStatus.cargando);
     try {
-      final qr = await PagoService.generarQrMultiple(
+      final qr = await PadrePagosService.generarQrMultiple(
         estudianteId: estudianteId,
         mensualidadIds: mensualidadIds,
       );
@@ -53,7 +53,7 @@ class QrMultiFlowNotifier extends Notifier<QrMultiFlowState> {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(_intervaloPolling, (_) async {
       try {
-        final estado = await PagoService.verificarEstadoQrMultiple(alias);
+        final estado = await PadrePagosService.verificarEstadoQrMultiple(alias);
         switch (estado) {
           case EstadoQr.pagado:
             _pollTimer?.cancel();
@@ -77,7 +77,7 @@ class QrMultiFlowNotifier extends Notifier<QrMultiFlowState> {
     _pollTimer?.cancel();
     final ids = state.qr?.mensualidadIds ?? [];
     try {
-      await PagoService.cancelarQrMultiple(ids);
+      await PadrePagosService.cancelarQrMultiple(ids);
     } catch (_) {
       // igual salimos del flujo local aunque falle la cancelación remota
     }

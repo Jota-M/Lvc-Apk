@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../models/materia_resumen.dart';
 import '../../../providers/materias_provider.dart';
-import 'materia_detalle_screen.dart';
+import 'materia_hub_screen.dart';
 
 class MateriasScreen extends ConsumerWidget {
   const MateriasScreen({super.key});
@@ -56,7 +56,6 @@ class _MateriaCard extends StatelessWidget {
     final theme = Theme.of(context);
     final color = _colorMateria(item.materiaColor);
     final progreso = item.totalTemas == 0 ? 0.0 : item.temasCompletados / item.totalTemas;
-    final tienePeriodo = item.periodoEvaluacionId != null;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -70,17 +69,16 @@ class _MateriaCard extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: tienePeriodo
-            ? () => Navigator.of(context).push(
+        onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => MateriaDetalleScreen(
+            builder: (_) => MateriaHubScreen(
               materiaNombre: item.materiaNombre,
               gradoMateriaId: item.gradoMateriaId,
-              periodoEvaluacionId: item.periodoEvaluacionId!,
+              asignacionDocenteId: item.asignacionDocenteId,
+              periodoEvaluacionId: item.periodoEvaluacionId,
             ),
           ),
-        )
-            : null,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -122,10 +120,8 @@ class _MateriaCard extends StatelessWidget {
                         Text('nota final', style: TextStyle(fontSize: 9.5, color: Colors.grey.shade500)),
                       ],
                     ),
-                  if (tienePeriodo) ...[
-                    const SizedBox(width: 4),
-                    Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 20),
-                  ],
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 20),
                 ],
               ),
               const SizedBox(height: 14),

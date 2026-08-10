@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../models/notas_materia.dart';
 import '../../../services/estudiante_service.dart';
 
@@ -11,48 +10,53 @@ const Map<String, Color> _dimColores = {
 };
 
 /// Detalle de evaluaciones de una materia en un trimestre.
-/// Reusa NotasPorMateria (armado en el módulo de Notas) — ahora podemos
-/// llamarlo porque /mis-materias nos da el grado_materia_id necesario.
-class MateriaDetalleScreen extends ConsumerWidget {
-  const MateriaDetalleScreen({
+/// Widget "body-only" (sin Scaffold) pensado para vivir dentro de un
+/// TabBarView — así lo reusamos tanto en MateriaHubScreen como en
+/// cualquier otro lugar que necesite mostrar notas de una materia.
+class NotasMateriaTab extends StatelessWidget {
+  const NotasMateriaTab({
     super.key,
-    required this.materiaNombre,
     required this.gradoMateriaId,
     required this.periodoEvaluacionId,
   });
 
-  final String materiaNombre;
   final int gradoMateriaId;
-  final int periodoEvaluacionId;
+  final int? periodoEvaluacionId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(title: Text(materiaNombre)),
-      body: FutureBuilder<NotasPorMateria>(
-        future: EstudianteService.notasPorMateria(gradoMateriaId, periodoEvaluacionId),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('Error al cargar las notas: ${snapshot.error}'));
-          }
-          final detalle = snapshot.data ?? NotasPorMateria.vacio();
-          if (detalle.evaluaciones.isEmpty) {
-            return const Center(child: Text('No hay evaluaciones publicadas para este trimestre.'));
-          }
+  Widget build(BuildContext context) {
+    if (periodoEvaluacionId == null) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('No hay un trimestre activo para mostrar notas de esta materia.', textAlign: TextAlign.center),
+        ),
+      );
+    }
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (detalle.dimensiones.isNotEmpty) _DimensionesRow(dimensiones: detalle.dimensiones),
-              const SizedBox(height: 16),
-              ...detalle.evaluaciones.map((ev) => _EvaluacionTile(ev: ev)),
-            ],
-          );
-        },
-      ),
+    return FutureBuilder<NotasPorMateria>(
+      future: EstudianteService.notasPorMateria(gradoMateriaId, periodoEvaluacionId!),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(child: Text('Error al cargar las notas: ${snapshot.error}'));
+        }
+        final detalle = snapshot.data ?? NotasPorMateria.vacio();
+        if (detalle.evaluaciones.isEmpty) {
+          return const Center(child: Text('No hay evaluaciones publicadas para este trimestre.'));
+        }
+
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (detalle.dimensiones.isNotEmpty) _DimensionesRow(dimensiones: detalle.dimensiones),
+            const SizedBox(height: 16),
+            ...detalle.evaluaciones.map((ev) => _EvaluacionTile(ev: ev)),
+          ],
+        );
+      },
     );
   }
 }

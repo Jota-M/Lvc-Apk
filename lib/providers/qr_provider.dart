@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../models/qr_pago.dart';
-import '../services/pago_service.dart';
+import '../services/padre_pagos_service.dart';
 
 enum QrFlowStatus { cargando, activo, pagado, expirado, error }
 
@@ -38,7 +38,7 @@ class QrFlowNotifier extends FamilyNotifier<QrFlowState, int> {
 
   Future<void> _generarQr(int mensualidadId) async {
     try {
-      final qr = await PagoService.generarQr(mensualidadId);
+      final qr = await PadrePagosService.generarQr(mensualidadId);
       state = QrFlowState(status: QrFlowStatus.activo, qr: qr);
       _iniciarPolling(mensualidadId);
     } catch (e) {
@@ -53,7 +53,7 @@ class QrFlowNotifier extends FamilyNotifier<QrFlowState, int> {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(_intervaloPolling, (_) async {
       try {
-        final estado = await PagoService.verificarEstadoQr(mensualidadId);
+        final estado = await PadrePagosService.verificarEstadoQr(mensualidadId);
         switch (estado) {
           case EstadoQr.pagado:
             _pollTimer?.cancel();
@@ -78,7 +78,7 @@ class QrFlowNotifier extends FamilyNotifier<QrFlowState, int> {
   Future<void> cancelar(int mensualidadId) async {
     _pollTimer?.cancel();
     try {
-      await PagoService.cancelarQr(mensualidadId);
+      await PadrePagosService.cancelarQr(mensualidadId);
     } catch (_) {
       // si falla la cancelación en el servidor igual salimos del flujo local
     }

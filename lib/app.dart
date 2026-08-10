@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/role_routes.dart';
@@ -29,6 +30,20 @@ class LvcApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
+      // Requerido por cualquier widget que use MaterialLocalizations
+      // (showDatePicker, showTimePicker, etc.) — sin esto explota con
+      // "No MaterialLocalizations found" apenas se abre un date picker.
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('es', 'BO'),
+        Locale('es'),
+        Locale('en'),
+      ],
+      locale: const Locale('es', 'BO'),
       home: home,
     );
   }

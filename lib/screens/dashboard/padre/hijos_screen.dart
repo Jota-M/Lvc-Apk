@@ -4,6 +4,7 @@ import '../../../providers/hijos_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../widgets/hijo_card.dart';
 import 'mensualidades_screen.dart';
+import 'pago_familiar_screen.dart';
 
 class HijosScreen extends ConsumerWidget {
   const HijosScreen({super.key});
@@ -34,22 +35,42 @@ class HijosScreen extends ConsumerWidget {
             if (hijos.isEmpty) {
               return const _EmptyState();
             }
-            return ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              itemCount: hijos.length,
-              itemBuilder: (context, index) {
-                final hijo = hijos[index];
-                return HijoCard(
-                  hijo: hijo,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => MensualidadesScreen(hijo: hijo),
+            return Column(
+              children: [
+                if (hijos.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => PagoFamiliarScreen(hijos: hijos)),
                       ),
-                    );
-                  },
-                );
-              },
+                      icon: const Icon(Icons.people_alt_outlined),
+                      label: const Text('Pagar mensualidades de varios hijos juntas'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    itemCount: hijos.length,
+                    itemBuilder: (context, index) {
+                      final hijo = hijos[index];
+                      return HijoCard(
+                        hijo: hijo,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => MensualidadesScreen(hijo: hijo),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             );
           },
         ),

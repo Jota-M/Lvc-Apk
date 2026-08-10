@@ -7,6 +7,7 @@ import 'notas_screen.dart';
 import 'asistencia_screen.dart';
 import 'horario_screen.dart';
 import 'materias_screen.dart';
+import 'materiales_hub_screen.dart';
 import 'tareas_screen.dart';
 
 class EstudianteShell extends ConsumerWidget {
@@ -60,6 +61,13 @@ class EstudianteShell extends ConsumerWidget {
             label: 'Mis materias',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const MateriasScreen()),
+            ),
+          ),
+          _ModuloTile(
+            icon: Icons.auto_stories_outlined,
+            label: 'Materiales',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MaterialesHubScreen()),
             ),
           ),
           _ModuloTile(

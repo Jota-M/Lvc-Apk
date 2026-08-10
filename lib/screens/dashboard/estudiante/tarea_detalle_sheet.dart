@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../models/tarea.dart';
+import 'pdf_viewer_screen.dart';
+import 'image_viewer_screen.dart';
 
 const Map<String, Color> _dimColores = {
   'SER': Color(0xFF10B981),
@@ -22,16 +23,6 @@ class _TareaDetalleSheet extends StatelessWidget {
   const _TareaDetalleSheet({required this.tarea});
   final TareaEstudiante tarea;
 
-  Future<void> _abrirUrl(BuildContext context, String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo abrir el archivo.')),
-        );
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +108,11 @@ class _TareaDetalleSheet extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: GestureDetector(
-                      onTap: () => _abrirUrl(context, tarea.fotoUrl!),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ImageViewerScreen(url: tarea.fotoUrl!, titulo: tarea.evaluacionNombre),
+                        ),
+                      ),
                       child: Image.network(
                         tarea.fotoUrl!,
                         fit: BoxFit.cover,
@@ -136,7 +131,11 @@ class _TareaDetalleSheet extends StatelessWidget {
                 ],
                 if (tarea.pdfUrl != null)
                   OutlinedButton.icon(
-                    onPressed: () => _abrirUrl(context, tarea.pdfUrl!),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PdfViewerScreen(url: tarea.pdfUrl!, titulo: tarea.evaluacionNombre),
+                      ),
+                    ),
                     icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
                     label: const Text('Ver PDF'),
                   ),
