@@ -14,10 +14,26 @@ final dimensionesProvider = FutureProvider.autoDispose<List<DimensionEvaluacion>
   return NotasDocenteService.dimensiones();
 });
 
-/// GET /notas/evaluaciones para una asignación — family por asignacionId.
+/// GET /notas/evaluaciones para una asignación — family por (asignacionId,
+/// periodoEvaluacionId). La asignación es la misma los 3 trimestres del año,
+/// así que filtrar solo por asignacionId traía evaluaciones de todos los
+/// trimestres mezcladas; hace falta el periodo para acotar al que el
+/// docente eligió.
+typedef EvaluacionesParams = ({int asignacionId, int? periodoEvaluacionId});
+
 final evaluacionesProvider =
-FutureProvider.autoDispose.family<List<Evaluacion>, int>((ref, asignacionDocenteId) async {
-  return NotasDocenteService.evaluaciones(asignacionDocenteId: asignacionDocenteId);
+FutureProvider.autoDispose.family<List<Evaluacion>, EvaluacionesParams>((ref, params) async {
+  return NotasDocenteService.evaluaciones(
+    asignacionDocenteId: params.asignacionId,
+    periodoEvaluacionId: params.periodoEvaluacionId,
+  );
+});
+
+/// GET /notas/temario/:grado_materia_id — para el selector de tema
+/// (solo se usa en dimensiones SAB/HAC, igual que en la web).
+final temarioProvider =
+FutureProvider.autoDispose.family<List<TemaTemario>, int>((ref, gradoMateriaId) async {
+  return NotasDocenteService.temario(gradoMateriaId: gradoMateriaId);
 });
 
 /// ── Calificaciones de una evaluación ────────────────────────────────────

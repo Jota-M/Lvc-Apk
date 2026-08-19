@@ -50,11 +50,22 @@ class ApiClient {
 
   static Dio get instance => _dio;
 
+  // Dio "limpio", sin el interceptor de Authorization, exclusivo para el
+  // refresh. Si usáramos _dio acá, el interceptor onRequest pisaría el
+  // header con el access token (expirado) en vez del refresh token.
+  static final Dio _refreshDio = Dio(
+    BaseOptions(
+      baseUrl: baseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
+    ),
+  );
+
   static Future<bool> _tryRefresh() async {
     final refreshToken = await _storage.read(key: _refreshTokenKey);
     if (refreshToken == null) return false;
     try {
-      final response = await _dio.post(
+      final response = await _refreshDio.post(
         '/auth/refresh-token',
         options: Options(headers: {'Authorization': 'Bearer $refreshToken'}),
       );

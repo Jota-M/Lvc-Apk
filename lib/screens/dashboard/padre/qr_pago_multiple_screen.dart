@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import '../../../providers/qr_multi_provider.dart';
+import '../../../utils/qr_share_helper.dart';
 
 class QrPagoMultipleScreen extends HookConsumerWidget {
   const QrPagoMultipleScreen({
@@ -138,7 +139,17 @@ class QrPagoMultipleScreen extends HookConsumerWidget {
                 gaplessPlayback: true,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: () => compartirQrPago(
+                context: context,
+                imagenQrBase64: qr.imagenQr,
+                nombreArchivo: 'qr_mensualidades_$estudianteId',
+              ),
+              icon: const Icon(Icons.share_outlined, size: 18),
+              label: const Text('Compartir / Guardar QR'),
+            ),
+            const SizedBox(height: 8),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [

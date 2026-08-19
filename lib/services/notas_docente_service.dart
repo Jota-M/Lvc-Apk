@@ -1,4 +1,6 @@
 // services/notas_docente_service.dart
+import 'dart:io';
+import 'package:dio/dio.dart';
 import 'api_client.dart';
 import '../models/notas_docente.dart';
 
@@ -47,7 +49,10 @@ class NotasDocenteService {
     required String nombre,
     TipoEvaluacion? tipo,
     String? descripcion,
+    String? instrucciones,
     String? fecha, // ISO yyyy-MM-dd
+    String? fechaLimite,
+    int? temaId,
     double puntajeMaximo = 100,
     double pesoEnDimension = 1,
     bool visibleParaPadres = false,
@@ -60,14 +65,53 @@ class NotasDocenteService {
         'periodo_evaluacion_id': periodoEvaluacionId,
         'nombre': nombre,
         if (tipo != null) 'tipo': tipo.valor,
-        if (descripcion != null) 'descripcion': descripcion,
+        if (descripcion != null && descripcion.isNotEmpty) 'descripcion': descripcion,
+        if (instrucciones != null && instrucciones.isNotEmpty) 'instrucciones': instrucciones,
         if (fecha != null) 'fecha': fecha,
+        if (fechaLimite != null) 'fecha_limite': fechaLimite,
+        if (temaId != null) 'tema_id': temaId,
         'puntaje_maximo': puntajeMaximo,
         'peso_en_dimension': pesoEnDimension,
         'visible_para_padres': visibleParaPadres,
       },
     );
     return Evaluacion.fromJson(response.data['data']['evaluacion'] as Map<String, dynamic>);
+  }
+
+  /// GET /notas/temario/:grado_materia_id
+  /// Usado para poblar el selector de tema al crear una evaluación (SAB/HAC).
+  static Future<List<TemaTemario>> temario({
+    required int gradoMateriaId,
+    int? periodoEvaluacionId,
+  }) async {
+    final response = await ApiClient.instance.get(
+      '/notas/temario/$gradoMateriaId',
+      queryParameters: {if (periodoEvaluacionId != null) 'periodo_evaluacion_id': periodoEvaluacionId},
+    );
+    final lista = response.data['data']['temario'] as List;
+    return lista.map((e) => TemaTemario.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// POST /notas/evaluaciones/:id/foto (multipart)
+  static Future<void> subirFoto(int evaluacionId, File foto) async {
+    final formData = FormData.fromMap({
+      'foto': await MultipartFile.fromFile(foto.path, filename: foto.uri.pathSegments.last),
+    });
+    await ApiClient.instance.post('/notas/evaluaciones/$evaluacionId/foto', data: formData);
+  }
+
+  /// PUT /notas/evaluaciones/:id/rubrica
+  /// Reemplaza toda la rúbrica en una sola operación. El backend valida
+  /// que la suma de puntos no supere puntaje_maximo.
+  static Future<void> reemplazarRubrica(int evaluacionId, List<CriterioRubrica> criterios) async {
+    await ApiClient.instance.put(
+      '/notas/evaluaciones/$evaluacionId/rubrica',
+      data: {
+        'criterios': [
+          for (var i = 0; i < criterios.length; i++) criterios[i].toJson(i + 1),
+        ],
+      },
+    );
   }
 
   /// GET /notas/calificaciones/evaluacion/:evaluacion_id

@@ -28,6 +28,8 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  share_plus: ^13.3.0
+  path_provider: ^2.1.5
   flutter_markdown: ^0.7.4+3
   # ⬆️ 27.1.58 → 34.2.2: la 27.x compilaba contra Android API 31, lo que
   # chocaba con device_info_plus y las libs AndroidX que ya exigen API 34+.
@@ -36,6 +38,9 @@ dependencies:
   syncfusion_flutter_pdfviewer: ^34.2.2
   url_launcher: ^6.3.1
   dio: ^5.7.0
+  # Para adjuntar el documento de respaldo (PDF/JPG/PNG) en la solicitud
+  # de permiso del padre — mismo límite de 5 MB que valida la web.
+  file_picker: ^12.0.0-beta.7
   # ⬆️ 9.2.2 → 10.3.1: la 9.x arrastra flutter_secure_storage_windows que
   # pide win32 ^5.0.0, incompatible con device_info_plus ^13.1.0 (requerido
   # por syncfusion_flutter_pdfviewer 34.x), que exige win32 ^6.0.1.
@@ -49,11 +54,16 @@ dependencies:
   flutter_hooks: ^0.20.5
   hooks_riverpod: ^2.5.1
   shared_preferences: ^2.2.3
+    # Para adjuntar foto del enunciado en Notas > Nueva evaluación.
+    # (No agrego file_picker para el PDF: su release estable depende de
+    # win32 ^5.9.0, incompatible con el win32 ^6.0.1 que ya exige
+    # device_info_plus vía syncfusion_flutter_pdfviewer — mismo conflicto
+    # que resolvimos antes. Lo evaluamos aparte si lo necesitás.)
+  image_picker: ^1.2.3
   # Requerido para MaterialLocalizations (ej. showDatePicker) — es del SDK
   # de Flutter, no tiene versión propia en pub.dev.
   flutter_localizations:
     sdk: flutter
-
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8

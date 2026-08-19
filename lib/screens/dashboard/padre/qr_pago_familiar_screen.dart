@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import '../../../providers/qr_familiar_provider.dart';
+import '../../../utils/qr_share_helper.dart';
 
 class QrPagoFamiliarScreen extends HookConsumerWidget {
   const QrPagoFamiliarScreen({super.key, required this.mensualidadIds});
@@ -116,27 +117,27 @@ class QrPagoFamiliarScreen extends HookConsumerWidget {
               child: Column(
                 children: qr.hijos
                     .map((h) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(h.nombreCompleto,
-                                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                                    Text(h.meses.join(', '),
-                                        style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
-                                  ],
-                                ),
-                              ),
-                              Text('Bs ${h.monto.toStringAsFixed(2)}',
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                            ],
-                          ),
-                        ))
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(h.nombreCompleto,
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                            Text(h.meses.join(', '),
+                                style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
+                          ],
+                        ),
+                      ),
+                      Text('Bs ${h.monto.toStringAsFixed(2)}',
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    ],
+                  ),
+                ))
                     .toList(),
               ),
             ),
@@ -155,7 +156,17 @@ class QrPagoFamiliarScreen extends HookConsumerWidget {
                 gaplessPlayback: true,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: () => compartirQrPago(
+                context: context,
+                imagenQrBase64: qr.imagenQr,
+                nombreArchivo: 'qr_pago_familiar',
+              ),
+              icon: const Icon(Icons.share_outlined, size: 18),
+              label: const Text('Compartir / Guardar QR'),
+            ),
+            const SizedBox(height: 8),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [

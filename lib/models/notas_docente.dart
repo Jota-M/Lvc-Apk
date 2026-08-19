@@ -303,13 +303,18 @@ class Evaluacion {
   final String nombre;
   final TipoEvaluacion? tipo;
   final String? descripcion;
+  final String? instrucciones;
   final String? fecha;
+  final String? fechaLimite;
+  final int? temaId;
   final double puntajeMaximo;
   final double pesoEnDimension;
   final bool visibleParaPadres;
   final bool activo;
   final String? dimensionNombre;
   final CodigoDimension? dimensionCodigo;
+  final String? fotoUrl;
+  final String? pdfUrl;
 
   Evaluacion({
     required this.id,
@@ -319,13 +324,18 @@ class Evaluacion {
     required this.nombre,
     this.tipo,
     this.descripcion,
+    this.instrucciones,
     this.fecha,
+    this.fechaLimite,
+    this.temaId,
     required this.puntajeMaximo,
     required this.pesoEnDimension,
     required this.visibleParaPadres,
     required this.activo,
     this.dimensionNombre,
     this.dimensionCodigo,
+    this.fotoUrl,
+    this.pdfUrl,
   });
 
   factory Evaluacion.fromJson(Map<String, dynamic> j) => Evaluacion(
@@ -336,13 +346,18 @@ class Evaluacion {
     nombre: j['nombre'] ?? '',
     tipo: TipoEvaluacionX.fromString(j['tipo']),
     descripcion: j['descripcion'],
+    instrucciones: j['instrucciones'],
     fecha: j['fecha'],
+    fechaLimite: j['fecha_limite'],
+    temaId: j['tema_id'] == null ? null : _int(j['tema_id']),
     puntajeMaximo: _double(j['puntaje_maximo'], 100),
     pesoEnDimension: _double(j['peso_en_dimension'], 1),
     visibleParaPadres: j['visible_para_padres'] ?? false,
     activo: j['activo'] ?? true,
     dimensionNombre: j['dimension_nombre'],
     dimensionCodigo: CodigoDimensionX.fromString(j['dimension_codigo']),
+    fotoUrl: j['foto_url'],
+    pdfUrl: j['pdf_url'],
   );
 }
 
@@ -408,3 +423,81 @@ class RegistroCalificacionItem {
     if (observacion != null) 'observacion': observacion,
   };
 }
+
+/// Criterio individual de una rúbrica de evaluación.
+/// Simplificado respecto a la web: no incluye los 4 niveles de desempeño
+/// (excelente/bueno/básico/insuficiente), solo criterio + puntaje — cubre
+/// el caso de uso principal (definir cómo se reparten los puntos).
+class CriterioRubrica {
+  final String criterio;
+  final double puntosPosibles;
+
+  CriterioRubrica({required this.criterio, required this.puntosPosibles});
+
+  Map<String, dynamic> toJson(int orden) => {
+    'orden': orden,
+    'criterio': criterio,
+    'puntos_posibles': puntosPosibles,
+  };
+}
+
+/// Tema del temario — usado para poblar el selector "Vincular a tema"
+/// al crear una evaluación (GET /notas/temario/:grado_materia_id).
+class TemaTemario {
+  final int temaId;
+  final String temaTitulo;
+  final int unidadId;
+  final String unidadTitulo;
+  final int numeroUnidad;
+
+  TemaTemario({
+    required this.temaId,
+    required this.temaTitulo,
+    required this.unidadId,
+    required this.unidadTitulo,
+    required this.numeroUnidad,
+  });
+
+  factory TemaTemario.fromJson(Map<String, dynamic> j) => TemaTemario(
+    temaId: _int(j['tema_id'] ?? j['id']),
+    temaTitulo: j['tema_titulo'] ?? j['titulo'] ?? '',
+    unidadId: _int(j['unidad_id']),
+    unidadTitulo: j['unidad_titulo'] ?? '',
+    numeroUnidad: _int(j['numero_unidad']),
+  );
+}
+
+/// Grupo de temas por unidad — para armar el selector agrupado igual que
+/// en la web (unidad → sus temas).
+class UnidadConTemas {
+  final int unidadId;
+  final String titulo;
+  final int numero;
+  final List<TemaTemario> temas;
+
+  UnidadConTemas({required this.unidadId, required this.titulo, required this.numero, required this.temas});
+
+  static List<UnidadConTemas> agrupar(List<TemaTemario> temas) {
+    final map = <int, UnidadConTemas>{};
+    for (final t in temas) {
+      map.putIfAbsent(
+        t.unidadId,
+            () => UnidadConTemas(unidadId: t.unidadId, titulo: t.unidadTitulo, numero: t.numeroUnidad, temas: []),
+      );
+      map[t.unidadId]!.temas.add(t);
+    }
+    final lista = map.values.toList()..sort((a, b) => a.numero.compareTo(b.numero));
+    return lista;
+  }
+}
+
+/// Preguntas fijas de autoreflexión — mismo set que PREGUNTAS_AUTOEVALUACION
+/// en notasTypes.ts. El estudiante las responde desde su app; el docente
+/// solo aprueba la reflexión, así que la evaluación de tipo AUT no necesita
+/// puntaje/rúbrica/tema.
+const List<String> preguntasAutoevaluacion = [
+  '¿Qué aprendí en este período?',
+  '¿Qué dificultades tuve y cómo las resolví?',
+  '¿En qué puedo mejorar?',
+  '¿Cómo calificarías tu propio esfuerzo y dedicación?',
+];
