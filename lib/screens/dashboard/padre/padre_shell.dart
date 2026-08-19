@@ -1,442 +1,3 @@
-// import 'package:flutter/material.dart';
-// import 'package:hooks_riverpod/hooks_riverpod.dart';
-// import '../../../providers/theme_provider.dart';
-// import '../../../providers/auth_provider.dart';
-// import '../../../providers/hijos_provider.dart';
-// import 'hijos_screen.dart';
-// import 'seleccionar_hijo_screen.dart';
-// import 'notas_screen.dart';
-// import 'asistencia_screen.dart';
-//
-// /// Hub del padre — mismo patrón que EstudianteShell y DocenteShell:
-// /// header + lista de tiles de módulos. Sin bottom nav.
-// class PadreShell extends ConsumerWidget {
-//   const PadreShell({super.key});
-//
-//   @override
-//   Widget build(BuildContext context, WidgetRef ref) {
-//     final themeMode = ref.watch(themeModeProvider);
-//     final hijosAsync = ref.watch(hijosProvider);
-//     final theme = Theme.of(context);
-//
-//     return Scaffold(
-//       appBar: AppBar(
-//         titleSpacing: 16,
-//         title: const _InstitucionHeader(),
-//         actions: [
-//           _CircleIconButton(
-//             icon: themeMode == ThemeMode.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-//             onTap: () => ref.read(themeModeProvider.notifier).toggle(),
-//           ),
-//           const SizedBox(width: 8),
-//           _CircleIconButton(
-//             icon: Icons.logout_rounded,
-//             onTap: () => ref.read(authProvider.notifier).logout(),
-//           ),
-//           const SizedBox(width: 16),
-//         ],
-//       ),
-//       body: ListView(
-//         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-//         children: [
-//           hijosAsync.when(
-//             loading: () => const Padding(
-//               padding: EdgeInsets.all(24),
-//               child: Center(child: CircularProgressIndicator()),
-//             ),
-//             error: (_, __) => const _HijosNoDisponible(),
-//             data: (hijos) => _HijosSummaryHeader(hijos: hijos),
-//           ),
-//           const SizedBox(height: 28),
-//           Row(
-//             crossAxisAlignment: CrossAxisAlignment.start,
-//             children: [
-//               Container(
-//                 width: 4,
-//                 height: 20,
-//                 margin: const EdgeInsets.only(top: 3, right: 10),
-//                 decoration: BoxDecoration(
-//                   color: theme.colorScheme.primary,
-//                   borderRadius: BorderRadius.circular(4),
-//                 ),
-//               ),
-//               Expanded(
-//                 child: Column(
-//                   crossAxisAlignment: CrossAxisAlignment.start,
-//                   children: [
-//                     Text(
-//                       'Tus módulos',
-//                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-//                     ),
-//                     const SizedBox(height: 2),
-//                     Text(
-//                       'Seguí el pago y el progreso de tus hijos desde acá.',
-//                       style: TextStyle(
-//                         fontSize: 12.5,
-//                         color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-//                       ),
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//             ],
-//           ),
-//           const SizedBox(height: 16),
-//           _ModuloTile(
-//             icon: Icons.payments_outlined,
-//             label: 'Pagos',
-//             subtitle: 'Revisa cuotas y realiza pagos QR',
-//             color: theme.colorScheme.primary,
-//             onTap: () => Navigator.of(context).push(
-//               MaterialPageRoute(builder: (_) => const HijosScreen()),
-//             ),
-//           ),
-//           _ModuloTile(
-//             icon: Icons.grade_outlined,
-//             label: 'Notas',
-//             subtitle: 'Consulta las calificaciones de tus hijos',
-//             color: theme.colorScheme.primary,
-//             onTap: () => Navigator.of(context).push(
-//               MaterialPageRoute(
-//                 builder: (_) => SeleccionarHijoScreen(
-//                   titulo: 'Notas',
-//                   destino: (hijo) => NotasScreen(hijo: hijo),
-//                 ),
-//               ),
-//             ),
-//           ),
-//           _ModuloTile(
-//             icon: Icons.fact_check_outlined,
-//             label: 'Asistencia',
-//             subtitle: 'Controla la asistencia de tus hijos',
-//             color: theme.colorScheme.primary,
-//             onTap: () => Navigator.of(context).push(
-//               MaterialPageRoute(
-//                 builder: (_) => SeleccionarHijoScreen(
-//                   titulo: 'Asistencia',
-//                   destino: (hijo) => AsistenciaScreen(hijo: hijo),
-//                 ),
-//               ),
-//             ),
-//           ),
-//           _ModuloTile(
-//             icon: Icons.assignment_outlined,
-//             label: 'Tareas',
-//             subtitle: 'Revisa las tareas pendientes',
-//             color: theme.colorScheme.primary,
-//           ),
-//           _ModuloTile(
-//             icon: Icons.notifications_outlined,
-//             label: 'Avisos',
-//             subtitle: 'Comunicados del colegio',
-//             color: theme.colorScheme.primary,
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-//
-// /// Header del AppBar: escudo + "UNIDAD EDUCATIVA PARTICULAR · LA VOZ DE CRISTO".
-// class _InstitucionHeader extends StatelessWidget {
-//   const _InstitucionHeader();
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     final theme = Theme.of(context);
-//     final primary = theme.colorScheme.primary;
-//
-//     return Row(
-//       mainAxisSize: MainAxisSize.min,
-//       children: [
-//         // TODO: confirma la ruta del escudo en tu pubspec.yaml (assets/images/).
-//         ClipRRect(
-//           borderRadius: BorderRadius.circular(6),
-//           child: Image.asset(
-//             'assets/images/logo_uc.png',
-//             width: 34,
-//             height: 34,
-//             fit: BoxFit.contain,
-//             errorBuilder: (_, __, ___) => Container(
-//               width: 34,
-//               height: 34,
-//               decoration: BoxDecoration(
-//                 color: primary.withValues(alpha: 0.15),
-//                 borderRadius: BorderRadius.circular(6),
-//               ),
-//               child: Icon(Icons.shield_outlined, color: primary, size: 20),
-//             ),
-//           ),
-//         ),
-//         const SizedBox(width: 10),
-//         Flexible(
-//           child: Column(
-//             crossAxisAlignment: CrossAxisAlignment.start,
-//             mainAxisSize: MainAxisSize.min,
-//             children: [
-//               RichText(
-//                 overflow: TextOverflow.ellipsis,
-//                 text: TextSpan(
-//                   style: TextStyle(
-//                     fontSize: 13,
-//                     fontWeight: FontWeight.w800,
-//                     height: 1.1,
-//                     color: theme.colorScheme.onSurface,
-//                   ),
-//                   children: [
-//                     const TextSpan(text: 'UNIDAD EDUCATIVA '),
-//                     TextSpan(text: 'PARTICULAR', style: TextStyle(color: primary)),
-//                   ],
-//                 ),
-//               ),
-//               const SizedBox(height: 2),
-//               Text(
-//                 'LA VOZ DE CRISTO',
-//                 overflow: TextOverflow.ellipsis,
-//                 style: TextStyle(
-//                   fontSize: 10.5,
-//                   fontWeight: FontWeight.w600,
-//                   letterSpacing: 0.4,
-//                   color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-//                 ),
-//               ),
-//             ],
-//           ),
-//         ),
-//       ],
-//     );
-//   }
-// }
-//
-// /// Botón redondo para acciones del AppBar (tema / logout).
-// class _CircleIconButton extends StatelessWidget {
-//   const _CircleIconButton({required this.icon, required this.onTap});
-//
-//   final IconData icon;
-//   final VoidCallback onTap;
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     final theme = Theme.of(context);
-//     return Material(
-//       color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-//       shape: const CircleBorder(),
-//       child: InkWell(
-//         onTap: onTap,
-//         customBorder: const CircleBorder(),
-//         child: Padding(
-//           padding: const EdgeInsets.all(9),
-//           child: Icon(icon, size: 19, color: theme.colorScheme.onSurface.withValues(alpha: 0.85)),
-//         ),
-//       ),
-//     );
-//   }
-// }
-//
-// /// Tarjeta resumen: cuántos hijos tiene vinculados y sus nombres.
-// class _HijosSummaryHeader extends StatelessWidget {
-//   const _HijosSummaryHeader({required this.hijos});
-//
-//   final List<dynamic> hijos; // List<Hijo>
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     final theme = Theme.of(context);
-//     final primary = theme.colorScheme.primary;
-//     final nombres = hijos.map((h) => h.nombreCompleto as String).join(', ');
-//
-//     return Container(
-//       width: double.infinity,
-//       padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
-//       decoration: BoxDecoration(
-//         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-//         borderRadius: BorderRadius.circular(20),
-//         border: Border.all(color: theme.dividerColor.withValues(alpha: 0.25)),
-//       ),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           Row(
-//             crossAxisAlignment: CrossAxisAlignment.start,
-//             children: [
-//               CircleAvatar(
-//                 radius: 30,
-//                 backgroundColor: primary.withValues(alpha: 0.15),
-//                 child: Icon(Icons.family_restroom, color: primary, size: 26),
-//               ),
-//               const SizedBox(width: 16),
-//               Expanded(
-//                 child: Column(
-//                   crossAxisAlignment: CrossAxisAlignment.start,
-//                   children: [
-//                     Text(
-//                       'Hola 👋',
-//                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-//                     ),
-//                     const SizedBox(height: 4),
-//                     Text(
-//                       hijos.isEmpty
-//                           ? 'Sin hijos vinculados'
-//                           : hijos.length == 1
-//                           ? '1 hijo/a inscrito/a'
-//                           : '${hijos.length} hijos/as inscritos/as',
-//                       style: TextStyle(
-//                         fontWeight: FontWeight.w600,
-//                         fontSize: 14,
-//                         color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
-//                       ),
-//                     ),
-//                     if (nombres.isNotEmpty) ...[
-//                       const SizedBox(height: 8),
-//                       Container(
-//                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-//                         decoration: BoxDecoration(
-//                           color: primary.withValues(alpha: 0.14),
-//                           borderRadius: BorderRadius.circular(20),
-//                         ),
-//                         child: Text(
-//                           nombres,
-//                           maxLines: 1,
-//                           overflow: TextOverflow.ellipsis,
-//                           style: TextStyle(
-//                             fontSize: 12,
-//                             fontWeight: FontWeight.w700,
-//                             color: primary,
-//                           ),
-//                         ),
-//                       ),
-//                     ],
-//                   ],
-//                 ),
-//               ),
-//             ],
-//           ),
-//           const SizedBox(height: 18),
-//           Row(
-//             crossAxisAlignment: CrossAxisAlignment.start,
-//             children: [
-//               Icon(Icons.auto_awesome, size: 15, color: primary),
-//               const SizedBox(width: 8),
-//               Expanded(
-//                 child: Text(
-//                   'Acompañar de cerca es la mejor forma de ayudarlos a crecer.',
-//                   style: TextStyle(
-//                     fontSize: 13,
-//                     fontStyle: FontStyle.italic,
-//                     color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-//                   ),
-//                 ),
-//               ),
-//             ],
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-//
-// class _HijosNoDisponible extends StatelessWidget {
-//   const _HijosNoDisponible();
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return const Text('No se pudo cargar la lista de tus hijos.');
-//   }
-// }
-//
-// /// Tile de módulo: icono en circulito de color, título, subtítulo,
-// /// chevron dentro de su propio botón circular.
-// class _ModuloTile extends StatelessWidget {
-//   const _ModuloTile({
-//     required this.icon,
-//     required this.label,
-//     required this.subtitle,
-//     required this.color,
-//     this.onTap,
-//   });
-//
-//   final IconData icon;
-//   final String label;
-//   final String subtitle;
-//   final Color color;
-//   final VoidCallback? onTap;
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     final theme = Theme.of(context);
-//     final activo = onTap != null;
-//     final tileColor = activo ? color : theme.colorScheme.onSurface.withValues(alpha: 0.4);
-//
-//     return Container(
-//       margin: const EdgeInsets.only(bottom: 12),
-//       decoration: BoxDecoration(
-//         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-//         borderRadius: BorderRadius.circular(16),
-//         border: Border.all(color: theme.dividerColor.withValues(alpha: 0.22)),
-//       ),
-//       child: Material(
-//         color: Colors.transparent,
-//         borderRadius: BorderRadius.circular(16),
-//         child: InkWell(
-//           borderRadius: BorderRadius.circular(16),
-//           onTap: onTap,
-//           child: Padding(
-//             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-//             child: Row(
-//               children: [
-//                 Container(
-//                   width: 44,
-//                   height: 44,
-//                   decoration: BoxDecoration(
-//                     color: tileColor.withValues(alpha: 0.14),
-//                     borderRadius: BorderRadius.circular(13),
-//                   ),
-//                   child: Icon(icon, color: tileColor, size: 22),
-//                 ),
-//                 const SizedBox(width: 14),
-//                 Expanded(
-//                   child: Column(
-//                     crossAxisAlignment: CrossAxisAlignment.start,
-//                     children: [
-//                       Text(
-//                         label,
-//                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-//                       ),
-//                       const SizedBox(height: 2),
-//                       Text(
-//                         subtitle,
-//                         style: TextStyle(
-//                           fontSize: 12.5,
-//                           color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-//                         ),
-//                       ),
-//                     ],
-//                   ),
-//                 ),
-//                 const SizedBox(width: 8),
-//                 if (activo)
-//                   Container(
-//                     width: 32,
-//                     height: 32,
-//                     decoration: BoxDecoration(
-//                       color: color.withValues(alpha: 0.12),
-//                       shape: BoxShape.circle,
-//                     ),
-//                     child: Icon(Icons.chevron_right_rounded, color: color, size: 20),
-//                   )
-//                 else
-//                   const Chip(
-//                     label: Text('Próximamente', style: TextStyle(fontSize: 11)),
-//                     visualDensity: VisualDensity.compact,
-//                   ),
-//               ],
-//             ),
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-// }
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../providers/theme_provider.dart';
@@ -448,11 +9,8 @@ import 'notas_screen.dart';
 import 'asistencia_screen.dart';
 import 'tareas_screen.dart';
 
-/// Hub del padre — mismo patrón que EstudianteShell y DocenteShell:
-/// header + lista de tiles de módulos. Sin bottom nav (eso quedó
-/// específico de la versión vieja de este shell y no lo usan los
-/// otros roles, así que se saca para mantener un solo patrón de
-/// navegación en toda la app).
+/// Hub del padre — header institucional, saludo, carrusel de fotos del
+/// colegio y grid de módulos con acento de color por card.
 class PadreShell extends ConsumerWidget {
   const PadreShell({super.key});
 
@@ -460,133 +18,313 @@ class PadreShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
     final hijosAsync = ref.watch(hijosProvider);
+    final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('LVC-Proyect · Padre'),
-        actions: [
-          IconButton(
-            icon: Icon(themeMode == ThemeMode.dark ? Icons.dark_mode : Icons.light_mode),
-            onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authProvider.notifier).logout(),
-          ),
-        ],
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight + 3),
+        child: Column(
+          children: [
+            // Franja de acento superior, igual a la del header web.
+            Container(height: 3, color: const Color(0xFF0288D1)),
+            Expanded(
+              child: AppBar(
+                titleSpacing: 16,
+                title: const _InstitucionHeader(),
+                actions: [
+                  _CircleIconButton(
+                    icon: themeMode == ThemeMode.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                    onTap: () => ref.read(themeModeProvider.notifier).toggle(),
+                  ),
+                  const SizedBox(width: 8),
+                  _CircleIconButton(
+                    icon: Icons.logout_rounded,
+                    onTap: () => ref.read(authProvider.notifier).logout(),
+                  ),
+                  const SizedBox(width: 16),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
           hijosAsync.when(
-            loading: () => const Center(
-              child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
+            loading: () => const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
             ),
             error: (_, __) => const _HijosNoDisponible(),
-            data: (hijos) => _HijosSummaryHeader(hijos: hijos),
+            data: (hijos) => _SaludoHeader(hijos: hijos),
           ),
-          const SizedBox(height: 28),
-          Text(
-            'Tus módulos',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          const SizedBox(height: 16),
+          // TODO: reemplaza esta lista estática por el endpoint de fotos
+          // institucionales cuando esté listo (ej. GET /padre/galeria).
+          const _CarruselColegio(
+            items: [
+              _CarruselItem(imagen: 'assets/images/carrusel/acto_civico.jpg', titulo: 'Acto Cívico'),
+              _CarruselItem(imagen: 'assets/images/carrusel/feria_ciencias.jpg', titulo: 'Feria de Ciencias'),
+              _CarruselItem(imagen: 'assets/images/carrusel/graduacion.jpg', titulo: 'Graduación 2025'),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Seguí el pago y el progreso de tus hijos desde acá.',
-            style: TextStyle(
-              fontSize: 12.5,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-            ),
+          const SizedBox(height: 24),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 4,
+                height: 20,
+                margin: const EdgeInsets.only(top: 3, right: 10),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const Expanded(
+                child: Text('Tus módulos', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              ),
+              Text(
+                'Seguí el progreso\nde tus hijos.',
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.3,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.35,
+            children: [
+              _ModuloCard(
+                icon: Icons.credit_card_rounded,
+                label: 'Pagos',
+                subtitle: 'Cuotas y QR',
+                color: const Color(0xFFF4B400),
+                // TODO: conectar con el conteo real de cuotas pendientes.
+                badgeCount: 4,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const HijosScreen()),
+                ),
+              ),
+              _ModuloCard(
+                icon: Icons.star_rounded,
+                label: 'Notas',
+                subtitle: 'Calificaciones',
+                color: const Color(0xFF34C77B),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SeleccionarHijoScreen(
+                      titulo: 'Notas',
+                      destino: (hijo) => NotasScreen(hijo: hijo),
+                    ),
+                  ),
+                ),
+              ),
+              _ModuloCard(
+                icon: Icons.calendar_month_rounded,
+                label: 'Asistencia',
+                subtitle: 'Registro diario',
+                color: const Color(0xFF3B9CFF),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SeleccionarHijoScreen(
+                      titulo: 'Asistencia',
+                      destino: (hijo) => AsistenciaScreen(hijo: hijo),
+                    ),
+                  ),
+                ),
+              ),
+              _ModuloCard(
+                icon: Icons.assignment_rounded,
+                label: 'Tareas',
+                subtitle: 'Pendientes',
+                color: const Color(0xFFB25CE5),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SeleccionarHijoScreen(
+                      titulo: 'Tareas',
+                      destino: (hijo) => TareasScreen(hijo: hijo),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
-          _ModuloTile(
-            icon: Icons.payments_outlined,
-            label: 'Pagos',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const HijosScreen()),
-            ),
-          ),
-          _ModuloTile(
-            icon: Icons.grade_outlined,
-            label: 'Notas',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => SeleccionarHijoScreen(
-                  titulo: 'Notas',
-                  destino: (hijo) => NotasScreen(hijo: hijo),
-                ),
+          const _AvisosRow(),
+          const SizedBox(height: 20),
+          Center(
+            child: Text(
+              '© 2026 U.E. LVC · Versión 2.1.0',
+              style: TextStyle(
+                fontSize: 11,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
               ),
             ),
           ),
-          _ModuloTile(
-            icon: Icons.fact_check_outlined,
-            label: 'Asistencia',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => SeleccionarHijoScreen(
-                  titulo: 'Asistencia',
-                  destino: (hijo) => AsistenciaScreen(hijo: hijo),
-                ),
-              ),
-            ),
-          ),
-          _ModuloTile(
-            icon: Icons.assignment_outlined,
-            label: 'Tareas',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => SeleccionarHijoScreen(
-                  titulo: 'Tareas',
-                  destino: (hijo) => TareasScreen(hijo: hijo),
-                ),
-              ),
-            ),
-          ),
-          const _ModuloTile(icon: Icons.notifications_outlined, label: 'Avisos'),
         ],
       ),
     );
   }
 }
 
-class _HijosSummaryHeader extends StatelessWidget {
-  const _HijosSummaryHeader({required this.hijos});
+/// Header del AppBar: escudo + "UNIDAD EDUCATIVA PARTICULAR · LA VOZ DE CRISTO".
+class _InstitucionHeader extends StatelessWidget {
+  const _InstitucionHeader();
+
+  // Azul de marca fijo (mismo tono que la franja superior y el sitio web),
+  // no theme.colorScheme.primary — así el texto queda igual en claro y oscuro.
+  static const _azulMarca = Color(0xFF0288D1);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // TODO: confirma la ruta del escudo en tu pubspec.yaml (assets/images/).
+        Image.asset(
+          'assets/images/logo.png',
+          width: 36,
+          height: 36,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: _azulMarca.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Icon(Icons.shield_outlined, color: _azulMarca, size: 20),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RichText(
+                overflow: TextOverflow.ellipsis,
+                text: TextSpan(
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                  children: const [
+                    TextSpan(text: 'UNIDAD EDUCATIVA '),
+                    TextSpan(text: 'PARTICULAR', style: TextStyle(color: _azulMarca)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                'LA VOZ DE CRISTO',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.3,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Botón redondo para acciones del AppBar (tema / logout).
+class _CircleIconButton extends StatelessWidget {
+  const _CircleIconButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Padding(
+          padding: const EdgeInsets.all(9),
+          child: Icon(icon, size: 19, color: theme.colorScheme.onSurface.withValues(alpha: 0.85)),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Hola, [nombre] 👋" + nombre del hijo + avatar del padre a la derecha.
+class _SaludoHeader extends StatelessWidget {
+  const _SaludoHeader({required this.hijos});
 
   final List<dynamic> hijos; // List<Hijo>
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     final nombres = hijos.map((h) => h.nombreCompleto as String).join(', ');
+
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CircleAvatar(
-          radius: 32,
-          backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-          child: Icon(Icons.family_restroom, color: theme.colorScheme.primary, size: 28),
-        ),
-        const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                hijos.isEmpty
-                    ? 'Sin hijos vinculados'
-                    : hijos.length == 1
-                    ? '1 hijo/a inscrito/a'
-                    : '${hijos.length} hijos/as inscritos/as',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+              // TODO: reemplaza "María" por el nombre real del padre/madre logueado.
+              const Text(
+                'Hola, María 👋',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
               ),
-              if (nombres.isNotEmpty)
-                Text(
-                  nombres,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
-                ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(Icons.person_outline_rounded, size: 15, color: primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      nombres.isNotEmpty ? nombres : 'Sin hijos vinculados',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
+        ),
+        const SizedBox(width: 12),
+        CircleAvatar(
+          radius: 22,
+          backgroundColor: primary.withValues(alpha: 0.15),
+          child: Icon(Icons.person_rounded, color: primary, size: 22),
         ),
       ],
     );
@@ -602,36 +340,275 @@ class _HijosNoDisponible extends StatelessWidget {
   }
 }
 
-class _ModuloTile extends StatelessWidget {
-  const _ModuloTile({required this.icon, required this.label, this.onTap});
+class _CarruselItem {
+  const _CarruselItem({required this.imagen, required this.titulo});
+  final String imagen;
+  final String titulo;
+}
+
+/// Carrusel de fotos institucionales con caption superpuesto y dots.
+class _CarruselColegio extends StatefulWidget {
+  const _CarruselColegio({required this.items});
+  final List<_CarruselItem> items;
+
+  @override
+  State<_CarruselColegio> createState() => _CarruselColegioState();
+}
+
+class _CarruselColegioState extends State<_CarruselColegio> {
+  final _controller = PageController();
+  int _pagina = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: SizedBox(
+            height: 150,
+            child: PageView.builder(
+              controller: _controller,
+              onPageChanged: (i) => setState(() => _pagina = i),
+              itemCount: widget.items.length,
+              itemBuilder: (context, i) {
+                final item = widget.items[i];
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(
+                      item.imagen,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [primary.withValues(alpha: 0.85), primary.withValues(alpha: 0.4)],
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.photo_outlined,
+                          color: theme.colorScheme.onPrimary.withValues(alpha: 0.5),
+                          size: 32,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(14, 22, 14, 12),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)],
+                          ),
+                        ),
+                        child: Text(
+                          item.titulo,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(widget.items.length, (i) {
+            final activo = i == _pagina;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: activo ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: activo ? primary : theme.colorScheme.onSurface.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+}
+
+/// Card de módulo del grid: icono con chip de color, badge opcional,
+/// título, subtítulo y flecha inferior.
+class _ModuloCard extends StatelessWidget {
+  const _ModuloCard({
+    required this.icon,
+    required this.label,
+    required this.subtitle,
+    required this.color,
+    this.badgeCount,
+    this.onTap,
+  });
 
   final IconData icon;
   final String label;
+  final String subtitle;
+  final Color color;
+  final int? badgeCount;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final activo = onTap != null;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.3)),
-      ),
-      child: ListTile(
-        leading: Icon(
-          icon,
-          color: activo
-              ? theme.colorScheme.primary
-              : theme.colorScheme.onSurface.withValues(alpha: 0.5),
-        ),
-        title: Text(label),
-        trailing: activo
-            ? const Icon(Icons.chevron_right)
-            : const Chip(label: Text('Próximamente', style: TextStyle(fontSize: 11))),
+    final fg = activo ? color : theme.colorScheme.onSurface.withValues(alpha: 0.35);
+
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: fg.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: fg, size: 18),
+                  ),
+                  if (badgeCount != null && badgeCount! > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.error,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '$badgeCount',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.onError,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.arrow_forward_rounded, size: 16, color: fg),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fila ancha para "Avisos" (próximamente), separada del grid.
+class _AvisosRow extends StatelessWidget {
+  const _AvisosRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.4);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: muted.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(Icons.notifications_outlined, color: muted, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Avisos', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: muted)),
+                const SizedBox(height: 2),
+                Text(
+                  'Comunicados del colegio',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: theme.dividerColor.withValues(alpha: 0.3)),
+            ),
+            child: Text(
+              'Próximamente',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: muted),
+            ),
+          ),
+        ],
       ),
     );
   }

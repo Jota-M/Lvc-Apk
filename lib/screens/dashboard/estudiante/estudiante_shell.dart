@@ -20,21 +20,32 @@ class EstudianteShell extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: const _InstitucionHeader(),
-        actions: [
-          _CircleIconButton(
-            icon: themeMode == ThemeMode.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-            onTap: () => ref.read(themeModeProvider.notifier).toggle(),
-          ),
-          const SizedBox(width: 8),
-          _CircleIconButton(
-            icon: Icons.logout_rounded,
-            onTap: () => ref.read(authProvider.notifier).logout(),
-          ),
-          const SizedBox(width: 16),
-        ],
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight + 3),
+        child: Column(
+          children: [
+            // Franja de acento superior, igual a la del header web y la de Padre.
+            Container(height: 3, color: const Color(0xFF0288D1)),
+            Expanded(
+              child: AppBar(
+                titleSpacing: 16,
+                title: const _InstitucionHeader(),
+                actions: [
+                  _CircleIconButton(
+                    icon: themeMode == ThemeMode.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                    onTap: () => ref.read(themeModeProvider.notifier).toggle(),
+                  ),
+                  const SizedBox(width: 8),
+                  _CircleIconButton(
+                    icon: Icons.logout_rounded,
+                    onTap: () => ref.read(authProvider.notifier).logout(),
+                  ),
+                  const SizedBox(width: 16),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -143,35 +154,34 @@ class EstudianteShell extends ConsumerWidget {
 }
 
 /// Header del AppBar: escudo + "UNIDAD EDUCATIVA PARTICULAR · LA VOZ DE CRISTO".
-/// Reemplaza al antiguo título "LVC-Proyect · Estudiante".
+/// Mismo estilo que PadreShell — azul de marca fijo, no theme.colorScheme.primary,
+/// para que el texto se vea igual en claro y oscuro.
 class _InstitucionHeader extends StatelessWidget {
   const _InstitucionHeader();
+
+  static const _azulMarca = Color(0xFF0288D1);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         // TODO: confirma la ruta del escudo en tu pubspec.yaml (assets/images/).
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: Image.asset(
-            'assets/images/logo.png',
-            width: 34,
-            height: 34,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: primary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Icon(Icons.shield_outlined, color: primary, size: 20),
+        Image.asset(
+          'assets/images/logo.png',
+          width: 36,
+          height: 36,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: _azulMarca.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(6),
             ),
+            child: const Icon(Icons.shield_outlined, color: _azulMarca, size: 20),
           ),
         ),
         const SizedBox(width: 10),
@@ -186,24 +196,24 @@ class _InstitucionHeader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    height: 1.1,
+                    height: 1.15,
                     color: theme.colorScheme.onSurface,
                   ),
-                  children: [
-                    const TextSpan(text: 'UNIDAD EDUCATIVA '),
-                    TextSpan(text: 'PARTICULAR ', style: TextStyle(color: primary)),
+                  children: const [
+                    TextSpan(text: 'UNIDAD EDUCATIVA '),
+                    TextSpan(text: 'PARTICULAR', style: TextStyle(color: _azulMarca)),
                   ],
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 1),
               Text(
                 'LA VOZ DE CRISTO',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.4,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.3,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                 ),
               ),
             ],
