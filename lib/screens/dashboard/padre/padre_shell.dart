@@ -3,11 +3,14 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/hijos_provider.dart';
+import '../../../providers/alertas_badge_provider.dart';
+import '../../../widgets/notificacion_campana.dart';
 import 'pagos_screen.dart';
 import 'seleccionar_hijo_screen.dart';
 import 'notas_screen.dart';
 import 'asistencia_screen.dart';
 import 'tareas_screen.dart';
+import 'alertas_screen.dart';
 
 /// Hub del padre — header institucional, saludo, carrusel de fotos del
 /// colegio y grid de módulos con acento de color por card.
@@ -32,6 +35,8 @@ class PadreShell extends ConsumerWidget {
                 titleSpacing: 16,
                 title: const _InstitucionHeader(),
                 actions: [
+                  const NotificacionCampana(),
+                  const SizedBox(width: 8),
                   _CircleIconButton(
                     icon: themeMode == ThemeMode.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                     onTap: () => ref.read(themeModeProvider.notifier).toggle(),
@@ -160,7 +165,7 @@ class PadreShell extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           const _AvisosRow(),
           const SizedBox(height: 20),
           Center(
@@ -295,7 +300,7 @@ class _SaludoHeader extends StatelessWidget {
             children: [
               // TODO: reemplaza "María" por el nombre real del padre/madre logueado.
               const Text(
-                'Hola, María 👋',
+                'Hola 👋',
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
               ),
               const SizedBox(height: 6),
@@ -556,59 +561,85 @@ class _ModuloCard extends StatelessWidget {
   }
 }
 
-/// Fila ancha para "Avisos" (próximamente), separada del grid.
-class _AvisosRow extends StatelessWidget {
+/// Fila ancha para "Avisos" institucionales. El contador viene de
+/// alertasBadgeProvider, que hace polling propio pausado en background,
+/// así que esta fila no necesita manejar su propio timer.
+/// El riesgo académico (ML) no está incluido — sigue en reconstrucción.
+/// Fila ancha para "Avisos" institucionales. El contador viene de
+/// alertasBadgeProvider, que hace polling propio pausado en background,
+/// así que esta fila no necesita manejar su propio timer.
+/// El riesgo académico (ML) no está incluido — sigue en reconstrucción.
+class _AvisosRow extends ConsumerWidget {
   const _AvisosRow();
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.4);
+  // Mismo criterio que _ModuloCard: color fijo por módulo (acá coral, para
+  // no repetir el dorado/verde/azul/violeta de Pagos/Notas/Asistencia/
+  // Tareas), no condicionado a si hay avisos sin leer o no.
+  static const _color = Color(0xFFFF6B6B);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final badge = ref.watch(alertasBadgeProvider);
+    final hayAlertas = badge.total > 0;
+
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: muted.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(Icons.notifications_outlined, color: muted, size: 20),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AlertasScreen()),
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Avisos', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: muted)),
-                const SizedBox(height: 2),
-                Text(
-                  'Comunicados del colegio',
-                  style: TextStyle(fontSize: 12, color: muted),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: _color.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(11),
                 ),
-              ],
-            ),
+                child: Icon(
+                  hayAlertas ? Icons.notifications_active_rounded : Icons.notifications_outlined,
+                  color: _color,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Avisos', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                    const SizedBox(height: 2),
+                    Text(
+                      hayAlertas ? '${badge.total} sin leer' : 'Comunicados del colegio',
+                      style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface.withValues(alpha: 0.55)),
+                    ),
+                  ],
+                ),
+              ),
+              if (hayAlertas)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(color: theme.colorScheme.error, borderRadius: BorderRadius.circular(20)),
+                  child: Text(
+                    '${badge.total}',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: theme.colorScheme.onError),
+                  ),
+                )
+              else
+                Icon(Icons.arrow_forward_rounded, size: 16, color: _color),
+            ],
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: theme.dividerColor.withValues(alpha: 0.3)),
-            ),
-            child: Text(
-              'Próximamente',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: muted),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
