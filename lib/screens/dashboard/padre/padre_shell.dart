@@ -3,7 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/hijos_provider.dart';
-import 'hijos_screen.dart';
+import 'pagos_screen.dart';
 import 'seleccionar_hijo_screen.dart';
 import 'notas_screen.dart';
 import 'asistencia_screen.dart';
@@ -113,7 +113,7 @@ class PadreShell extends ConsumerWidget {
                 // TODO: conectar con el conteo real de cuotas pendientes.
                 badgeCount: 4,
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const HijosScreen()),
+                  MaterialPageRoute(builder: (_) => const PagosScreen()),
                 ),
               ),
               _ModuloCard(
