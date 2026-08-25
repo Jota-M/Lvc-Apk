@@ -12,6 +12,7 @@ class Hijo {
   final int mensualidadesPendientes;
   final int? matriculaId;
   final int? periodoAcademicoId;
+  final int? padreFamiliaId;
 
   Hijo({
     required this.estudianteId,
@@ -27,6 +28,7 @@ class Hijo {
     required this.mensualidadesPendientes,
     this.matriculaId,
     this.periodoAcademicoId,
+    this.padreFamiliaId,
   });
 
   String get nombreCompleto => '$nombres $apellidos';
@@ -46,5 +48,7 @@ class Hijo {
     matriculaId: json['matricula_id'] == null ? null : int.tryParse('${json['matricula_id']}'),
     periodoAcademicoId:
     json['periodo_academico_id'] == null ? null : int.tryParse('${json['periodo_academico_id']}'),
+    padreFamiliaId:
+    json['padre_familia_id'] == null ? null : int.tryParse('${json['padre_familia_id']}'),
   );
 }

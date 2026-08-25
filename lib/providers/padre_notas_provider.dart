@@ -7,7 +7,7 @@ import '../services/padre_notas_service.dart';
 /// periodo_academico_id porque dos hijos pueden estar en períodos
 /// distintos (ej. uno repitió año).
 final periodosEvaluacionHijoProvider =
-FutureProvider.family<List<PeriodoEvaluacion>, int>((ref, periodoAcademicoId) async {
+FutureProvider.autoDispose.family<List<PeriodoEvaluacion>, int>((ref, periodoAcademicoId) async {
   return PadreNotasService.periodosEvaluacion(periodoAcademicoId);
 });
 
@@ -18,7 +18,7 @@ final periodoSeleccionadoHijoProvider = StateProvider.family<int?, int>((ref, es
 
 /// Boletín de un hijo en un trimestre puntual.
 final boletinHijoProvider =
-FutureProvider.family<List<BoletinItem>, (int matriculaId, int periodoEvaluacionId)>((ref, params) async {
+FutureProvider.autoDispose.family<List<BoletinItem>, (int matriculaId, int periodoEvaluacionId)>((ref, params) async {
   final (matriculaId, periodoEvaluacionId) = params;
   return PadreNotasService.boletin(matriculaId, periodoEvaluacionId);
 });

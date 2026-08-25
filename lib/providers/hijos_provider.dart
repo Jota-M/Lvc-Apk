@@ -4,6 +4,6 @@ import '../services/padre_pagos_service.dart';
 
 /// Carga la lista de hijos del padre logueado.
 /// Se puede refrescar con `ref.invalidate(hijosProvider)` (ej. pull-to-refresh).
-final hijosProvider = FutureProvider<List<Hijo>>((ref) async {
+final hijosProvider = FutureProvider.autoDispose<List<Hijo>>((ref) async {
   return PadrePagosService.obtenerHijos();
 });

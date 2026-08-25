@@ -3,14 +3,19 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/hijos_provider.dart';
+import '../../../providers/galeria_provider.dart';
 import '../../../providers/alertas_badge_provider.dart';
 import '../../../widgets/notificacion_campana.dart';
 import 'pagos_screen.dart';
+import 'configuracion_screen.dart';
 import 'seleccionar_hijo_screen.dart';
 import 'notas_screen.dart';
 import 'asistencia_screen.dart';
 import 'tareas_screen.dart';
 import 'alertas_screen.dart';
+import 'seguimiento_screen.dart';
+import '../../../providers/seguimiento_provider.dart';
+import '../../../models/seguimiento.dart';
 
 /// Hub del padre — header institucional, saludo, carrusel de fotos del
 /// colegio y grid de módulos con acento de color por card.
@@ -65,15 +70,7 @@ class PadreShell extends ConsumerWidget {
             data: (hijos) => _SaludoHeader(hijos: hijos),
           ),
           const SizedBox(height: 16),
-          // TODO: reemplaza esta lista estática por el endpoint de fotos
-          // institucionales cuando esté listo (ej. GET /padre/galeria).
-          const _CarruselColegio(
-            items: [
-              _CarruselItem(imagen: 'assets/images/carrusel/acto_civico.jpg', titulo: 'Acto Cívico'),
-              _CarruselItem(imagen: 'assets/images/carrusel/feria_ciencias.jpg', titulo: 'Feria de Ciencias'),
-              _CarruselItem(imagen: 'assets/images/carrusel/graduacion.jpg', titulo: 'Graduación 2025'),
-            ],
-          ),
+          const _CarruselColegio(),
           const SizedBox(height: 24),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,10 +160,10 @@ class PadreShell extends ConsumerWidget {
                   ),
                 ),
               ),
+              const _AvisosModuloCard(),
+              const _SeguimientoModuloCard(),
             ],
           ),
-          const SizedBox(height: 8),
-          const _AvisosRow(),
           const SizedBox(height: 20),
           Center(
             child: Text(
@@ -300,7 +297,7 @@ class _SaludoHeader extends StatelessWidget {
             children: [
               // TODO: reemplaza "María" por el nombre real del padre/madre logueado.
               const Text(
-                'Hola 👋',
+                'Hola, María 👋',
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
               ),
               const SizedBox(height: 6),
@@ -326,10 +323,16 @@ class _SaludoHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        CircleAvatar(
-          radius: 22,
-          backgroundColor: primary.withValues(alpha: 0.15),
-          child: Icon(Icons.person_rounded, color: primary, size: 22),
+        InkWell(
+          borderRadius: BorderRadius.circular(30),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ConfiguracionScreen()),
+          ),
+          child: CircleAvatar(
+            radius: 22,
+            backgroundColor: primary.withValues(alpha: 0.15),
+            child: Icon(Icons.person_rounded, color: primary, size: 22),
+          ),
         ),
       ],
     );
@@ -345,22 +348,17 @@ class _HijosNoDisponible extends StatelessWidget {
   }
 }
 
-class _CarruselItem {
-  const _CarruselItem({required this.imagen, required this.titulo});
-  final String imagen;
-  final String titulo;
-}
-
-/// Carrusel de fotos institucionales con caption superpuesto y dots.
-class _CarruselColegio extends StatefulWidget {
-  const _CarruselColegio({required this.items});
-  final List<_CarruselItem> items;
+/// Carrusel de fotos institucionales del home — GET /galeria/vigentes.
+/// Si no hay fotos vigentes o falla la carga, no ocupa espacio (es
+/// contenido decorativo, no vale la pena mostrar un error acá).
+class _CarruselColegio extends ConsumerStatefulWidget {
+  const _CarruselColegio();
 
   @override
-  State<_CarruselColegio> createState() => _CarruselColegioState();
+  ConsumerState<_CarruselColegio> createState() => _CarruselColegioState();
 }
 
-class _CarruselColegioState extends State<_CarruselColegio> {
+class _CarruselColegioState extends ConsumerState<_CarruselColegio> {
   final _controller = PageController();
   int _pagina = 0;
 
@@ -374,87 +372,114 @@ class _CarruselColegioState extends State<_CarruselColegio> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
+    final fotosAsync = ref.watch(galeriaVigentesProvider);
 
-    return Column(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: SizedBox(
-            height: 150,
-            child: PageView.builder(
-              controller: _controller,
-              onPageChanged: (i) => setState(() => _pagina = i),
-              itemCount: widget.items.length,
-              itemBuilder: (context, i) {
-                final item = widget.items[i];
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(
-                      item.imagen,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [primary.withValues(alpha: 0.85), primary.withValues(alpha: 0.4)],
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.photo_outlined,
-                          color: theme.colorScheme.onPrimary.withValues(alpha: 0.5),
-                          size: 32,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(14, 22, 14, 12),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)],
-                          ),
-                        ),
-                        child: Text(
-                          item.titulo,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
+    return fotosAsync.when(
+      loading: () => ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          height: 150,
+          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+          child: const Center(child: CircularProgressIndicator()),
         ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(widget.items.length, (i) {
-            final activo = i == _pagina;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: activo ? 18 : 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: activo ? primary : theme.colorScheme.onSurface.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(3),
+      ),
+      // Contenido decorativo: si falla o no hay fotos, mejor no mostrar
+      // nada que romper el layout del home con un mensaje de error.
+      error: (_, __) => const SizedBox.shrink(),
+      data: (fotos) {
+        if (fotos.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                height: 150,
+                child: PageView.builder(
+                  controller: _controller,
+                  onPageChanged: (i) => setState(() => _pagina = i),
+                  itemCount: fotos.length,
+                  itemBuilder: (context, i) {
+                    final foto = fotos[i];
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.network(
+                          foto.imagenUrl,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                              child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                            );
+                          },
+                          errorBuilder: (_, __, ___) => Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [primary.withValues(alpha: 0.85), primary.withValues(alpha: 0.4)],
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.photo_outlined,
+                              color: theme.colorScheme.onPrimary.withValues(alpha: 0.5),
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(14, 22, 14, 12),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)],
+                              ),
+                            ),
+                            child: Text(
+                              foto.titulo,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            );
-          }),
-        ),
-      ],
+            ),
+            if (fotos.length > 1) ...[
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(fotos.length, (i) {
+                  final activo = i == _pagina;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: activo ? 18 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: activo ? primary : theme.colorScheme.onSurface.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -561,85 +586,57 @@ class _ModuloCard extends StatelessWidget {
   }
 }
 
-/// Fila ancha para "Avisos" institucionales. El contador viene de
-/// alertasBadgeProvider, que hace polling propio pausado en background,
-/// así que esta fila no necesita manejar su propio timer.
-/// El riesgo académico (ML) no está incluido — sigue en reconstrucción.
-/// Fila ancha para "Avisos" institucionales. El contador viene de
-/// alertasBadgeProvider, que hace polling propio pausado en background,
-/// así que esta fila no necesita manejar su propio timer.
-/// El riesgo académico (ML) no está incluido — sigue en reconstrucción.
-class _AvisosRow extends ConsumerWidget {
-  const _AvisosRow();
 
-  // Mismo criterio que _ModuloCard: color fijo por módulo (acá coral, para
-  // no repetir el dorado/verde/azul/violeta de Pagos/Notas/Asistencia/
-  // Tareas), no condicionado a si hay avisos sin leer o no.
+/// Card de "Avisos" en el grid de módulos — mismo estilo que Pagos/Notas/
+/// Asistencia/Tareas para que las 6 se sientan parte del mismo set, en
+/// vez de mezclar cards cuadradas con filas anchas sueltas. El contador
+/// viene de alertasBadgeProvider (polling propio, pausado en background).
+class _AvisosModuloCard extends ConsumerWidget {
+  const _AvisosModuloCard();
+
   static const _color = Color(0xFFFF6B6B);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final badge = ref.watch(alertasBadgeProvider);
-    final hayAlertas = badge.total > 0;
 
-    return Material(
-      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AlertasScreen()),
-        ),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: _color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(
-                  hayAlertas ? Icons.notifications_active_rounded : Icons.notifications_outlined,
-                  color: _color,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Avisos', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
-                    const SizedBox(height: 2),
-                    Text(
-                      hayAlertas ? '${badge.total} sin leer' : 'Comunicados del colegio',
-                      style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface.withValues(alpha: 0.55)),
-                    ),
-                  ],
-                ),
-              ),
-              if (hayAlertas)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(color: theme.colorScheme.error, borderRadius: BorderRadius.circular(20)),
-                  child: Text(
-                    '${badge.total}',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: theme.colorScheme.onError),
-                  ),
-                )
-              else
-                Icon(Icons.arrow_forward_rounded, size: 16, color: _color),
-            ],
-          ),
-        ),
+    return _ModuloCard(
+      icon: badge.total > 0 ? Icons.notifications_active_rounded : Icons.notifications_outlined,
+      label: 'Avisos',
+      subtitle: 'Comunicados del colegio',
+      color: _color,
+      badgeCount: badge.total,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const AlertasScreen()),
+      ),
+    );
+  }
+}
+
+/// Card de "Seguimiento" en el grid de módulos — observaciones de
+/// comportamiento/conducta que los docentes registran en clase. Se pone
+/// roja en vez de violeta si algún hijo tiene una observación urgente.
+class _SeguimientoModuloCard extends ConsumerWidget {
+  const _SeguimientoModuloCard();
+
+  static const _color = Color(0xFF8B5CF6);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dataAsync = ref.watch(seguimientoBadgeHomeProvider);
+    final noLeidas = dataAsync.valueOrNull?.noLeidas ?? 0;
+    final hayUrgentes = dataAsync.valueOrNull?.observaciones
+        .any((o) => o.nivelRelevancia == NivelRelevancia.urgente) ?? false;
+    final color = hayUrgentes ? const Color(0xFFDC2626) : _color;
+
+    return _ModuloCard(
+      icon: hayUrgentes ? Icons.error_rounded : Icons.visibility_rounded,
+      label: 'Seguimiento',
+      subtitle: 'Comportamiento en clase',
+      color: color,
+      badgeCount: noLeidas,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const SeguimientoScreen()),
       ),
     );
   }

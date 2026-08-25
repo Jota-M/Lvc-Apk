@@ -4,6 +4,6 @@ import '../services/estudiante_service.dart';
 
 /// Trae todas las tareas (sin filtro de estado) — el filtrado por
 /// pestaña se hace en cliente para no disparar un request por cada tab.
-final tareasProvider = FutureProvider<TareasResponse>((ref) async {
+final tareasProvider = FutureProvider.autoDispose<TareasResponse>((ref) async {
   return EstudianteService.tareas();
 });
