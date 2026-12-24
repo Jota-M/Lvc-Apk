@@ -98,6 +98,12 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  void limpiarError() {
+    if (state.error != null) {
+      state = state.copyWith(clearError: true);
+    }
+  }
+
   Future<void> logout() async {
     await AuthService.logout();
     _limpiarCachesDeUsuario();
@@ -137,12 +143,72 @@ class AuthNotifier extends Notifier<AuthState> {
 
   String _mensajeError(Object e) {
     if (e is DioException) {
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        return 'El servidor tardó demasiado en responder. Verificá tu conexión e intentá de nuevo.';
+      }
+      if (e.type == DioExceptionType.connectionError) {
+        return 'No se pudo conectar al servidor. Verificá tu conexión a internet.';
+      }
+
+      String? backendMessage;
       final data = e.response?.data;
-      if (data is Map && data['message'] != null) return data['message'].toString();
-      if (e.response?.statusCode == 401) return 'Usuario o contraseña incorrectos.';
-      if (e.type == DioExceptionType.connectionError ||
-          e.type == DioExceptionType.connectionTimeout) {
-        return 'No se pudo conectar al servidor. Verificá tu conexión.';
+      if (data is Map) {
+        final rawMsg = data['message'] ?? data['error'];
+        if (rawMsg is List) {
+          final joined = rawMsg
+              .map((item) => item?.toString().trim() ?? '')
+              .where((item) => item.isNotEmpty)
+              .join(' ');
+          if (joined.isNotEmpty) backendMessage = joined;
+        } else if (rawMsg != null) {
+          final trimmed = rawMsg.toString().trim();
+          if (trimmed.isNotEmpty) backendMessage = trimmed;
+        }
+      }
+
+      if (backendMessage != null) {
+        final lower = backendMessage.toLowerCase();
+        if (lower.contains('invalid credential') ||
+            lower.contains('wrong password') ||
+            lower.contains('incorrect password') ||
+            lower.contains('invalid password') ||
+            lower.contains('invalid email') ||
+            lower.contains('user not found') ||
+            lower.contains('unauthorized') ||
+            lower.contains('credenciales inválidas') ||
+            lower.contains('credenciales incorrectas')) {
+          return 'Usuario o contraseña incorrectos. Verificá tus datos e intentá de nuevo.';
+        }
+        if (lower.contains('inactive') ||
+            lower.contains('disabled') ||
+            lower.contains('suspended') ||
+            lower.contains('locked') ||
+            lower.contains('blocked')) {
+          return 'Tu cuenta está desactivada o bloqueada. Contactá con administración.';
+        }
+        return backendMessage;
+      }
+
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 400 || statusCode == 422) {
+        return 'Los datos ingresados no son válidos. Revisá tu usuario y contraseña.';
+      }
+      if (statusCode == 401) {
+        return 'Usuario o contraseña incorrectos. Verificá tus datos e intentá de nuevo.';
+      }
+      if (statusCode == 403) {
+        return 'No tenés permiso para acceder con esta cuenta. Contactá con administración.';
+      }
+      if (statusCode == 404) {
+        return 'No encontramos una cuenta con esos datos.';
+      }
+      if (statusCode == 429) {
+        return 'Demasiados intentos fallidos. Esperá unos minutos e intentá nuevamente.';
+      }
+      if (statusCode != null && statusCode >= 500) {
+        return 'El servidor está teniendo problemas en este momento. Intentá más tarde.';
       }
     }
     return 'No se pudo iniciar sesión. Intentá de nuevo.';

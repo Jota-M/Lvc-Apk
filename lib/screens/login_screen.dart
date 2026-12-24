@@ -23,30 +23,76 @@ class LoginFormCard extends HookConsumerWidget {
     Color(0xFFF59E0B),
   ];
 
+  static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final credentialCtrl = useTextEditingController();
     final passwordCtrl = useTextEditingController();
+    final credentialFocus = useFocusNode();
+    final passwordFocus = useFocusNode();
     final obscurePassword = useState(true);
+    final credentialError = useState<String?>(null);
+    final passwordError = useState<String?>(null);
+    final validationBanner = useState<String?>(null);
     final authState = ref.watch(authProvider);
 
+    void clearServerAndBannerError() {
+      validationBanner.value = null;
+      ref.read(authProvider.notifier).limpiarError();
+    }
+
     Future<void> handleLogin() async {
-      if (credentialCtrl.text.isEmpty || passwordCtrl.text.isEmpty) return;
+      final credential = credentialCtrl.text.trim();
+      final password = passwordCtrl.text;
+
+      String? credErr;
+      if (credential.isEmpty) {
+        credErr = 'Ingresá tu usuario o correo electrónico';
+      } else if (credential.contains(' ')) {
+        credErr = 'El usuario o correo no puede tener espacios';
+      } else if (credential.contains('@') &&
+          !_emailRegex.hasMatch(credential)) {
+        credErr = 'Ingresá un correo electrónico válido';
+      }
+
+      String? passErr;
+      if (password.isEmpty) {
+        passErr = 'Ingresá tu contraseña';
+      }
+
+      credentialError.value = credErr;
+      passwordError.value = passErr;
+
+      if (credErr != null || passErr != null) {
+        ref.read(authProvider.notifier).limpiarError();
+        validationBanner.value = (credErr != null && passErr != null)
+            ? 'Completá tu usuario y contraseña para ingresar.'
+            : null;
+        if (credErr != null) {
+          credentialFocus.requestFocus();
+        } else {
+          passwordFocus.requestFocus();
+        }
+        return;
+      }
+
+      validationBanner.value = null;
       FocusScope.of(context).unfocus();
       try {
-        await ref
-            .read(authProvider.notifier)
-            .login(credentialCtrl.text.trim(), passwordCtrl.text);
+        await ref.read(authProvider.notifier).login(credential, password);
       } catch (_) {
-        // el error ya queda en authState.error, se muestra abajo
+        // el error ya queda en authState.error, se muestra arriba
       }
     }
 
     InputDecoration darkGlassDecoration({
       required String label,
       required IconData prefixIcon,
+      String? errorText,
       Widget? suffixIcon,
     }) {
+      final hasError = errorText != null;
       final enabledBorder = OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
@@ -59,30 +105,52 @@ class LoginFormCard extends HookConsumerWidget {
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
       );
+      final errorBorder = OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFFF6B6B), width: 1.2),
+      );
+      final focusedErrorBorder = OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFFF6B6B), width: 1.6),
+      );
 
       return InputDecoration(
         labelText: label,
+        errorText: errorText,
+        errorMaxLines: 2,
+        errorStyle: const TextStyle(
+          color: Color(0xFFFFB4AB),
+          fontSize: 12,
+          height: 1.25,
+        ),
         filled: true,
         fillColor: Colors.white.withValues(alpha: 0.08),
         labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.72)),
-        floatingLabelStyle: const TextStyle(
-          color: Color(0xFFFFF3B0),
+        floatingLabelStyle: TextStyle(
+          color: hasError ? const Color(0xFFFFB4AB) : const Color(0xFFFFF3B0),
           fontWeight: FontWeight.w600,
         ),
         prefixIcon: Icon(prefixIcon),
-        prefixIconColor: Colors.white.withValues(alpha: 0.72),
+        prefixIconColor: hasError
+            ? const Color(0xFFFFB4AB)
+            : Colors.white.withValues(alpha: 0.72),
         suffixIcon: suffixIcon,
         suffixIconColor: Colors.white.withValues(alpha: 0.72),
         border: enabledBorder,
         enabledBorder: enabledBorder,
         focusedBorder: focusedBorder,
         disabledBorder: disabledBorder,
+        errorBorder: errorBorder,
+        focusedErrorBorder: focusedErrorBorder,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
         ),
       );
     }
+
+    final bannerMessage = authState.error ?? validationBanner.value;
+    final isServerError = authState.error != null;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(28),
@@ -137,54 +205,88 @@ class LoginFormCard extends HookConsumerWidget {
               ),
               const SizedBox(height: 22),
 
-              // Banner de error
-              if (authState.error != null) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.redAccent.withValues(alpha: 0.15),
-                    border: Border.all(
-                      color: Colors.redAccent.withValues(alpha: 0.4),
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.error_outline_rounded,
-                        color: Color(0xFFFFB4AB),
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          authState.error!,
-                          style: const TextStyle(
-                            color: Color(0xFFFFB4AB),
-                            fontSize: 13,
+              // Banner animado de error o aviso de validación
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: bannerMessage == null
+                      ? const SizedBox.shrink(key: ValueKey('no_banner'))
+                      : Padding(
+                          key: ValueKey('${isServerError}_$bannerMessage'),
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 11,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isServerError
+                                  ? Colors.redAccent.withValues(alpha: 0.16)
+                                  : AppColors.darkPrimary.withValues(
+                                      alpha: 0.14,
+                                    ),
+                              border: Border.all(
+                                color: isServerError
+                                    ? Colors.redAccent.withValues(alpha: 0.45)
+                                    : AppColors.darkPrimary.withValues(
+                                        alpha: 0.42,
+                                      ),
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isServerError
+                                      ? Icons.error_outline_rounded
+                                      : Icons.info_outline_rounded,
+                                  color: isServerError
+                                      ? const Color(0xFFFFB4AB)
+                                      : const Color(0xFFFFF3B0),
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    bannerMessage,
+                                    style: TextStyle(
+                                      color: isServerError
+                                          ? const Color(0xFFFFB4AB)
+                                          : const Color(0xFFFFF3B0),
+                                      fontSize: 13,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
                 ),
-                const SizedBox(height: 16),
-              ],
+              ),
 
               // Campo usuario
               TextField(
                 controller: credentialCtrl,
+                focusNode: credentialFocus,
                 enabled: !authState.cargando,
                 textInputAction: TextInputAction.next,
+                onChanged: (_) {
+                  if (credentialError.value != null) {
+                    credentialError.value = null;
+                  }
+                  clearServerAndBannerError();
+                },
+                onSubmitted: (_) => passwordFocus.requestFocus(),
                 style: const TextStyle(color: Colors.white, fontSize: 15),
                 cursorColor: AppColors.darkPrimary,
                 decoration: darkGlassDecoration(
                   label: 'Usuario o Email',
                   prefixIcon: Icons.person_outline_rounded,
+                  errorText: credentialError.value,
                 ),
               ),
               const SizedBox(height: 14),
@@ -192,15 +294,23 @@ class LoginFormCard extends HookConsumerWidget {
               // Campo contraseña
               TextField(
                 controller: passwordCtrl,
+                focusNode: passwordFocus,
                 enabled: !authState.cargando,
                 obscureText: obscurePassword.value,
                 textInputAction: TextInputAction.done,
+                onChanged: (_) {
+                  if (passwordError.value != null) {
+                    passwordError.value = null;
+                  }
+                  clearServerAndBannerError();
+                },
                 onSubmitted: (_) => handleLogin(),
                 style: const TextStyle(color: Colors.white, fontSize: 15),
                 cursorColor: AppColors.darkPrimary,
                 decoration: darkGlassDecoration(
                   label: 'Contraseña',
                   prefixIcon: Icons.lock_outline_rounded,
+                  errorText: passwordError.value,
                   suffixIcon: IconButton(
                     icon: Icon(
                       obscurePassword.value
