@@ -19,21 +19,29 @@ import 'padre_notas_provider.dart';
 
 class AuthState {
   final Usuario? usuario;
+  final bool inicializando;
   final bool cargando;
   final String? error;
 
-  const AuthState({this.usuario, this.cargando = false, this.error});
+  const AuthState({
+    this.usuario,
+    this.inicializando = false,
+    this.cargando = false,
+    this.error,
+  });
 
   bool get autenticado => usuario != null;
 
   AuthState copyWith({
     Usuario? usuario,
+    bool? inicializando,
     bool? cargando,
     String? error,
     bool clearError = false,
   }) {
     return AuthState(
       usuario: usuario ?? this.usuario,
+      inicializando: inicializando ?? this.inicializando,
       cargando: cargando ?? this.cargando,
       error: clearError ? null : (error ?? this.error),
     );
@@ -44,21 +52,25 @@ class AuthNotifier extends Notifier<AuthState> {
   @override
   AuthState build() {
     _restaurarSesion();
-    return const AuthState(cargando: true);
+    return const AuthState(inicializando: true, cargando: false);
   }
 
   Future<void> _restaurarSesion() async {
     final hayToken = await ApiClient.hayTokenGuardado();
     if (!hayToken) {
-      state = const AuthState(cargando: false);
+      state = const AuthState(cargando: false, inicializando: false);
       return;
     }
     try {
       final usuario = await AuthService.me();
-      state = AuthState(usuario: usuario, cargando: false);
+      state = AuthState(
+        usuario: usuario,
+        cargando: false,
+        inicializando: false,
+      );
     } catch (_) {
       await ApiClient.limpiarTokens();
-      state = const AuthState(cargando: false);
+      state = const AuthState(cargando: false, inicializando: false);
     }
   }
 
@@ -70,9 +82,18 @@ class AuthNotifier extends Notifier<AuthState> {
         password: password,
       );
       _limpiarCachesDeUsuario();
-      state = AuthState(usuario: usuario, cargando: false);
+      state = AuthState(
+        usuario: usuario,
+        cargando: false,
+        inicializando: false,
+      );
     } catch (e) {
-      state = AuthState(usuario: null, cargando: false, error: _mensajeError(e));
+      state = AuthState(
+        usuario: null,
+        cargando: false,
+        inicializando: false,
+        error: _mensajeError(e),
+      );
       rethrow;
     }
   }
@@ -80,7 +101,11 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> logout() async {
     await AuthService.logout();
     _limpiarCachesDeUsuario();
-    state = const AuthState(usuario: null, cargando: false);
+    state = const AuthState(
+      usuario: null,
+      cargando: false,
+      inicializando: false,
+    );
   }
 
   /// Invalida todos los providers que guardan datos del usuario logueado

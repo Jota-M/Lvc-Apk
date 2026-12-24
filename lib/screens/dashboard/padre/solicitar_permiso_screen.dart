@@ -76,12 +76,12 @@ class _SolicitarPermisoScreenState extends ConsumerState<SolicitarPermisoScreen>
   }
 
   Future<void> _adjuntarArchivo() async {
-    final resultado = await FilePicker.pickFiles(
+    final resultado = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
     );
 
-    final path = resultado?.files.single.path;
+    final path = resultado?.path;
     if (path == null) return;
 
     final archivo = File(path);

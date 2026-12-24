@@ -243,13 +243,13 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
         nombreArchivo = xFile.name;
       }
     } else if (opcion == 'pdf') {
-      final result = await FilePicker.pickFiles(
+      final result = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
       );
-      if (result != null && result.files.single.path != null) {
-        rutaArchivo = result.files.single.path!;
-        nombreArchivo = result.files.single.name;
+      if (result != null && result.path != null) {
+        rutaArchivo = result.path!;
+        nombreArchivo = result.name;
       }
     }
 

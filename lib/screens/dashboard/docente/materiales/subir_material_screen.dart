@@ -76,7 +76,7 @@ class _SubirMaterialScreenState extends ConsumerState<SubirMaterialScreen> {
 
   Future<void> _seleccionarArchivo() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final f = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: [
           'pdf',
@@ -94,12 +94,13 @@ class _SubirMaterialScreenState extends ConsumerState<SubirMaterialScreen> {
         ],
       );
 
-      if (result != null && result.files.isNotEmpty) {
-        final f = result.files.first;
+      if (f != null) {
+        final tamano = f.lengthSync() ?? await f.length();
+        if (!mounted) return;
         setState(() {
           _archivoPath = f.path;
           _nombreArchivo = f.name;
-          _tamanoArchivo = f.size;
+          _tamanoArchivo = tamano;
           if (_tituloCtrl.text.trim().isEmpty) {
             // Sugerir nombre sin extensión como título
             final dot = f.name.lastIndexOf('.');

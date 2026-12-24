@@ -5,26 +5,65 @@ import 'core/theme/app_theme.dart';
 import 'core/role_routes.dart';
 import 'providers/theme_provider.dart';
 import 'providers/auth_provider.dart';
-import 'screens/login_screen.dart';
+import 'screens/welcome_splash_screen.dart';
 
-class LvcApp extends ConsumerWidget {
+class LvcApp extends ConsumerStatefulWidget {
   const LvcApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LvcApp> createState() => _LvcAppState();
+}
+
+class _LvcAppState extends ConsumerState<LvcApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  bool _splashCompletado = false;
+  bool _vinoDeLogout = false;
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final authState = ref.watch(authProvider);
 
-    Widget home;
-    if (authState.cargando) {
-      home = const Scaffold(body: Center(child: CircularProgressIndicator()));
-    } else if (authState.autenticado) {
-      home = resolverPantallaPorRol(authState.usuario!.roles);
-    } else {
-      home = const LoginScreen();
-    }
+    ref.listen<AuthState>(authProvider, (prev, next) {
+      if (prev?.autenticado != next.autenticado) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+        });
+
+        if (prev?.autenticado == true && !next.autenticado) {
+          setState(() {
+            _vinoDeLogout = true;
+            _splashCompletado = true;
+          });
+        }
+      }
+    });
+
+    final mostrarDashboard =
+        _splashCompletado && !authState.inicializando && authState.autenticado;
+
+    final Widget activeHome = mostrarDashboard
+        ? KeyedSubtree(
+            key: const ValueKey('dashboard'),
+            child: resolverPantallaPorRol(authState.usuario!.roles),
+          )
+        : KeyedSubtree(
+            key: const ValueKey('welcome_splash'),
+            child: WelcomeSplashScreen(
+              isCheckingAuth: authState.inicializando,
+              isAuthenticated: authState.autenticado,
+              skipIntroDelay: _vinoDeLogout,
+              onSplashFinished: () {
+                if (mounted && !_splashCompletado) {
+                  setState(() => _splashCompletado = true);
+                }
+              },
+            ),
+          );
 
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'LVC-Proyect',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
@@ -44,7 +83,12 @@ class LvcApp extends ConsumerWidget {
         Locale('en'),
       ],
       locale: const Locale('es', 'BO'),
-      home: home,
+      home: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 450),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: activeHome,
+      ),
     );
   }
 }

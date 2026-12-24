@@ -52,19 +52,20 @@ Future<bool> guardarArchivoEnDispositivo({
 }) async {
   final bytesData = Uint8List.fromList(bytes);
 
-  final path = await FilePicker.saveFile(
+  final savedUri = await FilePicker.saveFile(
     dialogTitle: 'Guardar $nombreArchivo',
     fileName: '$nombreArchivo.$extension',
     bytes: bytesData,
   );
 
-  if (path == null) return false;
+  if (savedUri == null) return false;
 
   // En Android/iOS, file_picker ya escribe los bytes al guardar (se le
   // pasa `bytes` arriba). En desktop (Windows/macOS/Linux) solo devuelve
   // la ruta elegida por el usuario y hay que escribir el archivo nosotros.
-  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    final file = File(path);
+  if ((Platform.isWindows || Platform.isLinux || Platform.isMacOS) &&
+      savedUri.scheme == 'file') {
+    final file = File.fromUri(savedUri);
     if (!(await file.exists()) || (await file.length()) == 0) {
       await file.writeAsBytes(bytesData, flush: true);
     }
