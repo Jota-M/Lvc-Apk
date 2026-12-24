@@ -21,7 +21,9 @@ class ProductoCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.dividerColor.withValues(alpha: 0.25)),
+            border: Border.all(
+              color: theme.dividerColor.withValues(alpha: 0.25),
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -34,10 +36,10 @@ class ProductoCard extends StatelessWidget {
                   children: [
                     producto.fotoUrl != null
                         ? Image.network(
-                      producto.fotoUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _placeholder(theme),
-                    )
+                            producto.fotoUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => _placeholder(theme),
+                          )
                         : _placeholder(theme),
                     if (sinStock)
                       Container(
@@ -45,7 +47,11 @@ class ProductoCard extends StatelessWidget {
                         alignment: Alignment.center,
                         child: const Text(
                           'SIN STOCK',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                   ],
@@ -60,7 +66,10 @@ class ProductoCard extends StatelessWidget {
                       producto.nombre,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -84,6 +93,10 @@ class ProductoCard extends StatelessWidget {
   Widget _placeholder(ThemeData theme) => Container(
     color: theme.colorScheme.surfaceContainerHighest,
     alignment: Alignment.center,
-    child: Icon(Icons.checkroom_rounded, size: 32, color: theme.colorScheme.onSurface.withValues(alpha: 0.3)),
+    child: Icon(
+      Icons.checkroom_rounded,
+      size: 32,
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+    ),
   );
 }

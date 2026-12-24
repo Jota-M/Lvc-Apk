@@ -15,11 +15,13 @@ class SeguimientoService {
       '/seguimiento/padre/resumen',
       queryParameters: {
         'padre_familia_id': padreFamiliaId,
-        if (periodoAcademicoId != null) 'periodo_academico_id': periodoAcademicoId,
+        'periodo_academico_id': ?periodoAcademicoId,
       },
     );
     final resumen = response.data['data']['resumen'] as List;
-    return resumen.map((e) => ResumenHijoSeguimiento.fromJson(e as Map<String, dynamic>)).toList();
+    return resumen
+        .map((e) => ResumenHijoSeguimiento.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// GET /seguimiento/padre/observaciones-hijo?matricula_id=&padre_familia_id=&periodo_academico_id=
@@ -33,10 +35,12 @@ class SeguimientoService {
       queryParameters: {
         'matricula_id': matriculaId,
         'padre_familia_id': padreFamiliaId,
-        if (periodoAcademicoId != null) 'periodo_academico_id': periodoAcademicoId,
+        'periodo_academico_id': ?periodoAcademicoId,
       },
     );
-    return ObservacionesHijoResponse.fromJson(response.data['data'] as Map<String, dynamic>);
+    return ObservacionesHijoResponse.fromJson(
+      response.data['data'] as Map<String, dynamic>,
+    );
   }
 
   /// POST /seguimiento/acuse — el padre confirma que leyó la observación,
@@ -46,10 +50,14 @@ class SeguimientoService {
     required int padreFamiliaId,
     String? comentario,
   }) async {
-    await ApiClient.instance.post('/seguimiento/acuse', data: {
-      'observacion_pedagogica_id': observacionPedagogicaId,
-      'padre_familia_id': padreFamiliaId,
-      if (comentario != null && comentario.trim().isNotEmpty) 'comentario_padre': comentario.trim(),
-    });
+    await ApiClient.instance.post(
+      '/seguimiento/acuse',
+      data: {
+        'observacion_pedagogica_id': observacionPedagogicaId,
+        'padre_familia_id': padreFamiliaId,
+        if (comentario != null && comentario.trim().isNotEmpty)
+          'comentario_padre': comentario.trim(),
+      },
+    );
   }
 }

@@ -5,7 +5,20 @@ import '../../../models/notificacion_bandeja.dart';
 import '../../../providers/notificacion_provider.dart';
 import 'aviso_detalle_screen.dart';
 
-const _meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const _meses = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
 
 String _tiempoCorto(DateTime fecha) {
   final d = DateTime.now().difference(fecha);
@@ -59,28 +72,31 @@ class AlertasScreen extends ConsumerWidget {
                     ? const Center(child: CircularProgressIndicator())
                     : bandeja.notificaciones.isEmpty
                     ? ListView(
-                  children: const [
-                    SizedBox(height: 100),
-                    Center(child: Text('🔔', style: TextStyle(fontSize: 40))),
-                    SizedBox(height: 8),
-                    Center(child: Text('Sin avisos por ahora')),
-                  ],
-                )
+                        children: const [
+                          SizedBox(height: 100),
+                          Center(
+                            child: Text('🔔', style: TextStyle(fontSize: 40)),
+                          ),
+                          SizedBox(height: 8),
+                          Center(child: Text('Sin avisos por ahora')),
+                        ],
+                      )
                     : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: bandeja.notificaciones.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) => _AvisoTile(
-                    notif: bandeja.notificaciones[i],
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => AvisoDetalleScreen(
-                          notificacionId: bandeja.notificaciones[i].notificacionId,
+                        padding: const EdgeInsets.all(16),
+                        itemCount: bandeja.notificaciones.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) => _AvisoTile(
+                          notif: bandeja.notificaciones[i],
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AvisoDetalleScreen(
+                                notificacionId:
+                                    bandeja.notificaciones[i].notificacionId,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ],
           ),
@@ -113,7 +129,12 @@ class _AvisoTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border(left: BorderSide(color: notif.leido ? Colors.transparent : marca, width: 3)),
+            border: Border(
+              left: BorderSide(
+                color: notif.leido ? Colors.transparent : marca,
+                width: 3,
+              ),
+            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,12 +148,22 @@ class _AvisoTile extends StatelessWidget {
                         Expanded(
                           child: Text(
                             notif.titulo,
-                            style: TextStyle(fontWeight: notif.leido ? FontWeight.w500 : FontWeight.w800, fontSize: 13.5),
+                            style: TextStyle(
+                              fontWeight: notif.leido
+                                  ? FontWeight.w500
+                                  : FontWeight.w800,
+                              fontSize: 13.5,
+                            ),
                           ),
                         ),
                         Text(
                           _tiempoCorto(notif.recibidoEn),
-                          style: TextStyle(fontSize: 10.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.4,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -141,7 +172,12 @@ class _AvisoTile extends StatelessWidget {
                       notif.mensaje,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.65)),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.65,
+                        ),
+                      ),
                     ),
                   ],
                 ),

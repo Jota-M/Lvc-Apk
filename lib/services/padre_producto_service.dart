@@ -6,12 +6,16 @@ import '../models/qr_pago.dart';
 
 class PadreProductoService {
   static Future<List<HijoProductoInfo>> obtenerHijos() async {
-    final response = await ApiClient.instance.get('/padre-p/productos/mis-hijos');
+    final response = await ApiClient.instance.get(
+      '/padre-p/productos/mis-hijos',
+    );
     final hijos = response.data['data']['hijos'] as List;
     return hijos.map((h) => HijoProductoInfo.fromJson(h)).toList();
   }
 
-  static Future<List<Producto>> listarCatalogo({CategoriaProducto? categoria}) async {
+  static Future<List<Producto>> listarCatalogo({
+    CategoriaProducto? categoria,
+  }) async {
     final response = await ApiClient.instance.get(
       '/padre-p/productos',
       queryParameters: categoria != null ? {'categoria': categoria.name} : null,
@@ -29,15 +33,14 @@ class PadreProductoService {
   }) async {
     final response = await ApiClient.instance.post(
       '/padre-p/pedidos-producto',
-      data: {
-        'items': items,
-        if (estudianteId != null) 'estudiante_id': estudianteId,
-      },
+      data: {'items': items, 'estudiante_id': ?estudianteId},
     );
     return PedidoProducto.fromJson(response.data['data']['pedido']);
   }
 
-  static Future<List<PedidoProducto>> obtenerMisPedidos({String? estado}) async {
+  static Future<List<PedidoProducto>> obtenerMisPedidos({
+    String? estado,
+  }) async {
     final response = await ApiClient.instance.get(
       '/padre-p/pedidos-producto',
       queryParameters: estado != null ? {'estado': estado} : null,
@@ -47,8 +50,9 @@ class PadreProductoService {
   }
 
   static Future<QrPago> generarQr(int pedidoId) async {
-    final response = await ApiClient.instance
-        .post('/padre-p/pedido-producto/$pedidoId/generar-qr');
+    final response = await ApiClient.instance.post(
+      '/padre-p/pedido-producto/$pedidoId/generar-qr',
+    );
     return QrPago.fromJson(response.data['data']);
   }
 
@@ -56,8 +60,9 @@ class PadreProductoService {
   /// PENDIENTE | PAGADO | INHABILITADO | SIN_QR (no "EXPIRADO").
   /// Se normaliza a EXPIRADO para reusar el mismo enum EstadoQr.
   static Future<EstadoQr> verificarEstadoQr(int pedidoId) async {
-    final response = await ApiClient.instance
-        .get('/padre-p/pedido-producto/$pedidoId/estado-qr');
+    final response = await ApiClient.instance.get(
+      '/padre-p/pedido-producto/$pedidoId/estado-qr',
+    );
     final estado = response.data['estado'] as String;
     return estadoQrFromString(estado == 'INHABILITADO' ? 'EXPIRADO' : estado);
   }

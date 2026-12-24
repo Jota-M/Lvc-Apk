@@ -109,8 +109,8 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
         curve: const Interval(0.42, 0.78, curve: Curves.easeOut),
       ),
     );
-    _titleSlide =
-        Tween<Offset>(begin: const Offset(0, 0.22), end: Offset.zero).animate(
+    _titleSlide = Tween<Offset>(begin: const Offset(0, 0.22), end: Offset.zero)
+        .animate(
           CurvedAnimation(
             parent: _introController,
             curve: const Interval(0.42, 0.78, curve: Curves.easeOutCubic),
@@ -187,15 +187,13 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
   Widget build(BuildContext context) {
     final showWelcome = _shouldShowWelcome;
     final showLogin = showWelcome && _showingLogin;
-    final shieldSize = showLogin
-        ? 84.0
-        : (showWelcome ? 106.0 : 144.0);
+    final shieldSize = showLogin ? 84.0 : (showWelcome ? 106.0 : 144.0);
 
     final bottomKey = showLogin
         ? const ValueKey('login_card')
         : (showWelcome
-            ? const ValueKey('welcome_card')
-            : const ValueKey('splash_loader'));
+              ? const ValueKey('welcome_card')
+              : const ValueKey('splash_loader'));
 
     return PopScope(
       canPop: !showLogin,
@@ -290,8 +288,8 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
                       final topPadding = showLogin
                           ? math.max(8.0, constraints.maxHeight * 0.015)
                           : (showWelcome
-                              ? math.max(12.0, constraints.maxHeight * 0.03)
-                              : math.max(24.0, constraints.maxHeight * 0.14));
+                                ? math.max(12.0, constraints.maxHeight * 0.03)
+                                : math.max(24.0, constraints.maxHeight * 0.14));
 
                       return SingleChildScrollView(
                         physics: const BouncingScrollPhysics(),
@@ -317,8 +315,9 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
                                     children: [
                                       _buildAnimatedShield(shieldSize),
                                       AnimatedContainer(
-                                        duration:
-                                            const Duration(milliseconds: 500),
+                                        duration: const Duration(
+                                          milliseconds: 500,
+                                        ),
                                         curve: Curves.easeOutCubic,
                                         height: showLogin
                                             ? 10
@@ -362,8 +361,9 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
                                         ),
                                       ),
                                       AnimatedSize(
-                                        duration:
-                                            const Duration(milliseconds: 350),
+                                        duration: const Duration(
+                                          milliseconds: 350,
+                                        ),
                                         curve: Curves.easeOutCubic,
                                         child: showLogin
                                             ? const SizedBox.shrink()
@@ -375,17 +375,17 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
                                                     animation: _dividerProgress,
                                                     builder: (context, child) {
                                                       return Container(
-                                                        width: 110 *
+                                                        width:
+                                                            110 *
                                                             _dividerProgress
                                                                 .value,
                                                         height: 2,
-                                                        decoration:
-                                                            BoxDecoration(
+                                                        decoration: BoxDecoration(
                                                           borderRadius:
-                                                              BorderRadius
-                                                                  .circular(2),
-                                                          gradient:
-                                                              const LinearGradient(
+                                                              BorderRadius.circular(
+                                                                2,
+                                                              ),
+                                                          gradient: const LinearGradient(
                                                             colors: [
                                                               Colors
                                                                   .transparent,
@@ -415,8 +415,8 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
                                                         letterSpacing: 3.0,
                                                         color: Colors.white
                                                             .withValues(
-                                                          alpha: 0.65,
-                                                        ),
+                                                              alpha: 0.65,
+                                                            ),
                                                       ),
                                                     ),
                                                   ),
@@ -433,29 +433,28 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
                                 // OR rising login glass card
                                 AnimatedSwitcher(
                                   duration: const Duration(milliseconds: 480),
-                                  reverseDuration:
-                                      const Duration(milliseconds: 340),
+                                  reverseDuration: const Duration(
+                                    milliseconds: 340,
+                                  ),
                                   layoutBuilder: (currentChild, previous) {
                                     return Stack(
                                       alignment: Alignment.bottomCenter,
-                                      children: [
-                                        ...previous,
-                                        if (currentChild != null) currentChild,
-                                      ],
+                                      children: [...previous, ?currentChild],
                                     );
                                   },
                                   transitionBuilder: (child, animation) {
                                     final isIncoming = child.key == bottomKey;
                                     if (isIncoming) {
-                                      final slide = Tween<Offset>(
-                                        begin: const Offset(0, 0.24),
-                                        end: Offset.zero,
-                                      ).animate(
-                                        CurvedAnimation(
-                                          parent: animation,
-                                          curve: Curves.easeOutCubic,
-                                        ),
-                                      );
+                                      final slide =
+                                          Tween<Offset>(
+                                            begin: const Offset(0, 0.24),
+                                            end: Offset.zero,
+                                          ).animate(
+                                            CurvedAnimation(
+                                              parent: animation,
+                                              curve: Curves.easeOutCubic,
+                                            ),
+                                          );
                                       final fade = CurvedAnimation(
                                         parent: animation,
                                         curve: Curves.easeOut,
@@ -479,8 +478,8 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
                                   child: showLogin
                                       ? _buildLoginSection()
                                       : (showWelcome
-                                          ? _buildWelcomeSection()
-                                          : _buildSplashLoader()),
+                                            ? _buildWelcomeSection()
+                                            : _buildSplashLoader()),
                                 ),
                               ],
                             ),
@@ -737,10 +736,7 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
         children: [
           // Badge pill
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 6,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: AppColors.darkPrimary.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(999),
@@ -811,10 +807,7 @@ class _WelcomeSplashScreenState extends State<WelcomeSplashScreen>
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 gradient: const LinearGradient(
-                  colors: [
-                    AppColors.darkPrimary,
-                    AppColors.darkPrimaryVariant,
-                  ],
+                  colors: [AppColors.darkPrimary, AppColors.darkPrimaryVariant],
                 ),
                 boxShadow: [
                   BoxShadow(

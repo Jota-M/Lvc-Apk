@@ -19,10 +19,12 @@ class CentralizadorNotasScreen extends ConsumerStatefulWidget {
   final MateriaDocenteNotas? materiaInicialSeleccionada;
 
   @override
-  ConsumerState<CentralizadorNotasScreen> createState() => _CentralizadorNotasScreenState();
+  ConsumerState<CentralizadorNotasScreen> createState() =>
+      _CentralizadorNotasScreenState();
 }
 
-class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScreen> {
+class _CentralizadorNotasScreenState
+    extends ConsumerState<CentralizadorNotasScreen> {
   late List<MateriaDocenteNotas> _cursosUnicos;
   late MateriaDocenteNotas _cursoSeleccionado;
   int _trimestreIndex = 0;
@@ -37,8 +39,11 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
       mapa.putIfAbsent(m.paraleloId, () => m);
     }
     _cursosUnicos = mapa.values.toList();
-    _cursoSeleccionado = widget.materiaInicialSeleccionada ??
-        (_cursosUnicos.isNotEmpty ? _cursosUnicos.first : widget.materias.first);
+    _cursoSeleccionado =
+        widget.materiaInicialSeleccionada ??
+        (_cursosUnicos.isNotEmpty
+            ? _cursosUnicos.first
+            : widget.materias.first);
     _trimestreIndex = 0;
   }
 
@@ -46,8 +51,9 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
       _cursoSeleccionado.modalidadEvaluacion == 'cualitativa' ||
       _cursoSeleccionado.nivelNombre.toLowerCase().contains('inicial');
 
-  List<MateriaDocenteNotas> get _trimestresDelCurso =>
-      widget.materias.where((m) => m.paraleloId == _cursoSeleccionado.paraleloId).toList();
+  List<MateriaDocenteNotas> get _trimestresDelCurso => widget.materias
+      .where((m) => m.paraleloId == _cursoSeleccionado.paraleloId)
+      .toList();
 
   MateriaDocenteNotas get _materiaActualTrimestre {
     final trs = _trimestresDelCurso;
@@ -65,7 +71,9 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
     final primary = isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark
+          ? const Color(0xFF0F172A)
+          : const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: const Text(
           'Centralizador de Informes y Notas',
@@ -113,7 +121,10 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
               Expanded(
                 child: Text(
                   '${_cursoSeleccionado.gradoNombre} "${_cursoSeleccionado.paraleloNombre}" • ${_cursoSeleccionado.nivelNombre}',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -130,7 +141,7 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
         itemCount: _cursosUnicos.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final c = _cursosUnicos[index];
           final activo = c.paraleloId == _cursoSeleccionado.paraleloId;
@@ -155,9 +166,15 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
             ),
             backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
             side: BorderSide(
-              color: activo ? primary : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+              color: activo
+                  ? primary
+                  : (isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFE2E8F0)),
             ),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           );
         },
       ),
@@ -196,7 +213,7 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
                             color: primary.withValues(alpha: 0.3),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
-                          )
+                          ),
                         ]
                       : null,
                 ),
@@ -242,12 +259,20 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
               child: Column(
                 children: [
                   const SizedBox(height: 32),
-                  Icon(Icons.error_outline_rounded, color: Colors.red.shade400, size: 48),
+                  Icon(
+                    Icons.error_outline_rounded,
+                    color: Colors.red.shade400,
+                    size: 48,
+                  ),
                   const SizedBox(height: 12),
-                  Text('Error al cargar informes: $e', textAlign: TextAlign.center),
+                  Text(
+                    'Error al cargar informes: $e',
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => ref.invalidate(informesInicialProvider(params)),
+                    onPressed: () =>
+                        ref.invalidate(informesInicialProvider(params)),
                     child: const Text('Reintentar'),
                   ),
                 ],
@@ -264,11 +289,18 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
                 Center(
                   child: Column(
                     children: [
-                      Icon(Icons.sentiment_dissatisfied_rounded, size: 48, color: primary),
+                      Icon(
+                        Icons.sentiment_dissatisfied_rounded,
+                        size: 48,
+                        color: primary,
+                      ),
                       const SizedBox(height: 16),
                       const Text(
                         'No hay estudiantes registrados en este curso.',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                     ],
                   ),
@@ -278,13 +310,19 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
           }
 
           final totalEst = informes.length;
-          final publicados = informes.where((i) => i.estado == 'publicado').length;
-          final borradores = informes.where((i) => i.estado == 'borrador' && i.texto.isNotEmpty).length;
+          final publicados = informes
+              .where((i) => i.estado == 'publicado')
+              .length;
+          final borradores = informes
+              .where((i) => i.estado == 'borrador' && i.texto.isNotEmpty)
+              .length;
           final pendientes = totalEst - publicados - borradores;
 
           final filtrados = informes.where((i) {
             if (_busqueda.trim().isEmpty) return true;
-            return i.nombreEstudiante.toLowerCase().contains(_busqueda.toLowerCase().trim());
+            return i.nombreEstudiante.toLowerCase().contains(
+              _busqueda.toLowerCase().trim(),
+            );
           }).toList();
 
           return ListView(
@@ -318,7 +356,10 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
               const SizedBox(height: 12),
 
               // Lista de Estudiantes con estado de informe
-              ...filtrados.map((inf) => _buildTarjetaInformeEstudiante(inf, isDark, primary, mat)),
+              ...filtrados.map(
+                (inf) =>
+                    _buildTarjetaInformeEstudiante(inf, isDark, primary, mat),
+              ),
             ],
           );
         },
@@ -363,20 +404,39 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
                 ),
                 onPressed: onIrAEvaluacionInicial,
                 icon: const Icon(Icons.edit_note_rounded, size: 18),
-                label: const Text('Redactar con IA', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                label: const Text(
+                  'Redactar con IA',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              _buildKpiChip(label: 'Total', valor: '$total', color: isDark ? Colors.white : Colors.black87),
+              _buildKpiChip(
+                label: 'Total',
+                valor: '$total',
+                color: isDark ? Colors.white : Colors.black87,
+              ),
               const SizedBox(width: 8),
-              _buildKpiChip(label: 'Publicados', valor: '$publicados', color: const Color(0xFF16A34A)),
+              _buildKpiChip(
+                label: 'Publicados',
+                valor: '$publicados',
+                color: const Color(0xFF16A34A),
+              ),
               const SizedBox(width: 8),
-              _buildKpiChip(label: 'Borrador', valor: '$borradores', color: const Color(0xFFF59E0B)),
+              _buildKpiChip(
+                label: 'Borrador',
+                valor: '$borradores',
+                color: const Color(0xFFF59E0B),
+              ),
               const SizedBox(width: 8),
-              _buildKpiChip(label: 'Pendientes', valor: '$pendientes', color: const Color(0xFFEF4444)),
+              _buildKpiChip(
+                label: 'Pendientes',
+                valor: '$pendientes',
+                color: const Color(0xFFEF4444),
+              ),
             ],
           ),
         ],
@@ -427,8 +487,13 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
                 radius: 18,
                 backgroundColor: badgeColor.withValues(alpha: 0.15),
                 child: Text(
-                  inf.nombreEstudiante.isNotEmpty ? inf.nombreEstudiante[0].toUpperCase() : 'E',
-                  style: TextStyle(fontWeight: FontWeight.bold, color: badgeColor),
+                  inf.nombreEstudiante.isNotEmpty
+                      ? inf.nombreEstudiante[0].toUpperCase()
+                      : 'E',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: badgeColor,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -438,7 +503,10 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
                   children: [
                     Text(
                       inf.nombreEstudiante,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13.5,
+                      ),
                     ),
                     if (inf.codigoRude != null)
                       Text(
@@ -465,7 +533,11 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
                     const SizedBox(width: 4),
                     Text(
                       badgeText,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: badgeColor),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: badgeColor,
+                      ),
                     ),
                   ],
                 ),
@@ -477,10 +549,14 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark
+                    ? const Color(0xFF0F172A)
+                    : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                  color: isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFE2E8F0),
                 ),
               ),
               child: Text(
@@ -518,7 +594,10 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
               icon: const Icon(Icons.arrow_forward_rounded, size: 16),
               label: Text(
                 inf.texto.isNotEmpty ? 'Editar Informe' : 'Generar Informe',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
               ),
             ),
           ),
@@ -544,7 +623,8 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
     final notasGeneralesAsync = ref.watch(notasGeneralesDocenteProvider(param));
 
     return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(notasGeneralesDocenteProvider(param)),
+      onRefresh: () async =>
+          ref.invalidate(notasGeneralesDocenteProvider(param)),
       child: notasGeneralesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ListView(
@@ -561,10 +641,15 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                   const SizedBox(height: 8),
-                  Text('$e', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+                  Text(
+                    '$e',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => ref.invalidate(notasGeneralesDocenteProvider(param)),
+                    onPressed: () =>
+                        ref.invalidate(notasGeneralesDocenteProvider(param)),
                     child: const Text('Reintentar'),
                   ),
                 ],
@@ -590,16 +675,26 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
 
           final filtrados = estudiantes.where((e) {
             if (_busqueda.trim().isEmpty) return true;
-            return e.nombreCompleto.toLowerCase().contains(_busqueda.toLowerCase().trim()) ||
+            return e.nombreCompleto.toLowerCase().contains(
+                  _busqueda.toLowerCase().trim(),
+                ) ||
                 e.codigo.toLowerCase().contains(_busqueda.toLowerCase().trim());
           }).toList();
 
-          final conPromedio = estudiantes.where((e) => e.promedioFinal != null).toList();
+          final conPromedio = estudiantes
+              .where((e) => e.promedioFinal != null)
+              .toList();
           final promedioGeneral = conPromedio.isNotEmpty
-              ? (conPromedio.fold<double>(0, (s, e) => s + e.promedioFinal!) / conPromedio.length).round()
+              ? (conPromedio.fold<double>(0, (s, e) => s + e.promedioFinal!) /
+                        conPromedio.length)
+                    .round()
               : null;
-          final aprobados = conPromedio.where((e) => (e.promedioFinal ?? 0) >= 51).length;
-          final reprobados = conPromedio.where((e) => (e.promedioFinal ?? 0) < 51).length;
+          final aprobados = conPromedio
+              .where((e) => (e.promedioFinal ?? 0) >= 51)
+              .length;
+          final reprobados = conPromedio
+              .where((e) => (e.promedioFinal ?? 0) < 51)
+              .length;
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -631,7 +726,10 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
               const SizedBox(height: 12),
 
               // Lista Sábana Estudiantes
-              ...filtrados.map((est) => _buildTarjetaEstudianteConsolidado(est, isDark, primary)),
+              ...filtrados.map(
+                (est) =>
+                    _buildTarjetaEstudianteConsolidado(est, isDark, primary),
+              ),
             ],
           );
         },
@@ -676,23 +774,40 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
                 ),
                 onPressed: onVerPlanillaMateria,
                 icon: const Icon(Icons.grading_rounded, size: 18),
-                label: const Text('Ver Planilla', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                label: const Text(
+                  'Ver Planilla',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              _buildKpiChip(label: 'Alumnos', valor: '$total', color: isDark ? Colors.white : Colors.black87),
+              _buildKpiChip(
+                label: 'Alumnos',
+                valor: '$total',
+                color: isDark ? Colors.white : Colors.black87,
+              ),
               const SizedBox(width: 8),
-              _buildKpiChip(label: 'Aprobados', valor: '$aprobados', color: const Color(0xFF16A34A)),
+              _buildKpiChip(
+                label: 'Aprobados',
+                valor: '$aprobados',
+                color: const Color(0xFF16A34A),
+              ),
               const SizedBox(width: 8),
-              _buildKpiChip(label: 'Reprobados', valor: '$reprobados', color: const Color(0xFFEF4444)),
+              _buildKpiChip(
+                label: 'Reprobados',
+                valor: '$reprobados',
+                color: const Color(0xFFEF4444),
+              ),
               const SizedBox(width: 8),
               _buildKpiChip(
                 label: 'Promedio',
                 valor: promedio != null ? '$promedio' : '--',
-                color: (promedio ?? 0) >= 51 ? const Color(0xFF16A34A) : const Color(0xFFEF4444),
+                color: (promedio ?? 0) >= 51
+                    ? const Color(0xFF16A34A)
+                    : const Color(0xFFEF4444),
               ),
             ],
           ),
@@ -727,7 +842,9 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
             radius: 18,
             backgroundColor: primary.withValues(alpha: 0.14),
             child: Text(
-              est.nombreCompleto.isNotEmpty ? est.nombreCompleto[0].toUpperCase() : 'E',
+              est.nombreCompleto.isNotEmpty
+                  ? est.nombreCompleto[0].toUpperCase()
+                  : 'E',
               style: TextStyle(fontWeight: FontWeight.bold, color: primary),
             ),
           ),
@@ -738,7 +855,10 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
               children: [
                 Text(
                   est.nombreCompleto,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13.5,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -767,7 +887,9 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  est.promedioFinal != null ? est.promedioFinal!.toStringAsFixed(0) : '--',
+                  est.promedioFinal != null
+                      ? est.promedioFinal!.toStringAsFixed(0)
+                      : '--',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
@@ -775,7 +897,9 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
                   ),
                 ),
                 Text(
-                  est.promedioFinal != null ? (aprobado ? 'Aprobado' : 'Reprobado') : 'Pendiente',
+                  est.promedioFinal != null
+                      ? (aprobado ? 'Aprobado' : 'Reprobado')
+                      : 'Pendiente',
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.bold,
@@ -812,7 +936,11 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
     );
   }
 
-  Widget _buildKpiChip({required String label, required String valor, required Color color}) {
+  Widget _buildKpiChip({
+    required String label,
+    required String valor,
+    required Color color,
+  }) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -825,12 +953,20 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
           children: [
             Text(
               valor,
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color),
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+                color: color,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color),
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
             ),
           ],
         ),
@@ -843,11 +979,17 @@ class _CentralizadorNotasScreenState extends ConsumerState<CentralizadorNotasScr
       onChanged: (val) => setState(() => _busqueda = val),
       decoration: InputDecoration(
         hintText: 'Buscar estudiante por nombre...',
-        hintStyle: TextStyle(fontSize: 13, color: isDark ? Colors.white38 : Colors.black38),
+        hintStyle: TextStyle(
+          fontSize: 13,
+          color: isDark ? Colors.white38 : Colors.black38,
+        ),
         prefixIcon: const Icon(Icons.search_rounded, size: 20),
         filled: true,
         fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 10,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(

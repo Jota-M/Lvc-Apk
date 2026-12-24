@@ -33,6 +33,21 @@ class Hijo {
 
   String get nombreCompleto => '$nombres $apellidos';
 
+  String get primerApellido {
+    final trimmed = apellidos.trim();
+    if (trimmed.isEmpty) return '';
+    return trimmed.split(RegExp(r'\s+')).first;
+  }
+
+  String get nombreCorto {
+    final trimmedNombre = nombres.trim();
+    final primerNombre = trimmedNombre.isEmpty
+        ? ''
+        : trimmedNombre.split(RegExp(r'\s+')).first;
+    final apellido = primerApellido;
+    return [primerNombre, apellido].where((p) => p.isNotEmpty).join(' ');
+  }
+
   factory Hijo.fromJson(Map<String, dynamic> json) => Hijo(
     estudianteId: json['estudiante_id'],
     estudianteCodigo: json['estudiante_codigo'] ?? '',

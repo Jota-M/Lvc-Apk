@@ -3,7 +3,10 @@ import '../../../models/materiales.dart';
 import '../../../services/estudiante_service.dart';
 import 'abrir_material_util.dart';
 
-Future<void> mostrarDetalleMaterial(BuildContext context, MaterialItem material) {
+Future<void> mostrarDetalleMaterial(
+  BuildContext context,
+  MaterialItem material,
+) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -34,7 +37,9 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
   Future<void> _toggleFavorito() async {
     setState(() => _cargandoFavorito = true);
     try {
-      final nuevoEstado = await EstudianteService.toggleFavorito(widget.material.id);
+      final nuevoEstado = await EstudianteService.toggleFavorito(
+        widget.material.id,
+      );
       setState(() => _esFavorito = nuevoEstado);
     } catch (_) {
       if (mounted) {
@@ -57,7 +62,9 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
     final url = widget.material.urlAbrir;
     if (url == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Este material no tiene un archivo o enlace asociado.')),
+        const SnackBar(
+          content: Text('Este material no tiene un archivo o enlace asociado.'),
+        ),
       );
       return;
     }
@@ -66,7 +73,9 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
       // Registrar acceso no debe bloquear la apertura si falla.
       EstudianteService.registrarAcceso(
         widget.material.id,
-        tipoAccion: widget.material.requiereDescarga ? 'descarga' : 'visualizacion',
+        tipoAccion: widget.material.requiereDescarga
+            ? 'descarga'
+            : 'visualizacion',
       ).catchError((_) {});
 
       if (!mounted) return;
@@ -95,7 +104,9 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
   bool get _esImagen {
     final tipo = (widget.material.tipoMaterialNombre ?? '').toLowerCase();
     final mime = (widget.material.tipoMime ?? '').toLowerCase();
-    return tipo.contains('imagen') || tipo.contains('foto') || mime.startsWith('image/');
+    return tipo.contains('imagen') ||
+        tipo.contains('foto') ||
+        mime.startsWith('image/');
   }
 
   @override
@@ -123,7 +134,10 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                   width: 40,
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 18),
-                  decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(4)),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               ),
               Row(
@@ -131,27 +145,56 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                   Container(
                     width: 44,
                     height: 44,
-                    decoration: BoxDecoration(color: _color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(
+                      color: _color.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     alignment: Alignment.center,
-                    child: Icon(_iconoTipo(material.tipoMaterialNombre), color: _color, size: 22),
+                    child: Icon(
+                      _iconoTipo(material.tipoMaterialNombre),
+                      color: _color,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(material.titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        Text(
+                          material.titulo,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
+                        ),
                         if (material.tipoMaterialNombre != null)
-                          Text(material.tipoMaterialNombre!, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                          Text(
+                            material.tipoMaterialNombre!,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
                       ],
                     ),
                   ),
                   IconButton(
                     onPressed: _cargandoFavorito ? null : _toggleFavorito,
                     icon: _cargandoFavorito
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Icon(_esFavorito ? Icons.star_rounded : Icons.star_border_rounded,
-                        color: _esFavorito ? const Color(0xFFF59E0B) : Colors.grey),
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            _esFavorito
+                                ? Icons.star_rounded
+                                : Icons.star_border_rounded,
+                            color: _esFavorito
+                                ? const Color(0xFFF59E0B)
+                                : Colors.grey,
+                          ),
                   ),
                 ],
               ),
@@ -172,46 +215,79 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                       fit: BoxFit.cover,
                       width: double.infinity,
                       height: 200,
-                      errorBuilder: (_, __, ___) => Container(
+                      errorBuilder: (_, _, _) => Container(
                         height: 120,
                         color: Colors.grey.shade200,
                         alignment: Alignment.center,
-                        child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
+                        child: const Icon(
+                          Icons.broken_image_outlined,
+                          color: Colors.grey,
+                        ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
               ],
-              if (material.descripcion != null && material.descripcion!.trim().isNotEmpty) ...[
-                Text(material.descripcion!, style: const TextStyle(fontSize: 14, height: 1.4)),
+              if (material.descripcion != null &&
+                  material.descripcion!.trim().isNotEmpty) ...[
+                Text(
+                  material.descripcion!,
+                  style: const TextStyle(fontSize: 14, height: 1.4),
+                ),
                 const SizedBox(height: 16),
               ],
               if (material.temas.isNotEmpty) ...[
-                Text('Temas vinculados', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.grey.shade500)),
+                Text(
+                  'Temas vinculados',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.grey.shade500,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: material.temas
                       .where((t) => t.temaTitulo != null)
-                      .map((t) => Chip(
-                    label: Text(t.temaTitulo!, style: const TextStyle(fontSize: 11)),
-                    visualDensity: VisualDensity.compact,
-                  ))
+                      .map(
+                        (t) => Chip(
+                          label: Text(
+                            t.temaTitulo!,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      )
                       .toList(),
                 ),
                 const SizedBox(height: 16),
               ],
               Row(
                 children: [
-                  Icon(Icons.visibility_outlined, size: 14, color: Colors.grey.shade500),
+                  Icon(
+                    Icons.visibility_outlined,
+                    size: 14,
+                    color: Colors.grey.shade500,
+                  ),
                   const SizedBox(width: 4),
-                  Text('${material.contadorVistas} vistas', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                  Text(
+                    '${material.contadorVistas} vistas',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
                   const SizedBox(width: 14),
-                  Icon(Icons.chat_bubble_outline, size: 14, color: Colors.grey.shade500),
+                  Icon(
+                    Icons.chat_bubble_outline,
+                    size: 14,
+                    color: Colors.grey.shade500,
+                  ),
                   const SizedBox(width: 4),
-                  Text('${material.totalComentarios} comentarios', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                  Text(
+                    '${material.totalComentarios} comentarios',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -220,9 +296,28 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                 child: FilledButton.icon(
                   onPressed: _abriendo ? null : _abrir,
                   icon: _abriendo
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : Icon(_esImagen ? Icons.fullscreen : (material.requiereDescarga ? Icons.download_outlined : Icons.open_in_new)),
-                  label: Text(_esImagen ? 'Ver en pantalla completa' : (material.requiereDescarga ? 'Descargar' : 'Abrir material')),
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(
+                          _esImagen
+                              ? Icons.fullscreen
+                              : (material.requiereDescarga
+                                    ? Icons.download_outlined
+                                    : Icons.open_in_new),
+                        ),
+                  label: Text(
+                    _esImagen
+                        ? 'Ver en pantalla completa'
+                        : (material.requiereDescarga
+                              ? 'Descargar'
+                              : 'Abrir material'),
+                  ),
                 ),
               ),
             ],
@@ -235,7 +330,8 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
   IconData _iconoTipo(String? tipo) {
     final t = (tipo ?? '').toLowerCase();
     if (t.contains('video')) return Icons.play_circle_outline;
-    if (t.contains('pdf') || t.contains('documento')) return Icons.picture_as_pdf_outlined;
+    if (t.contains('pdf') || t.contains('documento'))
+      return Icons.picture_as_pdf_outlined;
     if (t.contains('imagen') || t.contains('foto')) return Icons.image_outlined;
     if (t.contains('enlace') || t.contains('link')) return Icons.link;
     if (t.contains('audio')) return Icons.audiotrack_outlined;

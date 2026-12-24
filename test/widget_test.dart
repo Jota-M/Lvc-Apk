@@ -151,109 +151,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            authProvider.overrideWith(() => _FakeAuthNotifier(const AuthState())),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(body: Center(child: LoginFormCard())),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('INGRESAR'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Completá tu usuario y contraseña para ingresar.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Ingresá tu usuario o correo electrónico'),
-        findsOneWidget,
-      );
-      expect(find.text('Ingresá tu contraseña'), findsOneWidget);
-
-      await tester.enterText(find.byType(TextField).at(0), 'juan');
-      await tester.pumpAndSettle();
-      expect(find.text('Ingresá tu usuario o correo electrónico'), findsNothing);
-      expect(
-        find.text('Completá tu usuario y contraseña para ingresar.'),
-        findsNothing,
-      );
-
-      await tester.enterText(find.byType(TextField).at(1), '123456');
-      await tester.pumpAndSettle();
-      expect(find.text('Ingresá tu contraseña'), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'LoginFormCard valida correo electrónico inválido',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            authProvider.overrideWith(() => _FakeAuthNotifier(const AuthState())),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(body: Center(child: LoginFormCard())),
-          ),
-        ),
-      );
-
-      await tester.enterText(find.byType(TextField).at(0), 'juan@');
-      await tester.enterText(find.byType(TextField).at(1), '123456');
-      await tester.tap(find.text('INGRESAR'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Ingresá un correo electrónico válido'),
-        findsOneWidget,
-      );
-      expect(find.text('Ingresá tu contraseña'), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'LoginFormCard muestra error solo de contraseña si falta contraseña',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            authProvider.overrideWith(() => _FakeAuthNotifier(const AuthState())),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(body: Center(child: LoginFormCard())),
-          ),
-        ),
-      );
-
-      await tester.enterText(find.byType(TextField).at(0), 'juan');
-      await tester.tap(find.text('INGRESAR'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Ingresá tu contraseña'), findsOneWidget);
-      expect(
-        find.text('Ingresá tu usuario o correo electrónico'),
-        findsNothing,
-      );
-      expect(
-        find.text('Completá tu usuario y contraseña para ingresar.'),
-        findsNothing,
-      );
-    },
-  );
-
-  testWidgets(
-    'LoginFormCard muestra error del servidor y lo limpia al editar',
-    (WidgetTester tester) async {
-      const serverMsg =
-          'Usuario o contraseña incorrectos. Verificá tus datos e intentá de nuevo.';
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
             authProvider.overrideWith(
-              () => _FakeAuthNotifier(const AuthState(error: serverMsg)),
+              () => _FakeAuthNotifier(const AuthState()),
             ),
           ],
           child: const MaterialApp(
@@ -262,12 +161,115 @@ void main() {
         ),
       );
 
+      await tester.tap(find.text('INGRESAR'));
       await tester.pumpAndSettle();
-      expect(find.text(serverMsg), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField).at(0), 'otro_usuario');
+      expect(
+        find.text('Completá tu usuario y contraseña para ingresar.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Ingresá tu usuario o correo electrónico'),
+        findsOneWidget,
+      );
+      expect(find.text('Ingresá tu contraseña'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).at(0), 'juan');
       await tester.pumpAndSettle();
-      expect(find.text(serverMsg), findsNothing);
+      expect(
+        find.text('Ingresá tu usuario o correo electrónico'),
+        findsNothing,
+      );
+      expect(
+        find.text('Completá tu usuario y contraseña para ingresar.'),
+        findsNothing,
+      );
+
+      await tester.enterText(find.byType(TextField).at(1), '123456');
+      await tester.pumpAndSettle();
+      expect(find.text('Ingresá tu contraseña'), findsNothing);
     },
   );
+
+  testWidgets('LoginFormCard valida correo electrónico inválido', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(() => _FakeAuthNotifier(const AuthState())),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: Center(child: LoginFormCard())),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField).at(0), 'juan@');
+    await tester.enterText(find.byType(TextField).at(1), '123456');
+    await tester.tap(find.text('INGRESAR'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ingresá un correo electrónico válido'), findsOneWidget);
+    expect(find.text('Ingresá tu contraseña'), findsNothing);
+  });
+
+  testWidgets(
+    'LoginFormCard muestra error solo de contraseña si falta contraseña',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authProvider.overrideWith(
+              () => _FakeAuthNotifier(const AuthState()),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: Center(child: LoginFormCard())),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField).at(0), 'juan');
+      await tester.tap(find.text('INGRESAR'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ingresá tu contraseña'), findsOneWidget);
+      expect(
+        find.text('Ingresá tu usuario o correo electrónico'),
+        findsNothing,
+      );
+      expect(
+        find.text('Completá tu usuario y contraseña para ingresar.'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('LoginFormCard muestra error del servidor y lo limpia al editar', (
+    WidgetTester tester,
+  ) async {
+    const serverMsg =
+        'Usuario o contraseña incorrectos. Verificá tus datos e intentá de nuevo.';
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(
+            () => _FakeAuthNotifier(const AuthState(error: serverMsg)),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: Center(child: LoginFormCard())),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    expect(find.text(serverMsg), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(0), 'otro_usuario');
+    await tester.pumpAndSettle();
+    expect(find.text(serverMsg), findsNothing);
+  });
 }

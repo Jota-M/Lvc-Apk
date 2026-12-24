@@ -29,8 +29,12 @@ class CarritoItemTile extends StatelessWidget {
               height: 52,
               color: theme.colorScheme.surfaceContainerHighest,
               child: item.fotoUrl != null
-                  ? Image.network(item.fotoUrl!, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.checkroom_rounded))
+                  ? Image.network(
+                      item.fotoUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.checkroom_rounded),
+                    )
                   : const Icon(Icons.checkroom_rounded),
             ),
           ),
@@ -39,10 +43,19 @@ class CarritoItemTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.productoNombre, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                Text(
+                  item.productoNombre,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                  ),
+                ),
                 Text(
                   item.variante.etiqueta,
-                  style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Row(
@@ -55,7 +68,10 @@ class CarritoItemTile extends StatelessWidget {
                     const Spacer(),
                     Text(
                       'Bs ${item.subtotal.toStringAsFixed(2)}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
                     ),
                   ],
                 ),
@@ -64,7 +80,11 @@ class CarritoItemTile extends StatelessWidget {
           ),
           IconButton(
             onPressed: onQuitar,
-            icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
+            icon: const Icon(
+              Icons.delete_outline,
+              size: 20,
+              color: Colors.redAccent,
+            ),
             visualDensity: VisualDensity.compact,
           ),
         ],
@@ -74,7 +94,11 @@ class CarritoItemTile extends StatelessWidget {
 }
 
 class _StepperMini extends StatelessWidget {
-  const _StepperMini({required this.cantidad, required this.max, required this.onChange});
+  const _StepperMini({
+    required this.cantidad,
+    required this.max,
+    required this.onChange,
+  });
 
   final int cantidad;
   final int max;
@@ -93,12 +117,28 @@ class _StepperMini extends StatelessWidget {
         children: [
           InkWell(
             onTap: cantidad > 1 ? () => onChange(cantidad - 1) : null,
-            child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.remove, size: 16)),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(Icons.remove, size: 16),
+            ),
           ),
-          SizedBox(width: 22, child: Text('$cantidad', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
+          SizedBox(
+            width: 22,
+            child: Text(
+              '$cantidad',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
           InkWell(
             onTap: cantidad < max ? () => onChange(cantidad + 1) : null,
-            child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.add, size: 16)),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(Icons.add, size: 16),
+            ),
           ),
         ],
       ),

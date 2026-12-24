@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../models/materiales.dart';
 import '../../../providers/materiales_provider.dart';
-import 'materiales_por_tema_screen.dart';
 import 'tema_contenido_screen.dart';
 
 const Color _colorProgreso = Color(0xFF10B981);
@@ -34,7 +33,11 @@ Color _colorEstadoProgreso(String estado) {
 }
 
 class TemarioTab extends ConsumerWidget {
-  const TemarioTab({super.key, required this.gradoMateriaId, required this.asignacionDocenteId});
+  const TemarioTab({
+    super.key,
+    required this.gradoMateriaId,
+    required this.asignacionDocenteId,
+  });
 
   final int gradoMateriaId;
   final int asignacionDocenteId;
@@ -51,7 +54,10 @@ class TemarioTab extends ConsumerWidget {
           return const Center(
             child: Padding(
               padding: EdgeInsets.all(24),
-              child: Text('El docente todavía no publicó el temario de esta materia.', textAlign: TextAlign.center),
+              child: Text(
+                'El docente todavía no publicó el temario de esta materia.',
+                textAlign: TextAlign.center,
+              ),
             ),
           );
         }
@@ -101,11 +107,30 @@ class _ResumenTemario extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Mi avance en el temario', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
-                  Text('$completados de $totalTemas temas completados', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
+                  const Text(
+                    'Mi avance en el temario',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  Text(
+                    '$completados de $totalTemas temas completados',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
                 ],
               ),
-              Text('${(pct * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: _colorProgreso)),
+              Text(
+                '${(pct * 100).round()}%',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 22,
+                  color: _colorProgreso,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -139,7 +164,9 @@ class _UnidadTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final progreso = unidad.totalTemas == 0 ? 0.0 : unidad.temasCompletados / unidad.totalTemas;
+    final progreso = unidad.totalTemas == 0
+        ? 0.0
+        : unidad.temasCompletados / unidad.totalTemas;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -159,31 +186,51 @@ class _UnidadTile extends StatelessWidget {
           ),
           subtitle: unidad.totalTemas > 0
               ? Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: progreso,
-                    minHeight: 5,
-                    backgroundColor: _colorProgreso.withValues(alpha: 0.1),
-                    valueColor: const AlwaysStoppedAnimation(_colorProgreso),
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: progreso,
+                          minHeight: 5,
+                          backgroundColor: _colorProgreso.withValues(
+                            alpha: 0.1,
+                          ),
+                          valueColor: const AlwaysStoppedAnimation(
+                            _colorProgreso,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${unidad.temasCompletados}/${unidad.totalTemas} temas completados',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${unidad.temasCompletados}/${unidad.totalTemas} temas completados',
-                  style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
-                ),
-              ],
-            ),
-          )
+                )
               : null,
           children: unidad.temas.isEmpty
-              ? [const Padding(padding: EdgeInsets.all(14), child: Text('Sin temas publicados en esta unidad.'))]
-              : unidad.temas.map((tema) => _TemaTile(tema: tema, asignacionDocenteId: asignacionDocenteId, gradoMateriaId: gradoMateriaId)).toList(),
+              ? [
+                  const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: Text('Sin temas publicados en esta unidad.'),
+                  ),
+                ]
+              : unidad.temas
+                    .map(
+                      (tema) => _TemaTile(
+                        tema: tema,
+                        asignacionDocenteId: asignacionDocenteId,
+                        gradoMateriaId: gradoMateriaId,
+                      ),
+                    )
+                    .toList(),
         ),
       ),
     );
@@ -191,7 +238,11 @@ class _UnidadTile extends StatelessWidget {
 }
 
 class _TemaTile extends StatelessWidget {
-  const _TemaTile({required this.tema, required this.asignacionDocenteId, required this.gradoMateriaId});
+  const _TemaTile({
+    required this.tema,
+    required this.asignacionDocenteId,
+    required this.gradoMateriaId,
+  });
   final TemarioTema tema;
   final int asignacionDocenteId;
   final int gradoMateriaId;
@@ -199,7 +250,8 @@ class _TemaTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _colorEstadoProgreso(tema.estadoProgreso);
-    final tieneDescripcion = tema.temaDescripcion != null && tema.temaDescripcion!.trim().isNotEmpty;
+    final tieneDescripcion =
+        tema.temaDescripcion != null && tema.temaDescripcion!.trim().isNotEmpty;
 
     return InkWell(
       onTap: () => Navigator.of(context).push(
@@ -221,21 +273,35 @@ class _TemaTile extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Icon(_iconoEstadoProgreso(tema.estadoProgreso), color: color, size: 20),
+              child: Icon(
+                _iconoEstadoProgreso(tema.estadoProgreso),
+                color: color,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${tema.numeroTema}. ${tema.temaTitulo}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                  Text(
+                    '${tema.numeroTema}. ${tema.temaTitulo}',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   if (tieneDescripcion) ...[
                     const SizedBox(height: 3),
                     Text(
                       tema.temaDescripcion!,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.35),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                        height: 1.35,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 6),
@@ -246,12 +312,17 @@ class _TemaTile extends StatelessWidget {
                       if (tema.nivelDificultad != null)
                         _MiniTag(label: tema.nivelDificultad!, color: color),
                       if (tema.duracionEstimada != null)
-                        _MiniTag(label: '${tema.duracionEstimada} min', color: Colors.grey),
+                        _MiniTag(
+                          label: '${tema.duracionEstimada} min',
+                          color: Colors.grey,
+                        ),
                       _MiniTag(
                         label: tema.materialesDisponibles > 0
                             ? '${tema.materialesDisponibles} material(es)'
                             : 'Sin materiales',
-                        color: tema.materialesDisponibles > 0 ? const Color(0xFF3B82F6) : Colors.grey,
+                        color: tema.materialesDisponibles > 0
+                            ? const Color(0xFF3B82F6)
+                            : Colors.grey,
                       ),
                     ],
                   ),
@@ -276,8 +347,18 @@ class _MiniTag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-      child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: color)),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
     );
   }
 }

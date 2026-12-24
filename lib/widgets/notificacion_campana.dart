@@ -7,7 +7,20 @@ import '../providers/notificacion_provider.dart';
 import '../screens/dashboard/padre/alertas_screen.dart';
 import '../screens/dashboard/padre/aviso_detalle_screen.dart';
 
-const _meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const _meses = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
 const _maxPreview = 5;
 
 String _tiempoCorto(DateTime fecha) {
@@ -28,7 +41,8 @@ class NotificacionCampana extends ConsumerStatefulWidget {
   const NotificacionCampana({super.key});
 
   @override
-  ConsumerState<NotificacionCampana> createState() => _NotificacionCampanaState();
+  ConsumerState<NotificacionCampana> createState() =>
+      _NotificacionCampanaState();
 }
 
 class _NotificacionCampanaState extends ConsumerState<NotificacionCampana> {
@@ -102,7 +116,9 @@ class _NotificacionCampanaState extends ConsumerState<NotificacionCampana> {
               child: Padding(
                 padding: const EdgeInsets.all(9),
                 child: Icon(
-                  badge.total > 0 ? Icons.notifications_active_rounded : Icons.notifications_outlined,
+                  badge.total > 0
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_outlined,
                   size: 19,
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
                 ),
@@ -115,17 +131,27 @@ class _NotificacionCampanaState extends ConsumerState<NotificacionCampana> {
               right: -2,
               child: IgnorePointer(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4.5,
+                    vertical: 1.5,
+                  ),
                   constraints: const BoxConstraints(minWidth: 16),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.error,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: theme.scaffoldBackgroundColor, width: 1.5),
+                    border: Border.all(
+                      color: theme.scaffoldBackgroundColor,
+                      width: 1.5,
+                    ),
                   ),
                   child: Text(
                     badge.total > 9 ? '9+' : '${badge.total}',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: theme.colorScheme.onError),
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.onError,
+                    ),
                   ),
                 ),
               ),
@@ -159,7 +185,9 @@ class _PanelNotificaciones extends ConsumerWidget {
         constraints: const BoxConstraints(maxHeight: 360),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: marca.withValues(alpha: isDark ? 0.15 : 0.2)),
+          border: Border.all(
+            color: marca.withValues(alpha: isDark ? 0.15 : 0.2),
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -168,25 +196,46 @@ class _PanelNotificaciones extends ConsumerWidget {
             // Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(color: marca.withValues(alpha: isDark ? 0.1 : 0.06)),
+              decoration: BoxDecoration(
+                color: marca.withValues(alpha: isDark ? 0.1 : 0.06),
+              ),
               child: Row(
                 children: [
                   Container(
                     width: 22,
                     height: 22,
-                    decoration: BoxDecoration(color: marca, borderRadius: BorderRadius.circular(7)),
-                    child: Icon(Icons.notifications_active_rounded, size: 12, color: isDark ? Colors.black : Colors.white),
+                    decoration: BoxDecoration(
+                      color: marca,
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Icon(
+                      Icons.notifications_active_rounded,
+                      size: 12,
+                      color: isDark ? Colors.black : Colors.white,
+                    ),
                   ),
                   const SizedBox(width: 7),
                   const Expanded(
-                    child: Text('Avisos', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    child: Text(
+                      'Avisos',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                   if (bandeja.noLeidas > 0)
                     GestureDetector(
-                      onTap: () => ref.read(bandejaProvider.notifier).marcarTodasLeidas(),
+                      onTap: () => ref
+                          .read(bandejaProvider.notifier)
+                          .marcarTodasLeidas(),
                       child: Padding(
                         padding: const EdgeInsets.all(4),
-                        child: Icon(Icons.done_all_rounded, size: 16, color: marca),
+                        child: Icon(
+                          Icons.done_all_rounded,
+                          size: 16,
+                          color: marca,
+                        ),
                       ),
                     ),
                 ],
@@ -196,43 +245,65 @@ class _PanelNotificaciones extends ConsumerWidget {
             Flexible(
               child: bandeja.isLoading && bandeja.notificaciones.isEmpty
                   ? const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))),
-              )
+                      padding: EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        ),
+                      ),
+                    )
                   : bandeja.notificaciones.isEmpty
                   ? Padding(
-                padding: const EdgeInsets.symmetric(vertical: 22),
-                child: Column(
-                  children: [
-                    const Text('🔔', style: TextStyle(fontSize: 24)),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Sin avisos por ahora',
-                      style: TextStyle(fontSize: 12.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
-                    ),
-                  ],
-                ),
-              )
+                      padding: const EdgeInsets.symmetric(vertical: 22),
+                      child: Column(
+                        children: [
+                          const Text('🔔', style: TextStyle(fontSize: 24)),
+                          const SizedBox(height: 5),
+                          Text(
+                            'Sin avisos por ahora',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.6,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
                   : ListView.separated(
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                itemCount: bandeja.notificaciones.length > _maxPreview ? _maxPreview : bandeja.notificaciones.length,
-                separatorBuilder: (_, __) => Divider(height: 1, color: theme.dividerColor.withValues(alpha: 0.3)),
-                itemBuilder: (context, i) => _FilaPreview(
-                  notif: bandeja.notificaciones[i],
-                  marca: marca,
-                  onTap: () {
-                    final notif = bandeja.notificaciones[i];
-                    onCerrar();
-                    if (!notif.leido) {
-                      ref.read(bandejaProvider.notifier).marcarLeido(notif.notificacionId);
-                    }
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => AvisoDetalleScreen(notificacionId: notif.notificacionId)),
-                    );
-                  },
-                ),
-              ),
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      itemCount: bandeja.notificaciones.length > _maxPreview
+                          ? _maxPreview
+                          : bandeja.notificaciones.length,
+                      separatorBuilder: (_, _) => Divider(
+                        height: 1,
+                        color: theme.dividerColor.withValues(alpha: 0.3),
+                      ),
+                      itemBuilder: (context, i) => _FilaPreview(
+                        notif: bandeja.notificaciones[i],
+                        marca: marca,
+                        onTap: () {
+                          final notif = bandeja.notificaciones[i];
+                          onCerrar();
+                          if (!notif.leido) {
+                            ref
+                                .read(bandejaProvider.notifier)
+                                .marcarLeido(notif.notificacionId);
+                          }
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AvisoDetalleScreen(
+                                notificacionId: notif.notificacionId,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
             ),
             // Footer
             Material(
@@ -240,14 +311,23 @@ class _PanelNotificaciones extends ConsumerWidget {
               child: InkWell(
                 onTap: () {
                   onCerrar();
-                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlertasScreen()));
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AlertasScreen()),
+                  );
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('Ver todos los avisos', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: marca)),
+                      Text(
+                        'Ver todos los avisos',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: marca,
+                        ),
+                      ),
                       const SizedBox(width: 5),
                       Icon(Icons.open_in_new_rounded, size: 12, color: marca),
                     ],
@@ -263,7 +343,11 @@ class _PanelNotificaciones extends ConsumerWidget {
 }
 
 class _FilaPreview extends StatelessWidget {
-  const _FilaPreview({required this.notif, required this.marca, required this.onTap});
+  const _FilaPreview({
+    required this.notif,
+    required this.marca,
+    required this.onTap,
+  });
   final NotificacionBandeja notif;
   final Color marca;
   final VoidCallback onTap;
@@ -278,8 +362,15 @@ class _FilaPreview extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-          color: !notif.leido ? marca.withValues(alpha: isDark ? 0.07 : 0.05) : Colors.transparent,
-          border: Border(left: BorderSide(color: notif.leido ? Colors.transparent : marca, width: 3)),
+          color: !notif.leido
+              ? marca.withValues(alpha: isDark ? 0.07 : 0.05)
+              : Colors.transparent,
+          border: Border(
+            left: BorderSide(
+              color: notif.leido ? Colors.transparent : marca,
+              width: 3,
+            ),
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,13 +386,23 @@ class _FilaPreview extends StatelessWidget {
                           notif.titulo,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontWeight: notif.leido ? FontWeight.w500 : FontWeight.w800, fontSize: 12.5),
+                          style: TextStyle(
+                            fontWeight: notif.leido
+                                ? FontWeight.w500
+                                : FontWeight.w800,
+                            fontSize: 12.5,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         _tiempoCorto(notif.recibidoEn),
-                        style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.4,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -310,7 +411,11 @@ class _FilaPreview extends StatelessWidget {
                     notif.mensaje,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, height: 1.35, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.35,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
                   ),
                 ],
               ),

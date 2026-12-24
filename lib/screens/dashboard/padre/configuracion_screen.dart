@@ -6,14 +6,26 @@ import '../../../providers/configuracion_provider.dart';
 import '../../../services/configuracion_service.dart';
 
 const _meses = [
-  'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
 ];
 
 String _fechaCorta(DateTime f) => '${f.day} ${_meses[f.month - 1]} ${f.year}';
 
 String _tiempoRelativo(DateTime f) {
   final diff = DateTime.now().difference(f);
-  if (diff.isNegative) return _fechaCorta(f); // fechas futuras (vencimientos) van directo a fecha
+  if (diff.isNegative)
+    return _fechaCorta(f); // fechas futuras (vencimientos) van directo a fecha
   if (diff.inMinutes < 1) return 'Ahora mismo';
   if (diff.inMinutes < 60) return 'Hace ${diff.inMinutes} min';
   if (diff.inHours < 24) return 'Hace ${diff.inHours}h';
@@ -46,7 +58,12 @@ class ConfiguracionScreen extends StatelessWidget {
           ),
         ),
         body: const TabBarView(
-          children: [_PerfilTab(), _PasswordTab(), _SesionesTab(), _ActividadTab()],
+          children: [
+            _PerfilTab(),
+            _PasswordTab(),
+            _SesionesTab(),
+            _ActividadTab(),
+          ],
         ),
       ),
     );
@@ -71,7 +88,12 @@ class _PerfilTab extends ConsumerWidget {
         error: (e, _) => ListView(
           children: [
             const SizedBox(height: 80),
-            Center(child: Text('No se pudo cargar tu perfil: $e', textAlign: TextAlign.center)),
+            Center(
+              child: Text(
+                'No se pudo cargar tu perfil: $e',
+                textAlign: TextAlign.center,
+              ),
+            ),
           ],
         ),
         data: (perfil) => ListView(
@@ -103,24 +125,51 @@ class _PerfilHeader extends StatelessWidget {
           backgroundColor: primary.withValues(alpha: 0.15),
           child: Text(
             perfil.username.isNotEmpty ? perfil.username[0].toUpperCase() : '?',
-            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: primary),
+            style: TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              color: primary,
+            ),
           ),
         ),
         const SizedBox(height: 10),
-        Text(perfil.username, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(
+          perfil.username,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 2),
-        Text(perfil.email, style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
+        Text(
+          perfil.email,
+          style: TextStyle(
+            fontSize: 13,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+        ),
         if (perfil.verificado) ...[
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(
+              color: primary,
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.verified_rounded, size: 13, color: theme.colorScheme.onPrimary),
+                Icon(
+                  Icons.verified_rounded,
+                  size: 13,
+                  color: theme.colorScheme.onPrimary,
+                ),
                 const SizedBox(width: 4),
-                Text('Verificado', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: theme.colorScheme.onPrimary)),
+                Text(
+                  'Verificado',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onPrimary,
+                  ),
+                ),
               ],
             ),
           ),
@@ -132,38 +181,75 @@ class _PerfilHeader extends StatelessWidget {
               child: _StatBox(
                 label: 'Estado',
                 valor: perfil.activo ? 'Activa' : 'Inactiva',
-                color: perfil.activo ? const Color(0xFF34C77B) : theme.colorScheme.error,
+                color: perfil.activo
+                    ? const Color(0xFF34C77B)
+                    : theme.colorScheme.error,
               ),
             ),
             const SizedBox(width: 10),
-            Expanded(child: _StatBox(label: 'Roles', valor: '${perfil.roles.length}', color: primary)),
+            Expanded(
+              child: _StatBox(
+                label: 'Roles',
+                valor: '${perfil.roles.length}',
+                color: primary,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
         if (perfil.ultimoAcceso != null)
-          _InfoRow(icon: Icons.access_time_rounded, label: 'Último acceso', valor: _tiempoRelativo(perfil.ultimoAcceso!)),
+          _InfoRow(
+            icon: Icons.access_time_rounded,
+            label: 'Último acceso',
+            valor: _tiempoRelativo(perfil.ultimoAcceso!),
+          ),
         const SizedBox(height: 8),
-        _InfoRow(icon: Icons.calendar_today_rounded, label: 'Miembro desde', valor: _fechaCorta(perfil.createdAt)),
+        _InfoRow(
+          icon: Icons.calendar_today_rounded,
+          label: 'Miembro desde',
+          valor: _fechaCorta(perfil.createdAt),
+        ),
         if (perfil.roles.isNotEmpty) ...[
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerLeft,
-            child: Text('Roles asignados', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface.withValues(alpha: 0.55))),
+            child: Text(
+              'Roles asignados',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: perfil.roles
-                .map((r) => Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: primary.withValues(alpha: 0.25)),
-              ),
-              child: Text(r.nombre, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: primary)),
-            ))
+                .map(
+                  (r) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: primary.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Text(
+                      r.nombre,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: primary,
+                      ),
+                    ),
+                  ),
+                )
                 .toList(),
           ),
         ],
@@ -173,7 +259,11 @@ class _PerfilHeader extends StatelessWidget {
 }
 
 class _StatBox extends StatelessWidget {
-  const _StatBox({required this.label, required this.valor, required this.color});
+  const _StatBox({
+    required this.label,
+    required this.valor,
+    required this.color,
+  });
   final String label;
   final String valor;
   final Color color;
@@ -190,9 +280,22 @@ class _StatBox extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(valor, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
+          Text(
+            valor,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurface.withValues(alpha: 0.55))),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            ),
+          ),
         ],
       ),
     );
@@ -200,7 +303,11 @@ class _StatBox extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.label, required this.valor});
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.valor,
+  });
   final IconData icon;
   final String label;
   final String valor;
@@ -221,9 +328,22 @@ class _InfoRow extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: primary),
           const SizedBox(width: 8),
-          Text(label, style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.55))),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            ),
+          ),
           const Spacer(),
-          Text(valor, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: primary)),
+          Text(
+            valor,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: primary,
+            ),
+          ),
         ],
       ),
     );
@@ -255,7 +375,9 @@ class _EditarEmailCardState extends ConsumerState<_EditarEmailCard> {
     super.dispose();
   }
 
-  bool get _cambio => _controller.text.trim() != widget.perfil.email && _controller.text.trim().isNotEmpty;
+  bool get _cambio =>
+      _controller.text.trim() != widget.perfil.email &&
+      _controller.text.trim().isNotEmpty;
 
   Future<void> _guardar() async {
     setState(() {
@@ -266,10 +388,15 @@ class _EditarEmailCardState extends ConsumerState<_EditarEmailCard> {
       await ConfiguracionService.actualizarEmail(_controller.text.trim());
       ref.invalidate(perfilProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Email actualizado')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Email actualizado')));
       }
     } on DioException catch (e) {
-      setState(() => _error = e.response?.data?['message'] ?? 'No se pudo actualizar el email');
+      setState(
+        () => _error =
+            e.response?.data?['message'] ?? 'No se pudo actualizar el email',
+      );
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -288,7 +415,10 @@ class _EditarEmailCardState extends ConsumerState<_EditarEmailCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Correo electrónico', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+          const Text(
+            'Correo electrónico',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+          ),
           const SizedBox(height: 10),
           TextField(
             controller: _controller,
@@ -302,7 +432,10 @@ class _EditarEmailCardState extends ConsumerState<_EditarEmailCard> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error, fontSize: 12)),
+            Text(
+              _error!,
+              style: TextStyle(color: theme.colorScheme.error, fontSize: 12),
+            ),
           ],
           const SizedBox(height: 12),
           SizedBox(
@@ -310,7 +443,14 @@ class _EditarEmailCardState extends ConsumerState<_EditarEmailCard> {
             child: FilledButton(
               onPressed: _cambio && !_guardando ? _guardar : null,
               child: _guardando
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
                   : const Text('Guardar cambios'),
             ),
           ),
@@ -349,9 +489,14 @@ class _PasswordTabState extends State<_PasswordTab> {
   }
 
   bool get _minimoOk => _nuevaCtrl.text.length >= 8;
-  bool get _coincidenOk => _confirmacionCtrl.text.isNotEmpty && _nuevaCtrl.text == _confirmacionCtrl.text;
+  bool get _coincidenOk =>
+      _confirmacionCtrl.text.isNotEmpty &&
+      _nuevaCtrl.text == _confirmacionCtrl.text;
   bool get _puedeGuardar =>
-      _actualCtrl.text.isNotEmpty && _nuevaCtrl.text.isNotEmpty && _confirmacionCtrl.text.isNotEmpty && !_guardando;
+      _actualCtrl.text.isNotEmpty &&
+      _nuevaCtrl.text.isNotEmpty &&
+      _confirmacionCtrl.text.isNotEmpty &&
+      !_guardando;
 
   Future<void> _guardar() async {
     setState(() {
@@ -376,10 +521,15 @@ class _PasswordTabState extends State<_PasswordTab> {
       _nuevaCtrl.clear();
       _confirmacionCtrl.clear();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Contraseña actualizada')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Contraseña actualizada')));
       }
     } on DioException catch (e) {
-      setState(() => _error = e.response?.data?['message'] ?? 'No se pudo cambiar la contraseña');
+      setState(
+        () => _error =
+            e.response?.data?['message'] ?? 'No se pudo cambiar la contraseña',
+      );
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -399,13 +549,27 @@ class _PasswordTabState extends State<_PasswordTab> {
             decoration: BoxDecoration(
               color: theme.colorScheme.error.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: theme.colorScheme.error.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: theme.colorScheme.error.withValues(alpha: 0.3),
+              ),
             ),
             child: Row(
               children: [
-                Icon(Icons.error_outline_rounded, size: 16, color: theme.colorScheme.error),
+                Icon(
+                  Icons.error_outline_rounded,
+                  size: 16,
+                  color: theme.colorScheme.error,
+                ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(_error!, style: TextStyle(fontSize: 12.5, color: theme.colorScheme.error))),
+                Expanded(
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -417,7 +581,12 @@ class _PasswordTabState extends State<_PasswordTab> {
             labelText: 'Contraseña actual',
             border: const OutlineInputBorder(),
             suffixIcon: IconButton(
-              icon: Icon(_verActual ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 18),
+              icon: Icon(
+                _verActual
+                    ? Icons.visibility_off_rounded
+                    : Icons.visibility_rounded,
+                size: 18,
+              ),
               onPressed: () => setState(() => _verActual = !_verActual),
             ),
           ),
@@ -431,7 +600,12 @@ class _PasswordTabState extends State<_PasswordTab> {
             labelText: 'Contraseña nueva',
             border: const OutlineInputBorder(),
             suffixIcon: IconButton(
-              icon: Icon(_verNueva ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 18),
+              icon: Icon(
+                _verNueva
+                    ? Icons.visibility_off_rounded
+                    : Icons.visibility_rounded,
+                size: 18,
+              ),
               onPressed: () => setState(() => _verNueva = !_verNueva),
             ),
           ),
@@ -444,7 +618,9 @@ class _PasswordTabState extends State<_PasswordTab> {
           decoration: InputDecoration(
             labelText: 'Confirmar contraseña nueva',
             border: const OutlineInputBorder(),
-            errorText: _confirmacionCtrl.text.isNotEmpty && !_coincidenOk ? 'No coincide' : null,
+            errorText: _confirmacionCtrl.text.isNotEmpty && !_coincidenOk
+                ? 'No coincide'
+                : null,
           ),
         ),
         const SizedBox(height: 16),
@@ -457,7 +633,14 @@ class _PasswordTabState extends State<_PasswordTab> {
           child: FilledButton(
             onPressed: _puedeGuardar ? _guardar : null,
             child: _guardando
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
                 : const Text('Actualizar contraseña'),
           ),
         ),
@@ -474,10 +657,18 @@ class _RequisitoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = cumple ? const Color(0xFF34C77B) : theme.colorScheme.onSurface.withValues(alpha: 0.4);
+    final color = cumple
+        ? const Color(0xFF34C77B)
+        : theme.colorScheme.onSurface.withValues(alpha: 0.4);
     return Row(
       children: [
-        Icon(cumple ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 15, color: color),
+        Icon(
+          cumple
+              ? Icons.check_circle_rounded
+              : Icons.radio_button_unchecked_rounded,
+          size: 15,
+          color: color,
+        ),
         const SizedBox(width: 7),
         Text(texto, style: TextStyle(fontSize: 12.5, color: color)),
       ],
@@ -492,15 +683,26 @@ class _RequisitoRow extends StatelessWidget {
 class _SesionesTab extends ConsumerWidget {
   const _SesionesTab();
 
-  Future<void> _confirmarCerrarTodas(BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmarCerrarTodas(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('¿Cerrar todas las demás sesiones?'),
-        content: const Text('Vas a cerrar la sesión en todos tus otros dispositivos. Tendrás que volver a iniciar sesión ahí.'),
+        content: const Text(
+          'Vas a cerrar la sesión en todos tus otros dispositivos. Tendrás que volver a iniciar sesión ahí.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Cerrar sesiones')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Cerrar sesiones'),
+          ),
         ],
       ),
     );
@@ -509,11 +711,15 @@ class _SesionesTab extends ConsumerWidget {
       final cerradas = await ConfiguracionService.cerrarTodasLasSesiones();
       ref.invalidate(sesionesProvider);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$cerradas sesión(es) cerrada(s)')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$cerradas sesión(es) cerrada(s)')),
+        );
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo cerrar las sesiones')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo cerrar las sesiones')),
+        );
       }
     }
   }
@@ -529,7 +735,12 @@ class _SesionesTab extends ConsumerWidget {
         error: (e, _) => ListView(
           children: [
             const SizedBox(height: 80),
-            Center(child: Text('No se pudieron cargar las sesiones: $e', textAlign: TextAlign.center)),
+            Center(
+              child: Text(
+                'No se pudieron cargar las sesiones: $e',
+                textAlign: TextAlign.center,
+              ),
+            ),
           ],
         ),
         data: (sesiones) => ListView(
@@ -545,9 +756,12 @@ class _SesionesTab extends ConsumerWidget {
                 ),
               ),
             ...sesiones.asMap().entries.map(
-                  (entry) => Padding(
+              (entry) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: _SesionCard(sesion: entry.value, esActual: entry.key == 0),
+                child: _SesionCard(
+                  sesion: entry.value,
+                  esActual: entry.key == 0,
+                ),
               ),
             ),
           ],
@@ -576,7 +790,9 @@ class _SesionCardState extends ConsumerState<_SesionCard> {
       ref.invalidate(sesionesProvider);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo cerrar esa sesión')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo cerrar esa sesión')),
+        );
       }
     } finally {
       if (mounted) setState(() => _cerrando = false);
@@ -603,9 +819,15 @@ class _SesionCardState extends ConsumerState<_SesionCard> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: widget.esActual ? primary.withValues(alpha: 0.06) : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        color: widget.esActual
+            ? primary.withValues(alpha: 0.06)
+            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: widget.esActual ? primary.withValues(alpha: 0.3) : theme.dividerColor.withValues(alpha: 0.2)),
+        border: Border.all(
+          color: widget.esActual
+              ? primary.withValues(alpha: 0.3)
+              : theme.dividerColor.withValues(alpha: 0.2),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -613,7 +835,10 @@ class _SesionCardState extends ConsumerState<_SesionCard> {
           Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(11)),
+            decoration: BoxDecoration(
+              color: primary,
+              borderRadius: BorderRadius.circular(11),
+            ),
             child: Icon(_icono, color: theme.colorScheme.onPrimary, size: 21),
           ),
           const SizedBox(width: 12),
@@ -626,34 +851,73 @@ class _SesionCardState extends ConsumerState<_SesionCard> {
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    Text('${s.nombreDispositivo} · ${s.nombreNavegador}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    Text(
+                      '${s.nombreDispositivo} · ${s.nombreNavegador}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
                     if (widget.esActual)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(20)),
-                        child: Text('Sesión actual', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: theme.colorScheme.onPrimary)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: primary,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'Sesión actual',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onPrimary,
+                          ),
+                        ),
                       ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 if (s.ipAddress.isNotEmpty)
-                  _FilaDato(icon: Icons.public_rounded, texto: [s.ipAddress, s.ubicacion].where((e) => e != null && e.isNotEmpty).join(' · ')),
-                _FilaDato(icon: Icons.calendar_today_rounded, texto: 'Iniciada ${_tiempoRelativo(s.createdAt)}'),
-                _FilaDato(icon: Icons.timer_outlined, texto: 'Expira ${_tiempoRelativo(s.expiresAt)}'),
+                  _FilaDato(
+                    icon: Icons.public_rounded,
+                    texto: [
+                      s.ipAddress,
+                      s.ubicacion,
+                    ].where((e) => e != null && e.isNotEmpty).join(' · '),
+                  ),
+                _FilaDato(
+                  icon: Icons.calendar_today_rounded,
+                  texto: 'Iniciada ${_tiempoRelativo(s.createdAt)}',
+                ),
+                _FilaDato(
+                  icon: Icons.timer_outlined,
+                  texto: 'Expira ${_tiempoRelativo(s.expiresAt)}',
+                ),
               ],
             ),
           ),
           if (!widget.esActual)
             _cerrando
                 ? const Padding(
-              padding: EdgeInsets.all(6),
-              child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-            )
+                    padding: EdgeInsets.all(6),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
                 : IconButton(
-              icon: Icon(Icons.close_rounded, size: 18, color: theme.colorScheme.error),
-              onPressed: _cerrar,
-              tooltip: 'Cerrar sesión',
-            ),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: theme.colorScheme.error,
+                    ),
+                    onPressed: _cerrar,
+                    tooltip: 'Cerrar sesión',
+                  ),
         ],
       ),
     );
@@ -673,14 +937,21 @@ class _FilaDato extends StatelessWidget {
       padding: const EdgeInsets.only(top: 2),
       child: Row(
         children: [
-          Icon(icon, size: 12.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.45)),
+          Icon(
+            icon,
+            size: 12.5,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+          ),
           const SizedBox(width: 5),
           Expanded(
             child: Text(
               texto,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.55)),
+              style: TextStyle(
+                fontSize: 11.5,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
             ),
           ),
         ],
@@ -714,27 +985,33 @@ class _ActividadTab extends ConsumerWidget {
             ? const Center(child: CircularProgressIndicator())
             : estado.actividades.isEmpty
             ? ListView(
-          children: const [
-            SizedBox(height: 100),
-            Center(child: Text('📋', style: TextStyle(fontSize: 36))),
-            SizedBox(height: 8),
-            Center(child: Text('Sin actividad registrada todavía')),
-          ],
-        )
+                children: const [
+                  SizedBox(height: 100),
+                  Center(child: Text('📋', style: TextStyle(fontSize: 36))),
+                  SizedBox(height: 8),
+                  Center(child: Text('Sin actividad registrada todavía')),
+                ],
+              )
             : ListView.separated(
-          padding: const EdgeInsets.all(20),
-          itemCount: estado.actividades.length + (estado.hayMas ? 1 : 0),
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
-          itemBuilder: (context, i) {
-            if (i >= estado.actividades.length) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
-              );
-            }
-            return _ActividadTile(actividad: estado.actividades[i]);
-          },
-        ),
+                padding: const EdgeInsets.all(20),
+                itemCount: estado.actividades.length + (estado.hayMas ? 1 : 0),
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, i) {
+                  if (i >= estado.actividades.length) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    );
+                  }
+                  return _ActividadTile(actividad: estado.actividades[i]);
+                },
+              ),
       ),
     );
   }
@@ -787,24 +1064,44 @@ class _ActividadTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         a.accion.replaceAll('_', ' '),
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ),
                     Text(
                       _tiempoRelativo(a.createdAt),
-                      style: TextStyle(fontSize: 10.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.45)),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.45,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 if (a.mensaje != null && a.mensaje!.isNotEmpty) ...[
                   const SizedBox(height: 3),
-                  Text(a.mensaje!, style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
+                  Text(
+                    a.mensaje!,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
                 ],
                 if (a.modulo != null || a.ipAddress != null) ...[
                   const SizedBox(height: 3),
                   Text(
-                    [a.modulo, a.ipAddress].where((e) => e != null && e.isNotEmpty).join(' · '),
-                    style: TextStyle(fontSize: 10.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
+                    [
+                      a.modulo,
+                      a.ipAddress,
+                    ].where((e) => e != null && e.isNotEmpty).join(' · '),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                    ),
                   ),
                 ],
               ],

@@ -24,16 +24,22 @@ class _GrupoMateria {
     required this.trimestres,
   });
 
-  bool get esInicial => trimestres.any((m) =>
-      m.modalidadEvaluacion == 'cualitativa' ||
-      m.nivelNombre.toLowerCase().contains('inicial'));
+  bool get esInicial => trimestres.any(
+    (m) =>
+        m.modalidadEvaluacion == 'cualitativa' ||
+        m.nivelNombre.toLowerCase().contains('inicial'),
+  );
 
-  String get nivelNombre => trimestres.isNotEmpty ? trimestres.first.nivelNombre : '';
+  String get nivelNombre =>
+      trimestres.isNotEmpty ? trimestres.first.nivelNombre : '';
 
   /// Totales agregados de los 3 trimestres, para el resumen de la card.
-  int get totalEstudiantes => trimestres.isEmpty ? 0 : trimestres.first.totalEstudiantes;
-  int get totalEvaluaciones => trimestres.fold(0, (s, m) => s + m.totalEvaluaciones);
-  int get totalNotas => trimestres.fold(0, (s, m) => s + m.calificacionesRegistradas);
+  int get totalEstudiantes =>
+      trimestres.isEmpty ? 0 : trimestres.first.totalEstudiantes;
+  int get totalEvaluaciones =>
+      trimestres.fold(0, (s, m) => s + m.totalEvaluaciones);
+  int get totalNotas =>
+      trimestres.fold(0, (s, m) => s + m.calificacionesRegistradas);
 }
 
 List<_GrupoMateria> _agrupar(List<MateriaDocenteNotas> materias) {
@@ -42,7 +48,7 @@ List<_GrupoMateria> _agrupar(List<MateriaDocenteNotas> materias) {
     final key = '${m.materiaNombre}|${m.gradoNombre}|${m.paraleloNombre}';
     mapa.putIfAbsent(
       key,
-          () => _GrupoMateria(
+      () => _GrupoMateria(
         materiaNombre: m.materiaNombre,
         gradoNombre: m.gradoNombre,
         paraleloNombre: m.paraleloNombre,
@@ -65,9 +71,14 @@ class NotasScreen extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark
+          ? const Color(0xFF0F172A)
+          : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Calificaciones y Notas', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'Calificaciones y Notas',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -78,9 +89,7 @@ class NotasScreen extends ConsumerWidget {
           error: (e, _) => ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Center(
-                child: Text('No se pudo cargar tus materias: $e'),
-              ),
+              Center(child: Text('No se pudo cargar tus materias: $e')),
             ],
           ),
           data: (materias) {
@@ -89,13 +98,18 @@ class NotasScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(24),
                 children: const [
                   Center(
-                    child: Text('No tenés materias asignadas para este período académico.'),
+                    child: Text(
+                      'No tenés materias asignadas para este período académico.',
+                    ),
                   ),
                 ],
               );
             }
             final grupos = _agrupar(materias);
-            final totalEstudiantes = grupos.fold(0, (s, g) => s + g.totalEstudiantes);
+            final totalEstudiantes = grupos.fold(
+              0,
+              (s, g) => s + g.totalEstudiantes,
+            );
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -149,7 +163,8 @@ class _HeaderBannerNotas extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: (isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1)).withValues(alpha: 0.28),
+            color: (isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1))
+                .withValues(alpha: 0.28),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -163,7 +178,9 @@ class _HeaderBannerNotas extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.16),
+                  color: (isDark ? Colors.black : Colors.white).withValues(
+                    alpha: 0.16,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
@@ -174,12 +191,19 @@ class _HeaderBannerNotas extends StatelessWidget {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
-                  color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.16),
+                  color: (isDark ? Colors.black : Colors.white).withValues(
+                    alpha: 0.16,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.25),
+                    color: (isDark ? Colors.black : Colors.white).withValues(
+                      alpha: 0.25,
+                    ),
                   ),
                 ),
                 child: Text(
@@ -209,7 +233,9 @@ class _HeaderBannerNotas extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               height: 1.35,
-              color: isDark ? const Color(0xFF141414).withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.9),
+              color: isDark
+                  ? const Color(0xFF141414).withValues(alpha: 0.85)
+                  : Colors.white.withValues(alpha: 0.9),
             ),
           ),
         ],
@@ -253,10 +279,14 @@ class _MateriaCard extends StatelessWidget {
     final esInicial = grupo.esInicial;
 
     final gradient = LinearGradient(
-      colors: isDark ? const [Color(0xFFFACC15), Color(0xFFD97706)] : const [Color(0xFF0288D1), Color(0xFF01579B)],
+      colors: isDark
+          ? const [Color(0xFFFACC15), Color(0xFFD97706)]
+          : const [Color(0xFF0288D1), Color(0xFF01579B)],
     );
 
-    final accentColor = isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1);
+    final accentColor = isDark
+        ? const Color(0xFFFACC15)
+        : const Color(0xFF0288D1);
 
     return InkWell(
       borderRadius: BorderRadius.circular(20),
@@ -272,8 +302,7 @@ class _MateriaCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: accentColor
-                  .withValues(alpha: isDark ? 0.15 : 0.05),
+              color: accentColor.withValues(alpha: isDark ? 0.15 : 0.05),
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -287,9 +316,14 @@ class _MateriaCard extends StatelessWidget {
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: BoxDecoration(gradient: gradient, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(
+                    gradient: gradient,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Icon(
-                    esInicial ? Icons.child_care_rounded : Icons.grading_rounded,
+                    esInicial
+                        ? Icons.child_care_rounded
+                        : Icons.grading_rounded,
                     size: 22,
                     color: isDark ? const Color(0xFF141414) : Colors.white,
                   ),
@@ -304,18 +338,26 @@ class _MateriaCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               grupo.materiaNombre,
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15.5,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           if (esInicial)
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
                                 color: accentColor.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: accentColor.withValues(alpha: 0.3)),
+                                border: Border.all(
+                                  color: accentColor.withValues(alpha: 0.3),
+                                ),
                               ),
                               child: Text(
                                 'Inicial · Cualitativa',
@@ -331,7 +373,12 @@ class _MateriaCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         '${grupo.gradoNombre} "${grupo.paraleloNombre}"${grupo.nivelNombre.isNotEmpty ? ' · ${grupo.nivelNombre}' : ''}',
-                        style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -345,28 +392,51 @@ class _MateriaCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _MiniStat(label: 'Estudiantes', valor: grupo.totalEstudiantes, color: const Color(0xFF3B82F6)),
+                _MiniStat(
+                  label: 'Estudiantes',
+                  valor: grupo.totalEstudiantes,
+                  color: const Color(0xFF3B82F6),
+                ),
                 _MiniStat(
                   label: esInicial ? 'Prácticas' : 'Evaluaciones',
                   valor: grupo.totalEvaluaciones,
                   color: accentColor,
                 ),
                 if (!esInicial)
-                  _MiniStat(label: 'Notas', valor: grupo.totalNotas, color: accentColor),
+                  _MiniStat(
+                    label: 'Notas',
+                    valor: grupo.totalNotas,
+                    color: accentColor,
+                  ),
                 if (esInicial)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF16A34A).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.2)),
+                      border: Border.all(
+                        color: const Color(0xFF16A34A).withValues(alpha: 0.2),
+                      ),
                     ),
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('Cotejos / IA', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF16A34A))),
-                        Text('Libreta Cualitativa', style: TextStyle(fontSize: 9.5, color: Colors.grey)),
+                        Text(
+                          'Cotejos / IA',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF16A34A),
+                          ),
+                        ),
+                        Text(
+                          'Libreta Cualitativa',
+                          style: TextStyle(fontSize: 9.5, color: Colors.grey),
+                        ),
                       ],
                     ),
                   ),
@@ -375,13 +445,24 @@ class _MateriaCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(Icons.calendar_view_month_outlined, size: 14, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
+                Icon(
+                  Icons.calendar_view_month_outlined,
+                  size: 14,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
                 const SizedBox(width: 6),
                 Text(
                   grupo.trimestres.length == 1
-                      ? grupo.trimestres.first.trimestreNombre ?? grupo.trimestres.first.periodoNombre
-                      : (esInicial ? 'Toca para abrir evaluación cualitativa' : 'Toca para elegir el trimestre'),
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface.withValues(alpha: 0.55)),
+                      ? grupo.trimestres.first.trimestreNombre ??
+                            grupo.trimestres.first.periodoNombre
+                      : (esInicial
+                            ? 'Toca para abrir evaluación cualitativa'
+                            : 'Toca para elegir el trimestre'),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                  ),
                 ),
               ],
             ),
@@ -393,7 +474,11 @@ class _MateriaCard extends StatelessWidget {
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.label, required this.valor, required this.color});
+  const _MiniStat({
+    required this.label,
+    required this.valor,
+    required this.color,
+  });
   final String label;
   final int valor;
   final Color color;
@@ -411,8 +496,18 @@ class _MiniStat extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('$valor', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: color)),
-          Text(label, style: const TextStyle(fontSize: 9.5, color: Colors.grey)),
+          Text(
+            '$valor',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              color: color,
+            ),
+          ),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 9.5, color: Colors.grey),
+          ),
         ],
       ),
     );
@@ -479,7 +574,10 @@ class _CardCentralizadorInformes extends StatelessWidget {
                     const SizedBox(width: 8),
                     const Text(
                       'Centralizador por Curso',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ],
                 ),
@@ -496,28 +594,37 @@ class _CardCentralizadorInformes extends StatelessWidget {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: grupos.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, i) {
                       final g = grupos[i];
                       return ListTile(
-                        tileColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                        tileColor: isDark
+                            ? const Color(0xFF0F172A)
+                            : const Color(0xFFF8FAFC),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                           side: BorderSide(
-                            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E8F0),
                           ),
                         ),
                         leading: CircleAvatar(
                           backgroundColor: primary.withValues(alpha: 0.15),
                           child: Icon(
-                            g.esInicial ? Icons.child_care_rounded : Icons.school_rounded,
+                            g.esInicial
+                                ? Icons.child_care_rounded
+                                : Icons.school_rounded,
                             color: primary,
                             size: 20,
                           ),
                         ),
                         title: Text(
                           '${g.gradoNombre} "${g.paraleloNombre}"',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
                         ),
                         subtitle: Text(
                           '${g.materiaNombre} • ${g.nivelNombre}',
@@ -526,7 +633,10 @@ class _CardCentralizadorInformes extends StatelessWidget {
                             color: isDark ? Colors.white60 : Colors.black54,
                           ),
                         ),
-                        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                        trailing: const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 14,
+                        ),
                         onTap: () {
                           Navigator.pop(ctx);
                           Navigator.push(
@@ -562,12 +672,15 @@ class _CardCentralizadorInformes extends StatelessWidget {
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: (isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1)).withValues(alpha: 0.35),
+          color: (isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1))
+              .withValues(alpha: 0.35),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: (isDark ? Colors.black : Colors.grey.shade300).withValues(alpha: 0.25),
+            color: (isDark ? Colors.black : Colors.grey.shade300).withValues(
+              alpha: 0.25,
+            ),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -602,7 +715,10 @@ class _CardCentralizadorInformes extends StatelessWidget {
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2.5,
+                            ),
                             decoration: BoxDecoration(
                               color: primary.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
@@ -647,7 +763,11 @@ class _CardCentralizadorInformes extends StatelessWidget {
                     color: primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.arrow_forward_rounded, color: primary, size: 20),
+                  child: Icon(
+                    Icons.arrow_forward_rounded,
+                    color: primary,
+                    size: 20,
+                  ),
                 ),
               ],
             ),

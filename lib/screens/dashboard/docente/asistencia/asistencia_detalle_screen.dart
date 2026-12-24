@@ -19,7 +19,11 @@ Color _colorEstado(EstadoAsistencia? e) {
 }
 
 class AsistenciaDetalleScreen extends StatelessWidget {
-  const AsistenciaDetalleScreen({super.key, required this.asignacion, required this.fecha});
+  const AsistenciaDetalleScreen({
+    super.key,
+    required this.asignacion,
+    required this.fecha,
+  });
   final AsignacionDocente asignacion;
   final String fecha;
 
@@ -29,12 +33,17 @@ class AsistenciaDetalleScreen extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(asignacion.materiaNombre, overflow: TextOverflow.ellipsis),
-          bottom: const TabBar(tabs: [
-            Tab(text: 'Pase de Lista'),
-            Tab(text: 'Resumen'),
-            Tab(text: 'Permisos'),
-          ]),
+          title: Text(
+            asignacion.materiaNombre,
+            overflow: TextOverflow.ellipsis,
+          ),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Pase de Lista'),
+              Tab(text: 'Resumen'),
+              Tab(text: 'Permisos'),
+            ],
+          ),
         ),
         body: TabBarView(
           children: [
@@ -66,8 +75,11 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() =>
-        ref.read(listaDiaProvider.notifier).cargar(widget.asignacion.asignacionId, widget.fecha));
+    Future.microtask(
+      () => ref
+          .read(listaDiaProvider.notifier)
+          .cargar(widget.asignacion.asignacionId, widget.fecha),
+    );
   }
 
   @override
@@ -86,7 +98,12 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
       return const Center(child: CircularProgressIndicator());
     }
     if (state.error != null && state.lista.isEmpty) {
-      return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(state.error!)));
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(state.error!),
+        ),
+      );
     }
     if (state.lista.isEmpty) {
       return const Center(child: Text('Sin estudiantes en esta materia'));
@@ -95,11 +112,13 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
     final listaFiltrada = _busqueda.trim().isEmpty
         ? state.lista
         : state.lista
-            .where((e) =>
-                '${e.estudianteNombres} ${e.estudianteApellidos} ${e.estudianteCodigo}'
-                    .toLowerCase()
-                    .contains(_busqueda.toLowerCase()))
-            .toList();
+              .where(
+                (e) =>
+                    '${e.estudianteNombres} ${e.estudianteApellidos} ${e.estudianteCodigo}'
+                        .toLowerCase()
+                        .contains(_busqueda.toLowerCase()),
+              )
+              .toList();
 
     final completo = state.porcentajeCompletado == 100;
 
@@ -114,7 +133,9 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: theme.dividerColor.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,13 +143,21 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Progreso del pase', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                        const Text(
+                          'Progreso del pase',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
                         Text(
                           '${state.marcados} / ${state.lista.length} (${state.porcentajeCompletado}%)',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 13,
-                            color: completo ? const Color(0xFF10B981) : theme.colorScheme.primary,
+                            color: completo
+                                ? const Color(0xFF10B981)
+                                : theme.colorScheme.primary,
                           ),
                         ),
                       ],
@@ -139,9 +168,13 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                       child: LinearProgressIndicator(
                         value: state.porcentajeCompletado / 100,
                         minHeight: 7,
-                        backgroundColor: theme.dividerColor.withValues(alpha: 0.15),
+                        backgroundColor: theme.dividerColor.withValues(
+                          alpha: 0.15,
+                        ),
                         valueColor: AlwaysStoppedAnimation(
-                          completo ? const Color(0xFF10B981) : theme.colorScheme.primary,
+                          completo
+                              ? const Color(0xFF10B981)
+                              : theme.colorScheme.primary,
                         ),
                       ),
                     ),
@@ -163,16 +196,27 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
               // Marcar todos
               Row(
                 children: [
-                  const Text('Todos:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey)),
+                  const Text(
+                    'Todos:',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.grey,
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  ..._estadosConfig.take(3).map((cfg) => Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: _ChipEstadoAccion(
-                          label: cfg.$1.labelCorto,
-                          color: cfg.$2,
-                          onTap: () => notifier.marcarTodos(cfg.$1),
+                  ..._estadosConfig
+                      .take(3)
+                      .map(
+                        (cfg) => Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: _ChipEstadoAccion(
+                            label: cfg.$1.labelCorto,
+                            color: cfg.$2,
+                            onTap: () => notifier.marcarTodos(cfg.$1),
+                          ),
                         ),
-                      )),
+                      ),
                 ],
               ),
             ],
@@ -182,7 +226,7 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: listaFiltrada.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, i) {
               final est = listaFiltrada[i];
               final marcacion = state.marcaciones[est.matriculaId];
@@ -190,7 +234,8 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                 numero: i + 1,
                 est: est,
                 estadoActual: marcacion?.estado,
-                onMarcar: (estado) => notifier.marcar(est.matriculaId, estado: estado),
+                onMarcar: (estado) =>
+                    notifier.marcar(est.matriculaId, estado: estado),
               );
             },
           ),
@@ -198,36 +243,65 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: theme.dividerColor.withValues(alpha: 0.15))),
+            border: Border(
+              top: BorderSide(
+                color: theme.dividerColor.withValues(alpha: 0.15),
+              ),
+            ),
           ),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   '${state.marcados} de ${state.lista.length} marcados',
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.grey),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey,
+                  ),
                 ),
               ),
               FilledButton.icon(
                 onPressed: state.isSaving || state.marcados == 0
                     ? null
                     : () async {
-                        final ok = await notifier.guardar(widget.asignacion.asignacionId, widget.fecha);
+                        final ok = await notifier.guardar(
+                          widget.asignacion.asignacionId,
+                          widget.fecha,
+                        );
                         if (ok && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Lista guardada correctamente')),
+                            const SnackBar(
+                              content: Text('Lista guardada correctamente'),
+                            ),
                           );
                           DefaultTabController.of(context).animateTo(1);
                         } else if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(ref.read(listaDiaProvider).error ?? 'Error al guardar')),
+                            SnackBar(
+                              content: Text(
+                                ref.read(listaDiaProvider).error ??
+                                    'Error al guardar',
+                              ),
+                            ),
                           );
                         }
                       },
                 icon: state.isSaving
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : const Icon(Icons.save_outlined, size: 18),
-                label: Text(state.isSaving ? 'Guardando...' : 'Guardar (${state.marcados})'),
+                label: Text(
+                  state.isSaving
+                      ? 'Guardando...'
+                      : 'Guardar (${state.marcados})',
+                ),
               ),
             ],
           ),
@@ -238,7 +312,11 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
 }
 
 class _ChipEstadoAccion extends StatelessWidget {
-  const _ChipEstadoAccion({required this.label, required this.color, required this.onTap});
+  const _ChipEstadoAccion({
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
   final String label;
   final Color color;
   final VoidCallback onTap;
@@ -255,7 +333,14 @@ class _ChipEstadoAccion extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: color.withValues(alpha: 0.35)),
         ),
-        child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: color)),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
       ),
     );
   }
@@ -281,7 +366,11 @@ class _FilaEstudiante extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: estadoActual != null ? color.withValues(alpha: 0.35) : theme.dividerColor.withValues(alpha: 0.18)),
+        border: Border.all(
+          color: estadoActual != null
+              ? color.withValues(alpha: 0.35)
+              : theme.dividerColor.withValues(alpha: 0.18),
+        ),
         color: estadoActual != null ? color.withValues(alpha: 0.06) : null,
       ),
       child: Column(
@@ -289,23 +378,51 @@ class _FilaEstudiante extends StatelessWidget {
         children: [
           Row(
             children: [
-              SizedBox(width: 20, child: Text('$numero', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.grey))),
+              SizedBox(
+                width: 20,
+                child: Text(
+                  '$numero',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+              ),
               const SizedBox(width: 8),
               CircleAvatar(
                 radius: 16,
-                backgroundColor: estadoActual != null ? color.withValues(alpha: 0.7) : Colors.grey.withValues(alpha: 0.5),
-                child: Text(est.iniciales, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                backgroundColor: estadoActual != null
+                    ? color.withValues(alpha: 0.7)
+                    : Colors.grey.withValues(alpha: 0.5),
+                child: Text(
+                  est.iniciales,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(est.nombreCompleto,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: estadoActual != null ? color : null)),
-                    Text(est.estudianteCodigo, style: const TextStyle(fontSize: 10.5, color: Colors.grey)),
+                    Text(
+                      est.nombreCompleto,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: estadoActual != null ? color : null,
+                      ),
+                    ),
+                    Text(
+                      est.estudianteCodigo,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: Colors.grey,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -322,14 +439,28 @@ class _FilaEstudiante extends StatelessWidget {
                   onTap: () => onMarcar(selected ? null : cfg.$1),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
-                      color: selected ? cfg.$2.withValues(alpha: 0.15) : theme.dividerColor.withValues(alpha: 0.06),
-                      border: Border.all(color: selected ? cfg.$2 : Colors.transparent, width: 1.4),
+                      color: selected
+                          ? cfg.$2.withValues(alpha: 0.15)
+                          : theme.dividerColor.withValues(alpha: 0.06),
+                      border: Border.all(
+                        color: selected ? cfg.$2 : Colors.transparent,
+                        width: 1.4,
+                      ),
                     ),
-                    child: Text(cfg.$1.labelCorto,
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: selected ? cfg.$2 : Colors.grey)),
+                    child: Text(
+                      cfg.$1.labelCorto,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: selected ? cfg.$2 : Colors.grey,
+                      ),
+                    ),
                   ),
                 ),
               );
@@ -343,7 +474,11 @@ class _FilaEstudiante extends StatelessWidget {
 
 // ═══════════════════════════════════════ RESUMEN ═════════════════════════
 
-Color _colorPct(double p) => p >= 80 ? const Color(0xFF10B981) : p >= 65 ? const Color(0xFFF59E0B) : const Color(0xFFEF4444);
+Color _colorPct(double p) => p >= 80
+    ? const Color(0xFF10B981)
+    : p >= 65
+    ? const Color(0xFFF59E0B)
+    : const Color(0xFFEF4444);
 
 class _ResumenTab extends ConsumerWidget {
   const _ResumenTab({required this.asignacionId});
@@ -356,12 +491,18 @@ class _ResumenTab extends ConsumerWidget {
 
     return reporteAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Error: $e'))),
+      error: (e, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text('Error: $e'),
+        ),
+      ),
       data: (reporte) {
         final r = reporte.resumen;
         final promedio = r.promedioAsistencia;
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(reporteClaseProvider(asignacionId)),
+          onRefresh: () async =>
+              ref.invalidate(reporteClaseProvider(asignacionId)),
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -377,14 +518,31 @@ class _ResumenTab extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Promedio de asistencia', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                          Text('${r.totalEstudiantes} estudiantes · ${r.totalDiasRegistrados} días registrados',
-                              style: const TextStyle(fontSize: 11.5, color: Colors.grey)),
+                          const Text(
+                            'Promedio de asistencia',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            '${r.totalEstudiantes} estudiantes · ${r.totalDiasRegistrados} días registrados',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.grey,
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                    Text('${promedio.round()}%',
-                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: _colorPct(promedio))),
+                    Text(
+                      '${promedio.round()}%',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: _colorPct(promedio),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -397,22 +555,52 @@ class _ResumenTab extends ConsumerWidget {
                 crossAxisSpacing: 10,
                 childAspectRatio: 1.5,
                 children: [
-                  _StatCard(label: 'Presentes', valor: r.presentes, color: const Color(0xFF10B981)),
-                  _StatCard(label: 'Ausentes', valor: r.ausentes, color: const Color(0xFFEF4444)),
-                  _StatCard(label: 'Tardanzas', valor: r.tardanzas, color: const Color(0xFFF59E0B)),
-                  _StatCard(label: 'Justificados', valor: r.justificados, color: const Color(0xFF3B82F6)),
-                  _StatCard(label: 'Críticos <70%', valor: r.estudiantesCriticos, color: const Color(0xFFEF4444)),
-                  _StatCard(label: 'Registros', valor: r.totalRegistros, color: const Color(0xFF8B5CF6)),
+                  _StatCard(
+                    label: 'Presentes',
+                    valor: r.presentes,
+                    color: const Color(0xFF10B981),
+                  ),
+                  _StatCard(
+                    label: 'Ausentes',
+                    valor: r.ausentes,
+                    color: const Color(0xFFEF4444),
+                  ),
+                  _StatCard(
+                    label: 'Tardanzas',
+                    valor: r.tardanzas,
+                    color: const Color(0xFFF59E0B),
+                  ),
+                  _StatCard(
+                    label: 'Justificados',
+                    valor: r.justificados,
+                    color: const Color(0xFF3B82F6),
+                  ),
+                  _StatCard(
+                    label: 'Críticos <70%',
+                    valor: r.estudiantesCriticos,
+                    color: const Color(0xFFEF4444),
+                  ),
+                  _StatCard(
+                    label: 'Registros',
+                    valor: r.totalRegistros,
+                    color: const Color(0xFF8B5CF6),
+                  ),
                 ],
               ),
               const SizedBox(height: 18),
-              const Text('Estudiantes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              const Text(
+                'Estudiantes',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+              ),
               const SizedBox(height: 10),
-              ...reporte.estudiantes.map((est) => _FilaEstudianteResumen(
-                    est: est,
-                    asignacionId: asignacionId,
-                    onCorregido: () => ref.invalidate(reporteClaseProvider(asignacionId)),
-                  )),
+              ...reporte.estudiantes.map(
+                (est) => _FilaEstudianteResumen(
+                  est: est,
+                  asignacionId: asignacionId,
+                  onCorregido: () =>
+                      ref.invalidate(reporteClaseProvider(asignacionId)),
+                ),
+              ),
             ],
           ),
         );
@@ -422,7 +610,11 @@ class _ResumenTab extends ConsumerWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.valor, required this.color});
+  const _StatCard({
+    required this.label,
+    required this.valor,
+    required this.color,
+  });
   final String label;
   final int valor;
   final Color color;
@@ -440,8 +632,20 @@ class _StatCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text('$valor', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: color)),
-          Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey), maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(
+            '$valor',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w900,
+              color: color,
+            ),
+          ),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 10, color: Colors.grey),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
@@ -449,7 +653,11 @@ class _StatCard extends StatelessWidget {
 }
 
 class _FilaEstudianteResumen extends StatelessWidget {
-  const _FilaEstudianteResumen({required this.est, required this.asignacionId, required this.onCorregido});
+  const _FilaEstudianteResumen({
+    required this.est,
+    required this.asignacionId,
+    required this.onCorregido,
+  });
   final EstudianteReporteClase est;
   final int asignacionId;
   final VoidCallback onCorregido;
@@ -475,27 +683,53 @@ class _FilaEstudianteResumen extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: pct < 70 ? 0.3 : 0.12)),
+          border: Border.all(
+            color: color.withValues(alpha: pct < 70 ? 0.3 : 0.12),
+          ),
         ),
         child: Row(
           children: [
             CircleAvatar(
               radius: 16,
               backgroundColor: color.withValues(alpha: 0.6),
-              child: Text('${est.estudianteNombres.isNotEmpty ? est.estudianteNombres[0] : ''}${est.estudianteApellidos.isNotEmpty ? est.estudianteApellidos[0] : ''}',
-                  style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w800)),
+              child: Text(
+                '${est.estudianteNombres.isNotEmpty ? est.estudianteNombres[0] : ''}${est.estudianteApellidos.isNotEmpty ? est.estudianteApellidos[0] : ''}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(est.nombreCompleto, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-                  Text(est.estudianteCodigo, style: const TextStyle(fontSize: 10.5, color: Colors.grey)),
+                  Text(
+                    est.nombreCompleto,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  Text(
+                    est.estudianteCodigo,
+                    style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                  ),
                 ],
               ),
             ),
-            Text('${pct.round()}%', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: color)),
+            Text(
+              '${pct.round()}%',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                color: color,
+              ),
+            ),
             const SizedBox(width: 6),
             const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
           ],
@@ -506,13 +740,18 @@ class _FilaEstudianteResumen extends StatelessWidget {
 }
 
 class _HistorialEstudianteSheet extends StatefulWidget {
-  const _HistorialEstudianteSheet({required this.est, required this.asignacionId, required this.onCorregido});
+  const _HistorialEstudianteSheet({
+    required this.est,
+    required this.asignacionId,
+    required this.onCorregido,
+  });
   final EstudianteReporteClase est;
   final int asignacionId;
   final VoidCallback onCorregido;
 
   @override
-  State<_HistorialEstudianteSheet> createState() => _HistorialEstudianteSheetState();
+  State<_HistorialEstudianteSheet> createState() =>
+      _HistorialEstudianteSheetState();
 }
 
 class _HistorialEstudianteSheetState extends State<_HistorialEstudianteSheet> {
@@ -551,26 +790,35 @@ class _HistorialEstudianteSheetState extends State<_HistorialEstudianteSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.est.nombreCompleto, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              Text(widget.est.estudianteCodigo, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              Text(
+                widget.est.nombreCompleto,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              ),
+              Text(
+                widget.est.estudianteCodigo,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
               const SizedBox(height: 12),
               Expanded(
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : _registros.isEmpty
-                        ? const Center(child: Text('Sin registros de asistencia'))
-                        : ListView.separated(
-                            controller: scrollController,
-                            itemCount: _registros.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 8),
-                            itemBuilder: (context, i) => _FilaRegistroEditable(
-                              registro: _registros[i],
-                              onGuardado: () {
-                                _cargar();
-                                widget.onCorregido();
-                              },
-                            ),
-                          ),
+                    ? const Center(child: Text('Sin registros de asistencia'))
+                    : ListView.separated(
+                        controller: scrollController,
+                        itemCount: _registros.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) => _FilaRegistroEditable(
+                          registro: _registros[i],
+                          onGuardado: () {
+                            _cargar();
+                            widget.onCorregido();
+                          },
+                        ),
+                      ),
               ),
             ],
           ),
@@ -581,7 +829,10 @@ class _HistorialEstudianteSheetState extends State<_HistorialEstudianteSheet> {
 }
 
 class _FilaRegistroEditable extends StatefulWidget {
-  const _FilaRegistroEditable({required this.registro, required this.onGuardado});
+  const _FilaRegistroEditable({
+    required this.registro,
+    required this.onGuardado,
+  });
   final AsistenciaRegistro registro;
   final VoidCallback onGuardado;
 
@@ -607,7 +858,9 @@ class _FilaRegistroEditableState extends State<_FilaRegistroEditable> {
       await AsistenciaDocenteService.corregir(
         id: widget.registro.id,
         estado: _estadoEdit,
-        justificacion: _justificacionCtrl.text.isEmpty ? null : _justificacionCtrl.text,
+        justificacion: _justificacionCtrl.text.isEmpty
+            ? null
+            : _justificacionCtrl.text,
       );
       if (mounted) {
         setState(() => _editando = false);
@@ -615,7 +868,9 @@ class _FilaRegistroEditableState extends State<_FilaRegistroEditable> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al corregir: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error al corregir: $e')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -640,21 +895,49 @@ class _FilaRegistroEditableState extends State<_FilaRegistroEditable> {
               Container(
                 width: 30,
                 height: 30,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
-                child: Center(child: Text(widget.registro.estado.labelCorto, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: color))),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Center(
+                  child: Text(
+                    widget.registro.estado.labelCorto,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 11,
+                      color: color,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.registro.estado.label, style: TextStyle(fontWeight: FontWeight.w700, color: color, fontSize: 12.5)),
-                    Text('${widget.registro.fecha} · ${widget.registro.horaMarcacion}', style: const TextStyle(fontSize: 10.5, color: Colors.grey)),
+                    Text(
+                      widget.registro.estado.label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                    Text(
+                      '${widget.registro.fecha} · ${widget.registro.horaMarcacion}',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: Colors.grey,
+                      ),
+                    ),
                   ],
                 ),
               ),
               IconButton(
-                icon: Icon(_editando ? Icons.close : Icons.edit_outlined, size: 18),
+                icon: Icon(
+                  _editando ? Icons.close : Icons.edit_outlined,
+                  size: 18,
+                ),
                 onPressed: () => setState(() => _editando = !_editando),
               ),
             ],
@@ -665,14 +948,22 @@ class _FilaRegistroEditableState extends State<_FilaRegistroEditable> {
               initialValue: _estadoEdit,
               isDense: true,
               items: _estadosConfig
-                  .map((c) => DropdownMenuItem(value: c.$1, child: Text(c.$1.label, style: TextStyle(color: c.$2))))
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c.$1,
+                      child: Text(c.$1.label, style: TextStyle(color: c.$2)),
+                    ),
+                  )
                   .toList(),
               onChanged: (v) => setState(() => _estadoEdit = v ?? _estadoEdit),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _justificacionCtrl,
-              decoration: const InputDecoration(isDense: true, hintText: 'Justificación (opcional)'),
+              decoration: const InputDecoration(
+                isDense: true,
+                hintText: 'Justificación (opcional)',
+              ),
             ),
             const SizedBox(height: 8),
             SizedBox(
@@ -680,7 +971,14 @@ class _FilaRegistroEditableState extends State<_FilaRegistroEditable> {
               child: FilledButton(
                 onPressed: _saving ? null : _guardar,
                 child: _saving
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : const Text('Guardar corrección'),
               ),
             ),
@@ -702,7 +1000,10 @@ class _PermisosTab extends ConsumerWidget {
     final permisosAsync = ref.watch(permisosPendientesProvider(asignacionId));
 
     Future<void> aprobar(int id) async {
-      await AsistenciaDocenteService.cambiarEstadoPermiso(id: id, estado: 'aprobada');
+      await AsistenciaDocenteService.cambiarEstadoPermiso(
+        id: id,
+        estado: 'aprobada',
+      );
       ref.invalidate(permisosPendientesProvider(asignacionId));
     }
 
@@ -718,8 +1019,14 @@ class _PermisosTab extends ConsumerWidget {
             decoration: const InputDecoration(hintText: 'Motivo del rechazo'),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirmar')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Confirmar'),
+            ),
           ],
         ),
       );
@@ -746,20 +1053,30 @@ class _PermisosTab extends ConsumerWidget {
                 children: [
                   Icon(Icons.notifications_none, size: 44, color: Colors.grey),
                   SizedBox(height: 12),
-                  Text('Sin permisos pendientes', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.grey)),
+                  Text(
+                    'Sin permisos pendientes',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Colors.grey,
+                    ),
+                  ),
                   SizedBox(height: 4),
-                  Text('No hay solicitudes por revisar para esta materia', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(
+                    'No hay solicitudes por revisar para esta materia',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
                 ],
               ),
             ),
           );
         }
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(permisosPendientesProvider(asignacionId)),
+          onRefresh: () async =>
+              ref.invalidate(permisosPendientesProvider(asignacionId)),
           child: ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: permisos.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
               final p = permisos[i];
               final motivoLabel = motivosPermiso[p.motivo] ?? p.motivo;
@@ -767,20 +1084,52 @@ class _PermisosTab extends ConsumerWidget {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: Theme.of(
+                      context,
+                    ).dividerColor.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.nombreEstudiante, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                    Text(
+                      p.nombreEstudiante,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Wrap(spacing: 8, runSpacing: 4, children: [
-                      Chip(label: Text(motivoLabel, style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact),
-                      Chip(label: Text(p.fechaAusencia, style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact),
-                    ]),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        Chip(
+                          label: Text(
+                            motivoLabel,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        Chip(
+                          label: Text(
+                            p.fechaAusencia,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
                     if (p.descripcion != null && p.descripcion!.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text(p.descripcion!, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text(
+                        p.descripcion!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                      ),
                     ],
                     const SizedBox(height: 10),
                     Row(
@@ -790,16 +1139,27 @@ class _PermisosTab extends ConsumerWidget {
                             onPressed: () => aprobar(p.id),
                             icon: const Icon(Icons.check, size: 16),
                             label: const Text('Aprobar'),
-                            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF10B981)),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () => rechazar(p.id),
-                            icon: const Icon(Icons.close, size: 16, color: Color(0xFFEF4444)),
-                            label: const Text('Rechazar', style: TextStyle(color: Color(0xFFEF4444))),
-                            style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFEF4444))),
+                            icon: const Icon(
+                              Icons.close,
+                              size: 16,
+                              color: Color(0xFFEF4444),
+                            ),
+                            label: const Text(
+                              'Rechazar',
+                              style: TextStyle(color: Color(0xFFEF4444)),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFFEF4444)),
+                            ),
                           ),
                         ),
                       ],

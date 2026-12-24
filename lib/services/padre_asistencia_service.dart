@@ -13,16 +13,16 @@ class PadreAsistenciaService {
   /// materia; el agregado (totales + en_riesgo) se arma en el modelo,
   /// igual que en padreAsistenciaService.ts.
   static Future<ResumenAsistenciaHijo> resumen(
-      int matriculaId, {
-        String? fechaInicio,
-        String? fechaFin,
-      }) async {
+    int matriculaId, {
+    String? fechaInicio,
+    String? fechaFin,
+  }) async {
     final response = await ApiClient.instance.get(
       '/asistencia/reporte',
       queryParameters: {
         'matricula_id': matriculaId,
-        if (fechaInicio != null) 'fecha_inicio': fechaInicio,
-        if (fechaFin != null) 'fecha_fin': fechaFin,
+        'fecha_inicio': ?fechaInicio,
+        'fecha_fin': ?fechaFin,
       },
     );
     final reporte = response.data['data']['reporte'] as List;
@@ -46,10 +46,10 @@ class PadreAsistenciaService {
         'matricula_id': matriculaId,
         'page': page,
         'limit': limit,
-        if (asignacionDocenteId != null) 'asignacion_docente_id': asignacionDocenteId,
-        if (fechaInicio != null) 'fecha_inicio': fechaInicio,
-        if (fechaFin != null) 'fecha_fin': fechaFin,
-        if (estado != null) 'estado': estado,
+        'asignacion_docente_id': ?asignacionDocenteId,
+        'fecha_inicio': ?fechaInicio,
+        'fecha_fin': ?fechaFin,
+        'estado': ?estado,
       },
     );
     final data = response.data['data'];
@@ -58,7 +58,9 @@ class PadreAsistenciaService {
         .toList();
     return HistorialAsistenciaResponse(
       asistencias: asistencias,
-      paginacion: Paginacion.fromJson(data['paginacion'] as Map<String, dynamic>),
+      paginacion: Paginacion.fromJson(
+        data['paginacion'] as Map<String, dynamic>,
+      ),
     );
   }
 
@@ -78,9 +80,9 @@ class PadreAsistenciaService {
         'estudiante_id': estudianteId,
         'page': page,
         'limit': limit,
-        if (estado != null) 'estado': estado,
-        if (fechaInicio != null) 'fecha_inicio': fechaInicio,
-        if (fechaFin != null) 'fecha_fin': fechaFin,
+        'estado': ?estado,
+        'fecha_inicio': ?fechaInicio,
+        'fecha_fin': ?fechaFin,
       },
     );
     final data = response.data['data'];
@@ -89,13 +91,16 @@ class PadreAsistenciaService {
         .toList();
     return PermisosHijoResponse(
       solicitudes: solicitudes,
-      paginacion: Paginacion.fromJson(data['paginacion'] as Map<String, dynamic>),
+      paginacion: Paginacion.fromJson(
+        data['paginacion'] as Map<String, dynamic>,
+      ),
     );
   }
 
   /// GET /asistencia/permisos/:id + GET /asistencia/permisos/:id/historial
   /// en paralelo, igual que getDetallePermiso() en la web.
-  static Future<(SolicitudPermisoHijo, List<HistorialPermisoItem>)> detallePermiso(int id) async {
+  static Future<(SolicitudPermisoHijo, List<HistorialPermisoItem>)>
+  detallePermiso(int id) async {
     final results = await Future.wait([
       ApiClient.instance.get('/asistencia/permisos/$id'),
       ApiClient.instance.get('/asistencia/permisos/$id/historial'),

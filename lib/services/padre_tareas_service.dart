@@ -16,9 +16,7 @@ class PadreTareasService {
   }) async {
     final response = await ApiClient.instance.get(
       '/notas/tareas/$matriculaId',
-      queryParameters: {
-        if (periodoEvaluacionId != null) 'periodo_evaluacion_id': periodoEvaluacionId,
-      },
+      queryParameters: {'periodo_evaluacion_id': ?periodoEvaluacionId},
     );
     final data = response.data['data'];
     final tareas = (data['tareas'] as List)
@@ -34,7 +32,9 @@ class PadreTareasService {
   /// paralelo, igual que hace DetalleEvaluacion.tsx al abrir el detalle.
   /// La rúbrica puede no existir (evaluación sin rúbrica configurada);
   /// en ese caso el backend devuelve un array vacío.
-  static Future<DetalleEvaluacionCompleto> detalleEvaluacion(int evaluacionId) async {
+  static Future<DetalleEvaluacionCompleto> detalleEvaluacion(
+    int evaluacionId,
+  ) async {
     try {
       final results = await Future.wait([
         ApiClient.instance.get('/notas/evaluaciones/$evaluacionId'),

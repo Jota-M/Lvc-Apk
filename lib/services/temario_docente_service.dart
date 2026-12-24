@@ -10,10 +10,12 @@ class TemarioDocenteService {
   }) async {
     final response = await ApiClient.instance.get(
       '/materiales/unidades/temario/$gradoMateriaId',
-      queryParameters: {if (periodoEvaluacionId != null) 'periodo_evaluacion_id': periodoEvaluacionId},
+      queryParameters: {'periodo_evaluacion_id': ?periodoEvaluacionId},
     );
     final lista = response.data['data']['temario'] as List;
-    return lista.map((e) => TemarioFila.fromJson(e as Map<String, dynamic>)).toList();
+    return lista
+        .map((e) => TemarioFila.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   // ── Unidades ─────────────────────────────────────────────────────────
@@ -32,16 +34,19 @@ class TemarioDocenteService {
       '/materiales/unidades',
       data: {
         'grado_materia_id': gradoMateriaId,
-        if (periodoEvaluacionId != null) 'periodo_evaluacion_id': periodoEvaluacionId,
+        'periodo_evaluacion_id': ?periodoEvaluacionId,
         'numero_unidad': numeroUnidad,
         'titulo': titulo,
-        if (descripcion != null && descripcion.isNotEmpty) 'descripcion': descripcion,
+        if (descripcion != null && descripcion.isNotEmpty)
+          'descripcion': descripcion,
         if (objetivos != null && objetivos.isNotEmpty) 'objetivos': objetivos,
-        if (fechaInicioPrevista != null) 'fecha_inicio_prevista': fechaInicioPrevista,
-        if (fechaFinPrevista != null) 'fecha_fin_prevista': fechaFinPrevista,
+        'fecha_inicio_prevista': ?fechaInicioPrevista,
+        'fecha_fin_prevista': ?fechaFinPrevista,
       },
     );
-    return UnidadTematica.fromJson(response.data['data']['unidad'] as Map<String, dynamic>);
+    return UnidadTematica.fromJson(
+      response.data['data']['unidad'] as Map<String, dynamic>,
+    );
   }
 
   static Future<UnidadTematica> actualizarUnidad({
@@ -56,15 +61,17 @@ class TemarioDocenteService {
     final response = await ApiClient.instance.put(
       '/materiales/unidades/$id',
       data: {
-        if (numeroUnidad != null) 'numero_unidad': numeroUnidad,
-        if (titulo != null) 'titulo': titulo,
-        if (descripcion != null) 'descripcion': descripcion,
-        if (objetivos != null) 'objetivos': objetivos,
-        if (fechaInicioPrevista != null) 'fecha_inicio_prevista': fechaInicioPrevista,
-        if (fechaFinPrevista != null) 'fecha_fin_prevista': fechaFinPrevista,
+        'numero_unidad': ?numeroUnidad,
+        'titulo': ?titulo,
+        'descripcion': ?descripcion,
+        'objetivos': ?objetivos,
+        'fecha_inicio_prevista': ?fechaInicioPrevista,
+        'fecha_fin_prevista': ?fechaFinPrevista,
       },
     );
-    return UnidadTematica.fromJson(response.data['data']['unidad'] as Map<String, dynamic>);
+    return UnidadTematica.fromJson(
+      response.data['data']['unidad'] as Map<String, dynamic>,
+    );
   }
 
   static Future<void> eliminarUnidad(int id) async {
@@ -90,15 +97,19 @@ class TemarioDocenteService {
         'unidad_tematica_id': unidadTematicaId,
         'numero_tema': numeroTema,
         'titulo': titulo,
-        if (descripcion != null && descripcion.isNotEmpty) 'descripcion': descripcion,
+        if (descripcion != null && descripcion.isNotEmpty)
+          'descripcion': descripcion,
         if (contenido != null && contenido.isNotEmpty) 'contenido': contenido,
-        if (palabrasClave != null && palabrasClave.isNotEmpty) 'palabras_clave': palabrasClave,
-        if (duracionEstimada != null) 'duracion_estimada': duracionEstimada,
+        if (palabrasClave != null && palabrasClave.isNotEmpty)
+          'palabras_clave': palabrasClave,
+        'duracion_estimada': ?duracionEstimada,
         'es_obligatorio': esObligatorio,
         if (nivelDificultad != null) 'nivel_dificultad': nivelDificultad.valor,
       },
     );
-    return TemaCompleto.fromJson(response.data['data']['tema'] as Map<String, dynamic>);
+    return TemaCompleto.fromJson(
+      response.data['data']['tema'] as Map<String, dynamic>,
+    );
   }
 
   static Future<TemaCompleto> actualizarTema({
@@ -115,17 +126,19 @@ class TemarioDocenteService {
     final response = await ApiClient.instance.put(
       '/materiales/temas/$id',
       data: {
-        if (numeroTema != null) 'numero_tema': numeroTema,
-        if (titulo != null) 'titulo': titulo,
-        if (descripcion != null) 'descripcion': descripcion,
-        if (contenido != null) 'contenido': contenido,
-        if (palabrasClave != null) 'palabras_clave': palabrasClave,
-        if (duracionEstimada != null) 'duracion_estimada': duracionEstimada,
-        if (esObligatorio != null) 'es_obligatorio': esObligatorio,
+        'numero_tema': ?numeroTema,
+        'titulo': ?titulo,
+        'descripcion': ?descripcion,
+        'contenido': ?contenido,
+        'palabras_clave': ?palabrasClave,
+        'duracion_estimada': ?duracionEstimada,
+        'es_obligatorio': ?esObligatorio,
         if (nivelDificultad != null) 'nivel_dificultad': nivelDificultad.valor,
       },
     );
-    return TemaCompleto.fromJson(response.data['data']['tema'] as Map<String, dynamic>);
+    return TemaCompleto.fromJson(
+      response.data['data']['tema'] as Map<String, dynamic>,
+    );
   }
 
   static Future<void> eliminarTema(int id) async {
@@ -135,12 +148,17 @@ class TemarioDocenteService {
   /// GET /materiales/temas/:id
   static Future<TemaCompleto> obtenerTema(int id) async {
     final response = await ApiClient.instance.get('/materiales/temas/$id');
-    return TemaCompleto.fromJson(response.data['data']['tema'] as Map<String, dynamic>);
+    return TemaCompleto.fromJson(
+      response.data['data']['tema'] as Map<String, dynamic>,
+    );
   }
 
   /// POST /materiales/temas/:id/generar-contenido?forzar=true
   /// Genera contenido para un tema usando Gemini IA
-  static Future<TemaCompleto> generarContenidoTema(int id, {bool forzar = false}) async {
+  static Future<TemaCompleto> generarContenidoTema(
+    int id, {
+    bool forzar = false,
+  }) async {
     final response = await ApiClient.instance.post(
       '/materiales/temas/$id/generar-contenido',
       queryParameters: {if (forzar) 'forzar': 'true'},
@@ -152,30 +170,44 @@ class TemarioDocenteService {
 
   /// PUT /materiales/temas/:id
   /// Guarda el contenido en Markdown editado manualmente por el docente
-  static Future<TemaCompleto> actualizarContenidoTema(int id, String contenido) async {
+  static Future<TemaCompleto> actualizarContenidoTema(
+    int id,
+    String contenido,
+  ) async {
     final response = await ApiClient.instance.put(
       '/materiales/temas/$id',
       data: {'contenido': contenido},
     );
-    return TemaCompleto.fromJson(response.data['data']['tema'] as Map<String, dynamic>);
+    return TemaCompleto.fromJson(
+      response.data['data']['tema'] as Map<String, dynamic>,
+    );
   }
 
   /// POST /materiales/temas/:id/generar-quiz
   /// Genera un quiz de preguntas con Gemini IA basado en el contenido del tema
-  static Future<List<QuizPreguntaDocente>> generarQuizTema(int id, {int cantidadPreguntas = 5}) async {
+  static Future<List<QuizPreguntaDocente>> generarQuizTema(
+    int id, {
+    int cantidadPreguntas = 5,
+  }) async {
     final response = await ApiClient.instance.post(
       '/materiales/temas/$id/generar-quiz',
       data: {'cantidad_preguntas': cantidadPreguntas},
     );
     final lista = response.data['data']['preguntas'] as List? ?? [];
-    return lista.map((e) => QuizPreguntaDocente.fromJson(e as Map<String, dynamic>)).toList();
+    return lista
+        .map((e) => QuizPreguntaDocente.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// GET /materiales/temas/:id/quiz/completo
   /// Lista las preguntas con respuesta correcta para el docente
   static Future<List<QuizPreguntaDocente>> getQuizTema(int id) async {
-    final response = await ApiClient.instance.get('/materiales/temas/$id/quiz/completo');
+    final response = await ApiClient.instance.get(
+      '/materiales/temas/$id/quiz/completo',
+    );
     final lista = response.data['data']['preguntas'] as List? ?? [];
-    return lista.map((e) => QuizPreguntaDocente.fromJson(e as Map<String, dynamic>)).toList();
+    return lista
+        .map((e) => QuizPreguntaDocente.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
-}
+}

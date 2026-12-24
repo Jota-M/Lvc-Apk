@@ -9,7 +9,11 @@ import '../../../widgets/hijo_card.dart';
 /// módulos que muestran datos de un hijo a la vez, así no hay que
 /// reescribir esta pantalla cada vez.
 class SeleccionarHijoScreen extends ConsumerWidget {
-  const SeleccionarHijoScreen({super.key, required this.titulo, required this.destino});
+  const SeleccionarHijoScreen({
+    super.key,
+    required this.titulo,
+    required this.destino,
+  });
 
   final String titulo;
   final Widget Function(Hijo hijo) destino;
@@ -22,10 +26,13 @@ class SeleccionarHijoScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(titulo)),
       body: hijosAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('No pudimos cargar tus hijos.')),
+        error: (_, _) =>
+            const Center(child: Text('No pudimos cargar tus hijos.')),
         data: (hijos) {
           if (hijos.isEmpty) {
-            return const Center(child: Text('No tenés hijos vinculados todavía.'));
+            return const Center(
+              child: Text('No tenés hijos vinculados todavía.'),
+            );
           }
           return ListView.builder(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -35,9 +42,9 @@ class SeleccionarHijoScreen extends ConsumerWidget {
               return HijoCard(
                 hijo: hijo,
                 mostrarBadgesPago: false,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => destino(hijo)),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => destino(hijo))),
               );
             },
           );

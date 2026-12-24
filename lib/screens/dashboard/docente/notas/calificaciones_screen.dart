@@ -12,7 +12,8 @@ class CalificacionesScreen extends ConsumerStatefulWidget {
   final Evaluacion evaluacion;
 
   @override
-  ConsumerState<CalificacionesScreen> createState() => _CalificacionesScreenState();
+  ConsumerState<CalificacionesScreen> createState() =>
+      _CalificacionesScreenState();
 }
 
 class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
@@ -22,8 +23,11 @@ class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() =>
-        ref.read(calificacionesProvider.notifier).cargar(widget.evaluacion.id, widget.evaluacion.puntajeMaximo));
+    Future.microtask(
+      () => ref
+          .read(calificacionesProvider.notifier)
+          .cargar(widget.evaluacion.id, widget.evaluacion.puntajeMaximo),
+    );
   }
 
   @override
@@ -32,7 +36,10 @@ class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
     super.dispose();
   }
 
-  void _verEntregaModal(EstudianteEntregaItem entrega, CalificacionEstudiante est) {
+  void _verEntregaModal(
+    EstudianteEntregaItem entrega,
+    CalificacionEstudiante est,
+  ) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -42,10 +49,9 @@ class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
         entrega: entrega,
         estudiante: est,
         onNotaGuardada: (nota, obs) {
-          ref.read(calificacionesProvider.notifier).editarNota(
-            est.matriculaId,
-            puntaje: nota,
-          );
+          ref
+              .read(calificacionesProvider.notifier)
+              .editarNota(est.matriculaId, puntaje: nota);
         },
       ),
     );
@@ -59,7 +65,9 @@ class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final accent = isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1);
 
-    final entregasAsync = ref.watch(entregasEvaluacionProvider(widget.evaluacion.id));
+    final entregasAsync = ref.watch(
+      entregasEvaluacionProvider(widget.evaluacion.id),
+    );
     final entregasMap = {
       for (final e in (entregasAsync.valueOrNull ?? <EstudianteEntregaItem>[]))
         e.matriculaId: e,
@@ -68,16 +76,20 @@ class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
     final listaFiltrada = _busqueda.trim().isEmpty
         ? state.lista
         : state.lista
-        .where((e) => '${e.estudianteNombres} ${e.estudianteApellidos} ${e.estudianteCodigo}'
-        .toLowerCase()
-        .contains(_busqueda.toLowerCase()))
-        .toList();
+              .where(
+                (e) =>
+                    '${e.estudianteNombres} ${e.estudianteApellidos} ${e.estudianteCodigo}'
+                        .toLowerCase()
+                        .contains(_busqueda.toLowerCase()),
+              )
+              .toList();
 
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.evaluacion.nombre, overflow: TextOverflow.ellipsis),
         actions: [
-          if (widget.evaluacion.esVirtual || widget.evaluacion.tipo == TipoEvaluacion.examen)
+          if (widget.evaluacion.esVirtual ||
+              widget.evaluacion.tipo == TipoEvaluacion.examen)
             IconButton(
               icon: const Icon(Icons.quiz_rounded, color: Color(0xFFF59E0B)),
               tooltip: 'Revisar Examen Virtual',
@@ -85,7 +97,8 @@ class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => RevisarExamenScreen(evaluacion: widget.evaluacion),
+                    builder: (_) =>
+                        RevisarExamenScreen(evaluacion: widget.evaluacion),
                   ),
                 );
               },
@@ -95,172 +108,269 @@ class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
       body: state.isLoading
           ? const Center(child: CircularProgressIndicator())
           : state.error != null && state.lista.isEmpty
-          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(state.error!)))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(state.error!),
+              ),
+            )
           : Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
               children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: isDark ? 0.12 : 0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: accent.withValues(
+                              alpha: isDark ? 0.35 : 0.25,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.info_outline, size: 16, color: accent),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Puntaje máximo: ${widget.evaluacion.puntajeMaximo.toStringAsFixed(0)} pts · ${state.editados} de ${state.lista.length} con nota',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: accent,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (widget.evaluacion.permiteEntregaArchivo) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF0288D1,
+                            ).withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: const Color(
+                                0xFF0288D1,
+                              ).withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(
+                                Icons.cloud_done_rounded,
+                                size: 18,
+                                color: Color(0xFF0288D1),
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Práctica con entrega por plataforma. Puedes ver los archivos adjuntos y calificar cada entrega.',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF0288D1),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (widget.evaluacion.esVirtual ||
+                          widget.evaluacion.tipo == TipoEvaluacion.examen) ...[
+                        const SizedBox(height: 8),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => RevisarExamenScreen(
+                                  evaluacion: widget.evaluacion,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(
+                                0xFFF59E0B,
+                              ).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(
+                                  0xFFF59E0B,
+                                ).withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(
+                                  Icons.quiz_rounded,
+                                  size: 18,
+                                  color: Color(0xFFF59E0B),
+                                ),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Esta evaluación es virtual. Toca para inspeccionar intentos y respuestas.',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFFF59E0B),
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 18,
+                                  color: Color(0xFFF59E0B),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _busquedaCtrl,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          hintText: 'Buscar estudiante...',
+                          prefixIcon: Icon(Icons.search, size: 20),
+                        ),
+                        onChanged: (v) => setState(() => _busqueda = v),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: listaFiltrada.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, i) {
+                      final est = listaFiltrada[i];
+                      final edicion = state.ediciones[est.matriculaId];
+                      final entregaEst = entregasMap[est.matriculaId];
+                      return _FilaCalificacion(
+                        numero: i + 1,
+                        est: est,
+                        entrega: entregaEst,
+                        puntajeMaximo: widget.evaluacion.puntajeMaximo,
+                        puntajeActual:
+                            edicion?.puntajeObtenido ?? est.puntajeObtenido,
+                        ausente: edicion?.estaAusente ?? est.estaAusente,
+                        onCambiarPuntaje: (v) =>
+                            notifier.editarNota(est.matriculaId, puntaje: v),
+                        onCambiarAusente: (v) =>
+                            notifier.editarNota(est.matriculaId, ausente: v),
+                        onVerEntrega:
+                            entregaEst != null && entregaEst.tieneEntrega
+                            ? () => _verEntregaModal(entregaEst, est)
+                            : null,
+                      );
+                    },
+                  ),
+                ),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: isDark ? 0.12 : 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: accent.withValues(alpha: isDark ? 0.35 : 0.25)),
+                    border: Border(
+                      top: BorderSide(
+                        color: theme.dividerColor.withValues(alpha: 0.15),
+                      ),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline, size: 16, color: accent),
-                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Puntaje máximo: ${widget.evaluacion.puntajeMaximo.toStringAsFixed(0)} pts · ${state.editados} de ${state.lista.length} con nota',
-                          style: TextStyle(fontSize: 11.5, color: accent, fontWeight: FontWeight.w700),
+                          '${state.editados} de ${state.lista.length} con nota',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: isDark
+                              ? const Color(0xFF141414)
+                              : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: state.isSaving || state.editados == 0
+                            ? null
+                            : () async {
+                                final ok = await notifier.guardar(
+                                  widget.evaluacion.id,
+                                );
+                                if (ok && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Notas guardadas correctamente',
+                                      ),
+                                    ),
+                                  );
+                                } else if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        ref
+                                                .read(calificacionesProvider)
+                                                .error ??
+                                            'Error al guardar',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                        icon: state.isSaving
+                            ? SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: isDark
+                                      ? const Color(0xFF141414)
+                                      : Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.save_outlined, size: 18),
+                        label: Text(
+                          state.isSaving
+                              ? 'Guardando...'
+                              : 'Guardar (${state.editados})',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (widget.evaluacion.permiteEntregaArchivo) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0288D1).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF0288D1).withValues(alpha: 0.3)),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.cloud_done_rounded, size: 18, color: Color(0xFF0288D1)),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Práctica con entrega por plataforma. Puedes ver los archivos adjuntos y calificar cada entrega.',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0288D1)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                if (widget.evaluacion.esVirtual || widget.evaluacion.tipo == TipoEvaluacion.examen) ...[
-                  const SizedBox(height: 8),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => RevisarExamenScreen(evaluacion: widget.evaluacion),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.3)),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.quiz_rounded, size: 18, color: Color(0xFFF59E0B)),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Esta evaluación es virtual. Toca para inspeccionar intentos y respuestas.',
-                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFF59E0B)),
-                            ),
-                          ),
-                          Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFFF59E0B)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _busquedaCtrl,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    hintText: 'Buscar estudiante...',
-                    prefixIcon: Icon(Icons.search, size: 20),
-                  ),
-                  onChanged: (v) => setState(() => _busqueda = v),
-                ),
               ],
             ),
-          ),
-          Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: listaFiltrada.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, i) {
-                final est = listaFiltrada[i];
-                final edicion = state.ediciones[est.matriculaId];
-                final entregaEst = entregasMap[est.matriculaId];
-                return _FilaCalificacion(
-                  numero: i + 1,
-                  est: est,
-                  entrega: entregaEst,
-                  puntajeMaximo: widget.evaluacion.puntajeMaximo,
-                  puntajeActual: edicion?.puntajeObtenido ?? est.puntajeObtenido,
-                  ausente: edicion?.estaAusente ?? est.estaAusente,
-                  onCambiarPuntaje: (v) => notifier.editarNota(est.matriculaId, puntaje: v),
-                  onCambiarAusente: (v) => notifier.editarNota(est.matriculaId, ausente: v),
-                  onVerEntrega: entregaEst != null && entregaEst.tieneEntrega
-                      ? () => _verEntregaModal(entregaEst, est)
-                      : null,
-                );
-              },
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: theme.dividerColor.withValues(alpha: 0.15))),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${state.editados} de ${state.lista.length} con nota',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.grey),
-                  ),
-                ),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: isDark ? const Color(0xFF141414) : Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: state.isSaving || state.editados == 0
-                      ? null
-                      : () async {
-                    final ok = await notifier.guardar(widget.evaluacion.id);
-                    if (ok && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Notas guardadas correctamente')),
-                      );
-                    } else if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(ref.read(calificacionesProvider).error ?? 'Error al guardar')),
-                      );
-                    }
-                  },
-                  icon: state.isSaving
-                      ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: isDark ? const Color(0xFF141414) : Colors.white))
-                      : const Icon(Icons.save_outlined, size: 18),
-                  label: Text(state.isSaving ? 'Guardando...' : 'Guardar (${state.editados})', style: const TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -298,13 +408,17 @@ class _FilaCalificacionState extends State<_FilaCalificacion> {
   @override
   void initState() {
     super.initState();
-    _ctrl = TextEditingController(text: widget.puntajeActual?.toStringAsFixed(1) ?? '');
+    _ctrl = TextEditingController(
+      text: widget.puntajeActual?.toStringAsFixed(1) ?? '',
+    );
   }
 
   @override
   void didUpdateWidget(covariant _FilaCalificacion oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final nuevoTexto = widget.ausente ? '' : (widget.puntajeActual?.toStringAsFixed(1) ?? '');
+    final nuevoTexto = widget.ausente
+        ? ''
+        : (widget.puntajeActual?.toStringAsFixed(1) ?? '');
     if (!_ctrl.selection.isValid && _ctrl.text != nuevoTexto) {
       _ctrl.text = nuevoTexto;
     }
@@ -335,26 +449,56 @@ class _FilaCalificacionState extends State<_FilaCalificacion> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: tieneNota ? color.withValues(alpha: 0.35) : theme.dividerColor.withValues(alpha: 0.18)),
+        border: Border.all(
+          color: tieneNota
+              ? color.withValues(alpha: 0.35)
+              : theme.dividerColor.withValues(alpha: 0.18),
+        ),
         color: tieneNota ? color.withValues(alpha: 0.06) : null,
       ),
       child: Row(
         children: [
-          SizedBox(width: 20, child: Text('${widget.numero}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.grey))),
+          SizedBox(
+            width: 20,
+            child: Text(
+              '${widget.numero}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+          ),
           const SizedBox(width: 8),
           CircleAvatar(
             radius: 16,
-            backgroundColor: tieneNota ? color.withValues(alpha: 0.7) : Colors.grey.withValues(alpha: 0.5),
-            child: Text(widget.est.iniciales, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+            backgroundColor: tieneNota
+                ? color.withValues(alpha: 0.7)
+                : Colors.grey.withValues(alpha: 0.5),
+            child: Text(
+              widget.est.iniciales,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.est.nombreCompleto,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-                Text(widget.est.estudianteCodigo, style: const TextStyle(fontSize: 10.5, color: Colors.grey)),
+                Text(
+                  widget.est.nombreCompleto,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+                Text(
+                  widget.est.estudianteCodigo,
+                  style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                ),
               ],
             ),
           ),
@@ -368,16 +512,26 @@ class _FilaCalificacionState extends State<_FilaCalificacion> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF0288D1).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF0288D1).withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: const Color(0xFF0288D1).withValues(alpha: 0.3),
+                  ),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.attach_file_rounded, size: 14, color: Color(0xFF0288D1)),
+                    Icon(
+                      Icons.attach_file_rounded,
+                      size: 14,
+                      color: Color(0xFF0288D1),
+                    ),
                     SizedBox(width: 2),
                     Text(
                       'Entrega',
-                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF0288D1)),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0288D1),
+                      ),
                     ),
                   ],
                 ),
@@ -391,7 +545,9 @@ class _FilaCalificacionState extends State<_FilaCalificacion> {
               controller: _ctrl,
               enabled: !widget.ausente,
               textAlign: TextAlign.center,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 isDense: true,
                 contentPadding: EdgeInsets.symmetric(vertical: 8),
@@ -401,7 +557,9 @@ class _FilaCalificacionState extends State<_FilaCalificacion> {
               onChanged: (v) {
                 final parsed = double.tryParse(v.replaceAll(',', '.'));
                 if (parsed != null) {
-                  final clamped = parsed.clamp(0, widget.puntajeMaximo).toDouble();
+                  final clamped = parsed
+                      .clamp(0, widget.puntajeMaximo)
+                      .toDouble();
                   widget.onCambiarPuntaje(clamped);
                 }
               },
@@ -416,14 +574,21 @@ class _FilaCalificacionState extends State<_FilaCalificacion> {
               child: Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: widget.ausente ? const Color(0xFFEF4444).withValues(alpha: 0.15) : theme.dividerColor.withValues(alpha: 0.06),
+                  color: widget.ausente
+                      ? const Color(0xFFEF4444).withValues(alpha: 0.15)
+                      : theme.dividerColor.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(Icons.person_off_outlined, size: 16, color: widget.ausente ? const Color(0xFFEF4444) : Colors.grey),
+                child: Icon(
+                  Icons.person_off_outlined,
+                  size: 16,
+                  color: widget.ausente ? const Color(0xFFEF4444) : Colors.grey,
+                ),
               ),
             ),
           ),
-          if (widget.est.observacion != null && widget.est.observacion!.trim().isNotEmpty) ...[
+          if (widget.est.observacion != null &&
+              widget.est.observacion!.trim().isNotEmpty) ...[
             const SizedBox(width: 6),
             Tooltip(
               message: 'Ver reflexión del estudiante',
@@ -435,12 +600,19 @@ class _FilaCalificacionState extends State<_FilaCalificacion> {
                     builder: (ctx) => AlertDialog(
                       title: Row(
                         children: [
-                          Icon(Icons.chat_bubble_outline_rounded, color: theme.colorScheme.primary, size: 20),
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            color: theme.colorScheme.primary,
+                            size: 20,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Reflexión de ${widget.est.estudianteNombres}',
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ],
@@ -466,7 +638,11 @@ class _FilaCalificacionState extends State<_FilaCalificacion> {
                     color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: Color(0xFF8B5CF6)),
+                  child: const Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 16,
+                    color: Color(0xFF8B5CF6),
+                  ),
                 ),
               ),
             ),
@@ -492,7 +668,8 @@ class _ModalEntregaCalificacion extends StatefulWidget {
   final void Function(double nota, String obs) onNotaGuardada;
 
   @override
-  State<_ModalEntregaCalificacion> createState() => _ModalEntregaCalificacionState();
+  State<_ModalEntregaCalificacion> createState() =>
+      _ModalEntregaCalificacionState();
 }
 
 class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
@@ -533,7 +710,9 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
     final notaParsed = double.tryParse(_notaCtrl.text.replaceAll(',', '.'));
     if (notaParsed == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor ingresa una nota numérica válida')),
+        const SnackBar(
+          content: Text('Por favor ingresa una nota numérica válida'),
+        ),
       );
       return;
     }
@@ -541,7 +720,9 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
     if (notaParsed < 0 || notaParsed > widget.evaluacion.puntajeMaximo) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('La nota debe estar entre 0 y ${widget.evaluacion.puntajeMaximo.toStringAsFixed(0)} pts'),
+          content: Text(
+            'La nota debe estar entre 0 y ${widget.evaluacion.puntajeMaximo.toStringAsFixed(0)} pts',
+          ),
         ),
       );
       return;
@@ -576,7 +757,10 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al guardar calificación: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Error al guardar calificación: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
@@ -594,14 +778,16 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
     final listaArchivos = widget.entrega.archivos.isNotEmpty
         ? widget.entrega.archivos
         : (widget.entrega.archivoUrl != null
-        ? [
-      ArchivoAdjuntoEntrega(
-        url: widget.entrega.archivoUrl!,
-        nombre: widget.entrega.archivoNombre ?? 'Archivo adjunto de práctica',
-        tamano: widget.entrega.archivoTamano,
-      ),
-    ]
-        : <ArchivoAdjuntoEntrega>[]);
+              ? [
+                  ArchivoAdjuntoEntrega(
+                    url: widget.entrega.archivoUrl!,
+                    nombre:
+                        widget.entrega.archivoNombre ??
+                        'Archivo adjunto de práctica',
+                    tamano: widget.entrega.archivoTamano,
+                  ),
+                ]
+              : <ArchivoAdjuntoEntrega>[]);
 
     return Container(
       constraints: BoxConstraints(
@@ -634,8 +820,14 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: const Color(0xFF0288D1).withValues(alpha: 0.15),
-                  child: const Icon(Icons.cloud_done_rounded, color: Color(0xFF0288D1), size: 22),
+                  backgroundColor: const Color(
+                    0xFF0288D1,
+                  ).withValues(alpha: 0.15),
+                  child: const Icon(
+                    Icons.cloud_done_rounded,
+                    color: Color(0xFF0288D1),
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -644,14 +836,20 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                     children: [
                       Text(
                         widget.estudiante.nombreCompleto,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         widget.entrega.fechaEntrega != null
                             ? 'Entregado: ${widget.entrega.fechaEntrega}'
                             : 'Entrega por plataforma',
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
                       ),
                     ],
                   ),
@@ -672,14 +870,20 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                     widget.entrega.comentarioEstudiante!.trim().isNotEmpty) ...[
                   Text(
                     'Comentario del estudiante:',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: primary),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: primary,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.grey.shade100,
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.04)
+                          : Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -691,7 +895,11 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                 ],
                 Text(
                   'Archivos de la entrega (${listaArchivos.length}):',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: primary),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 if (!tieneArchivos)
@@ -700,7 +908,9 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                     decoration: BoxDecoration(
                       color: Colors.amber.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: Colors.amber.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: const Row(
                       children: [
@@ -709,7 +919,10 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                         Expanded(
                           child: Text(
                             'El estudiante no ha subido archivos todavía.',
-                            style: TextStyle(fontSize: 12.5, color: Colors.orange),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.orange,
+                            ),
                           ),
                         ),
                       ],
@@ -724,24 +937,39 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF8FAFC),
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.03)
+                            : const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
+                        border: Border.all(
+                          color: theme.dividerColor.withValues(alpha: 0.2),
+                        ),
                       ),
                       child: Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: (esPdf ? Colors.red : (esImg ? const Color(0xFF0288D1) : Colors.grey))
-                                  .withValues(alpha: 0.15),
+                              color:
+                                  (esPdf
+                                          ? Colors.red
+                                          : (esImg
+                                                ? const Color(0xFF0288D1)
+                                                : Colors.grey))
+                                      .withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
                               esPdf
                                   ? Icons.picture_as_pdf_rounded
-                                  : (esImg ? Icons.image_rounded : Icons.insert_drive_file_rounded),
-                              color: esPdf ? Colors.red : (esImg ? const Color(0xFF0288D1) : Colors.grey),
+                                  : (esImg
+                                        ? Icons.image_rounded
+                                        : Icons.insert_drive_file_rounded),
+                              color: esPdf
+                                  ? Colors.red
+                                  : (esImg
+                                        ? const Color(0xFF0288D1)
+                                        : Colors.grey),
                               size: 22,
                             ),
                           ),
@@ -751,14 +979,23 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  archivo.nombre ?? (esPdf ? 'Documento PDF' : 'Archivo adjunto'),
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                                  archivo.nombre ??
+                                      (esPdf
+                                          ? 'Documento PDF'
+                                          : 'Archivo adjunto'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 if (archivo.tamano != null)
                                   Text(
                                     '${(archivo.tamano! / 1024).toStringAsFixed(1)} KB',
-                                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey,
+                                    ),
                                   ),
                               ],
                             ),
@@ -767,11 +1004,19 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFF0288D1),
                               visualDensity: VisualDensity.compact,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
                             onPressed: () => _abrirUrl(archivo.url),
-                            icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                            label: const Text('Abrir', style: TextStyle(fontSize: 12)),
+                            icon: const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 14,
+                            ),
+                            label: const Text(
+                              'Abrir',
+                              style: TextStyle(fontSize: 12),
+                            ),
                           ),
                         ],
                       ),
@@ -786,7 +1031,10 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                     const SizedBox(width: 8),
                     Text(
                       'Calificar Entrega (Máx. ${widget.evaluacion.puntajeMaximo.toStringAsFixed(0)} pts)',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
@@ -800,9 +1048,15 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           labelText: 'Nota obtenida',
-                          suffixText: '/ ${widget.evaluacion.puntajeMaximo.toStringAsFixed(0)}',
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          suffixText:
+                              '/ ${widget.evaluacion.puntajeMaximo.toStringAsFixed(0)}',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                         ),
                       ),
                     ),
@@ -814,8 +1068,13 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                         decoration: InputDecoration(
                           labelText: 'Observación o feedback',
                           hintText: 'Ej. Muy buen trabajo...',
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                         ),
                       ),
                     ),
@@ -828,19 +1087,27 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF16A34A),
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     onPressed: _guardando ? null : _guardarCalificacion,
                     icon: _guardando
                         ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                    )
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
                         : const Icon(Icons.check_circle_rounded),
                     label: Text(
                       _guardando ? 'Guardando...' : 'Guardar Calificación',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                 ),

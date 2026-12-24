@@ -6,32 +6,45 @@ import '../models/examen_virtual_docente.dart';
 class ExamenVirtualService {
   /// POST /examenes/generar-ia-directo
   /// Genera un borrador de preguntas con Gemini IA sin necesidad de evaluación previa.
-  static Future<List<PreguntaExamen>> generarIADirecto(GenerarExamenIAParams params) async {
+  static Future<List<PreguntaExamen>> generarIADirecto(
+    GenerarExamenIAParams params,
+  ) async {
     final response = await ApiClient.instance.post(
       '/examenes/generar-ia-directo',
       data: params.toJson(),
     );
     final lista = response.data['data']['preguntas'] as List;
-    return lista.map((e) => PreguntaExamen.fromJson(e as Map<String, dynamic>)).toList();
+    return lista
+        .map((e) => PreguntaExamen.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// POST /examenes/:evaluacionId/generar-ia
   /// Genera un borrador de preguntas con Gemini IA para una evaluación ya creada.
-  static Future<List<PreguntaExamen>> generarIA(int evaluacionId, GenerarExamenIAParams params) async {
+  static Future<List<PreguntaExamen>> generarIA(
+    int evaluacionId,
+    GenerarExamenIAParams params,
+  ) async {
     final response = await ApiClient.instance.post(
       '/examenes/$evaluacionId/generar-ia',
       data: params.toJson(),
     );
     final lista = response.data['data']['preguntas'] as List;
-    return lista.map((e) => PreguntaExamen.fromJson(e as Map<String, dynamic>)).toList();
+    return lista
+        .map((e) => PreguntaExamen.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// GET /examenes/:evaluacionId/preguntas
   /// Obtiene el banco de preguntas actual de la evaluación.
   static Future<List<PreguntaExamen>> listarPreguntas(int evaluacionId) async {
-    final response = await ApiClient.instance.get('/examenes/$evaluacionId/preguntas');
+    final response = await ApiClient.instance.get(
+      '/examenes/$evaluacionId/preguntas',
+    );
     final lista = response.data['data']['preguntas'] as List;
-    return lista.map((e) => PreguntaExamen.fromJson(e as Map<String, dynamic>)).toList();
+    return lista
+        .map((e) => PreguntaExamen.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// PUT /examenes/:evaluacionId/preguntas
@@ -42,17 +55,20 @@ class ExamenVirtualService {
   ) async {
     final response = await ApiClient.instance.put(
       '/examenes/$evaluacionId/preguntas',
-      data: {
-        'preguntas': preguntas.map((p) => p.toJson()).toList(),
-      },
+      data: {'preguntas': preguntas.map((p) => p.toJson()).toList()},
     );
     final lista = response.data['data']['preguntas'] as List;
-    return lista.map((e) => PreguntaExamen.fromJson(e as Map<String, dynamic>)).toList();
+    return lista
+        .map((e) => PreguntaExamen.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// POST /examenes/:evaluacionId/publicar-virtual
   /// Activa la modalidad virtual con tiempos, intentos y orden aleatorio.
-  static Future<void> publicarVirtual(int evaluacionId, ConfiguracionExamen config) async {
+  static Future<void> publicarVirtual(
+    int evaluacionId,
+    ConfiguracionExamen config,
+  ) async {
     await ApiClient.instance.post(
       '/examenes/$evaluacionId/publicar-virtual',
       data: config.toJson(),
@@ -66,8 +82,12 @@ class ExamenVirtualService {
   }
 
   /// GET /examenes/:evaluacionId/configuracion
-  static Future<ConfiguracionExamen> obtenerConfiguracion(int evaluacionId) async {
-    final response = await ApiClient.instance.get('/examenes/$evaluacionId/configuracion');
+  static Future<ConfiguracionExamen> obtenerConfiguracion(
+    int evaluacionId,
+  ) async {
+    final response = await ApiClient.instance.get(
+      '/examenes/$evaluacionId/configuracion',
+    );
     final data = response.data['data'] as Map<String, dynamic>;
     return ConfiguracionExamen.fromJson(data);
   }
@@ -78,10 +98,16 @@ class ExamenVirtualService {
 
   /// GET /examenes/:evaluacionId/intentos
   /// Lista los intentos y estudiantes del paralelo para monitoreo del docente.
-  static Future<List<IntentoDocenteItem>> listarIntentosDocente(int evaluacionId) async {
-    final response = await ApiClient.instance.get('/examenes/$evaluacionId/intentos');
+  static Future<List<IntentoDocenteItem>> listarIntentosDocente(
+    int evaluacionId,
+  ) async {
+    final response = await ApiClient.instance.get(
+      '/examenes/$evaluacionId/intentos',
+    );
     final lista = (response.data['data']['intentos'] as List?) ?? [];
-    return lista.map((e) => IntentoDocenteItem.fromJson(e as Map<String, dynamic>)).toList();
+    return lista
+        .map((e) => IntentoDocenteItem.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// Alias de conveniencia para listarIntentosDocente
@@ -90,8 +116,12 @@ class ExamenVirtualService {
 
   /// GET /examenes/intentos/:id
   /// Detalle del intento de un alumno con sus respuestas para calificar.
-  static Future<DetalleIntentoDocente> obtenerDetalleIntentoDocente(int intentoId) async {
-    final response = await ApiClient.instance.get('/examenes/intentos/$intentoId');
+  static Future<DetalleIntentoDocente> obtenerDetalleIntentoDocente(
+    int intentoId,
+  ) async {
+    final response = await ApiClient.instance.get(
+      '/examenes/intentos/$intentoId',
+    );
     final data = response.data['data'] as Map<String, dynamic>;
     return DetalleIntentoDocente.fromJson(data);
   }
@@ -107,7 +137,7 @@ class ExamenVirtualService {
       '/examenes/respuestas/$respuestaId/calificar',
       data: {
         'puntaje_obtenido': puntajeObtenido,
-        if (retroalimentacion != null) 'retroalimentacion': retroalimentacion,
+        'retroalimentacion': ?retroalimentacion,
       },
     );
   }
@@ -120,8 +150,12 @@ class ExamenVirtualService {
 
   /// POST /examenes/:evaluacionId/limpiar-intentos
   /// Elimina todos los intentos del examen.
-  static Future<Map<String, dynamic>> limpiarTodosIntentosDocente(int evaluacionId) async {
-    final response = await ApiClient.instance.post('/examenes/$evaluacionId/limpiar-intentos');
+  static Future<Map<String, dynamic>> limpiarTodosIntentosDocente(
+    int evaluacionId,
+  ) async {
+    final response = await ApiClient.instance.post(
+      '/examenes/$evaluacionId/limpiar-intentos',
+    );
     return (response.data['data'] as Map<String, dynamic>?) ?? {};
   }
 
@@ -137,9 +171,7 @@ class ExamenVirtualService {
   }) async {
     final response = await ApiClient.instance.post(
       '/examenes/$evaluacionId/iniciar',
-      data: {
-        if (matriculaId != null) 'matricula_id': matriculaId,
-      },
+      data: {'matricula_id': ?matriculaId},
     );
     final data = response.data['data'] as Map<String, dynamic>;
     return IniciarExamenResponse.fromJson(data);
@@ -159,8 +191,8 @@ class ExamenVirtualService {
       data: {
         'intento_id': intentoId,
         'pregunta_id': preguntaId,
-        if (respuestaOpcion != null) 'respuesta_opcion': respuestaOpcion,
-        if (respuestaTexto != null) 'respuesta_texto': respuestaTexto,
+        'respuesta_opcion': ?respuestaOpcion,
+        'respuesta_texto': ?respuestaTexto,
       },
     );
     return (response.data['data'] as Map<String, dynamic>?) ?? {};
@@ -186,7 +218,9 @@ class ExamenVirtualService {
   /// POST /examenes/intentos/:id/entregar
   /// Finaliza y entrega formalmente el examen del estudiante.
   static Future<IntentoExamenEstudiante> entregarIntento(int intentoId) async {
-    final response = await ApiClient.instance.post('/examenes/intentos/$intentoId/entregar');
+    final response = await ApiClient.instance.post(
+      '/examenes/intentos/$intentoId/entregar',
+    );
     final data = response.data['data'] as Map<String, dynamic>;
     return IntentoExamenEstudiante.fromJson(data);
   }

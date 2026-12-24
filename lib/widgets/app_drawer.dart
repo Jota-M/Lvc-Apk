@@ -28,7 +28,12 @@ class AppDrawer extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Row(
                 children: [
-                  Image.asset('assets/images/logo.png', width: 44, height: 44, fit: BoxFit.contain),
+                  Image.asset(
+                    'assets/images/logo.png',
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.contain,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -51,12 +56,42 @@ class AppDrawer extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 children: [
                   _SectionHeader(label: 'PORTAL PADRES', color: mutedColor),
-                  _DrawerItem(icon: Icons.home_outlined, label: 'Inicio', textColor: textColor, onTap: () => Navigator.pop(context)),
-                  _DrawerItem(icon: Icons.calendar_today_outlined, label: 'Horario', textColor: textColor, onTap: () => Navigator.pop(context)),
-                  _DrawerItem(icon: Icons.bar_chart_outlined, label: 'Tareas', textColor: textColor, onTap: () => Navigator.pop(context)),
-                  _DrawerItem(icon: Icons.event_available_outlined, label: 'Asistencia', textColor: textColor, onTap: () => Navigator.pop(context)),
-                  _DrawerItem(icon: Icons.star_outline, label: 'Calificaciones', textColor: textColor, onTap: () => Navigator.pop(context)),
-                  _DrawerItem(icon: Icons.school_outlined, label: 'Seguimiento Pedagógico', textColor: textColor, onTap: () => Navigator.pop(context)),
+                  _DrawerItem(
+                    icon: Icons.home_outlined,
+                    label: 'Inicio',
+                    textColor: textColor,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _DrawerItem(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Horario',
+                    textColor: textColor,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _DrawerItem(
+                    icon: Icons.bar_chart_outlined,
+                    label: 'Tareas',
+                    textColor: textColor,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _DrawerItem(
+                    icon: Icons.event_available_outlined,
+                    label: 'Asistencia',
+                    textColor: textColor,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _DrawerItem(
+                    icon: Icons.star_outline,
+                    label: 'Calificaciones',
+                    textColor: textColor,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _DrawerItem(
+                    icon: Icons.school_outlined,
+                    label: 'Seguimiento Pedagógico',
+                    textColor: textColor,
+                    onTap: () => Navigator.pop(context),
+                  ),
 
                   Divider(color: mutedColor.withValues(alpha: 0.2), height: 24),
 
@@ -77,12 +112,22 @@ class AppDrawer extends ConsumerWidget {
                     accentColor: colorScheme.secondary,
                     onTap: () => Navigator.pop(context),
                   ),
-                  _DrawerItem(icon: Icons.receipt_long_outlined, label: 'Historial de Pagos', textColor: textColor, onTap: () => Navigator.pop(context)),
+                  _DrawerItem(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'Historial de Pagos',
+                    textColor: textColor,
+                    onTap: () => Navigator.pop(context),
+                  ),
 
                   Divider(color: mutedColor.withValues(alpha: 0.2), height: 24),
 
                   _SectionHeader(label: 'NOTIFICACIONES', color: mutedColor),
-                  _DrawerItem(icon: Icons.notifications_outlined, label: 'Notificaciones', textColor: textColor, onTap: () => Navigator.pop(context)),
+                  _DrawerItem(
+                    icon: Icons.notifications_outlined,
+                    label: 'Notificaciones',
+                    textColor: textColor,
+                    onTap: () => Navigator.pop(context),
+                  ),
                 ],
               ),
             ),
@@ -96,20 +141,29 @@ class AppDrawer extends ConsumerWidget {
                 children: [
                   ListTile(
                     leading: Icon(
-                      themeMode == ThemeMode.dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                      themeMode == ThemeMode.dark
+                          ? Icons.dark_mode_outlined
+                          : Icons.light_mode_outlined,
                       color: textColor,
                     ),
-                    title: Text('Modo oscuro', style: TextStyle(color: textColor)),
+                    title: Text(
+                      'Modo oscuro',
+                      style: TextStyle(color: textColor),
+                    ),
                     trailing: Switch(
                       value: themeMode == ThemeMode.dark,
-                      activeColor: colorScheme.primary,
-                      onChanged: (_) => ref.read(themeModeProvider.notifier).toggle(),
+                      activeThumbColor: colorScheme.primary,
+                      onChanged: (_) =>
+                          ref.read(themeModeProvider.notifier).toggle(),
                     ),
                     onTap: () => ref.read(themeModeProvider.notifier).toggle(),
                   ),
                   ListTile(
                     leading: const Icon(Icons.logout, color: Colors.redAccent),
-                    title: const Text('Cerrar sesión', style: TextStyle(color: Colors.redAccent)),
+                    title: const Text(
+                      'Cerrar sesión',
+                      style: TextStyle(color: Colors.redAccent),
+                    ),
                     onTap: () => ref.read(authProvider.notifier).logout(),
                   ),
                 ],
@@ -169,7 +223,9 @@ class _DrawerItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       child: Material(
-        color: selected ? (accentColor ?? Colors.blue).withValues(alpha: 0.12) : Colors.transparent,
+        color: selected
+            ? (accentColor ?? Colors.blue).withValues(alpha: 0.12)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),

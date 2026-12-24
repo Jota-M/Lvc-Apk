@@ -12,7 +12,8 @@ class NuevaEvaluacionScreen extends ConsumerStatefulWidget {
   final MateriaDocenteNotas materia;
 
   @override
-  ConsumerState<NuevaEvaluacionScreen> createState() => _NuevaEvaluacionScreenState();
+  ConsumerState<NuevaEvaluacionScreen> createState() =>
+      _NuevaEvaluacionScreenState();
 }
 
 class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
@@ -80,7 +81,9 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
   void _cambiarDimension(CodigoDimension dim) {
     setState(() {
       _dimension = dim;
-      _tipo = dimensionesConfig[dim]!.tiposPermitidos.isNotEmpty ? dimensionesConfig[dim]!.tiposPermitidos.first : null;
+      _tipo = dimensionesConfig[dim]!.tiposPermitidos.isNotEmpty
+          ? dimensionesConfig[dim]!.tiposPermitidos.first
+          : null;
       _puntajeCtrl.text = _puntajePorDefecto(dim).toInt().toString();
       if (dim == CodigoDimension.aut) {
         _visibleParaPadres = true;
@@ -91,7 +94,10 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
 
   Future<void> _elegirFoto() async {
     final picker = ImagePicker();
-    final imagen = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    final imagen = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
     if (imagen != null) setState(() => _foto = File(imagen.path));
   }
 
@@ -100,26 +106,46 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
 
   Future<void> _guardar() async {
     if (widget.materia.periodoEvaluacionId == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('No hay un trimestre activo para registrar la evaluación.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No hay un trimestre activo para registrar la evaluación.',
+          ),
+        ),
+      );
       return;
     }
     if (_nombreCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ingresá un nombre para la evaluación')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ingresá un nombre para la evaluación')),
+      );
       return;
     }
     final dimensiones = ref.read(dimensionesProvider).valueOrNull;
     if (dimensiones == null || dimensiones.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron cargar las dimensiones. Reintentá.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudieron cargar las dimensiones. Reintentá.'),
+        ),
+      );
       return;
     }
     final dimensionMatch = dimensiones.where((d) => d.codigo == _dimension);
-    final dimensionId = dimensionMatch.isNotEmpty ? dimensionMatch.first.id : dimensiones.first.id;
+    final dimensionId = dimensionMatch.isNotEmpty
+        ? dimensionMatch.first.id
+        : dimensiones.first.id;
 
-    final sumaRubrica = _criterios.fold<double>(0, (s, c) => s + c.puntosPosibles);
+    final sumaRubrica = _criterios.fold<double>(
+      0,
+      (s, c) => s + c.puntosPosibles,
+    );
     if (_criterios.isNotEmpty && sumaRubrica > _puntajeMaximo) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('La suma de la rúbrica no puede superar el puntaje máximo')),
+        const SnackBar(
+          content: Text(
+            'La suma de la rúbrica no puede superar el puntaje máximo',
+          ),
+        ),
       );
       return;
     }
@@ -134,8 +160,12 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
         periodoEvaluacionId: widget.materia.periodoEvaluacionId!,
         nombre: _nombreCtrl.text.trim(),
         tipo: _esAut ? null : _tipo,
-        descripcion: _descripcionCtrl.text.trim().isEmpty ? null : _descripcionCtrl.text.trim(),
-        instrucciones: _instruccionesCtrl.text.trim().isEmpty ? null : _instruccionesCtrl.text.trim(),
+        descripcion: _descripcionCtrl.text.trim().isEmpty
+            ? null
+            : _descripcionCtrl.text.trim(),
+        instrucciones: _instruccionesCtrl.text.trim().isEmpty
+            ? null
+            : _instruccionesCtrl.text.trim(),
         fecha: _fecha == null ? null : _fmtFecha(_fecha!),
         fechaLimite: _fechaLimite == null ? null : _fmtFecha(_fechaLimite!),
         temaId: _temaId,
@@ -154,7 +184,9 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
         }
       }
 
-      final criteriosValidos = _criterios.where((c) => c.criterio.trim().isNotEmpty && c.puntosPosibles > 0).toList();
+      final criteriosValidos = _criterios
+          .where((c) => c.criterio.trim().isNotEmpty && c.puntosPosibles > 0)
+          .toList();
       if (criteriosValidos.isNotEmpty) {
         try {
           await NotasDocenteService.reemplazarRubrica(ev.id, criteriosValidos);
@@ -165,17 +197,28 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
       }
 
       if (mounted) {
-        ref.invalidate(evaluacionesProvider(
-          (asignacionId: widget.materia.asignacionId, periodoEvaluacionId: widget.materia.periodoEvaluacionId),
-        ));
+        ref.invalidate(
+          evaluacionesProvider((
+            asignacionId: widget.materia.asignacionId,
+            periodoEvaluacionId: widget.materia.periodoEvaluacionId,
+          )),
+        );
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errores.isEmpty ? pasos.join(' · ') : '${pasos.join(' · ')} — ⚠️ ${errores.join(' · ')}')),
+          SnackBar(
+            content: Text(
+              errores.isEmpty
+                  ? pasos.join(' · ')
+                  : '${pasos.join(' · ')} — ⚠️ ${errores.join(' · ')}',
+            ),
+          ),
         );
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo crear la evaluación: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo crear la evaluación: $e')),
+        );
       }
     } finally {
       if (mounted) setState(() => _guardando = false);
@@ -194,7 +237,10 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Dimensión', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+            const Text(
+              'Dimensión',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -207,15 +253,26 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                   selected: selected,
                   onSelected: (_) => _cambiarDimension(dim),
                   selectedColor: color.withValues(alpha: 0.18),
-                  labelStyle: TextStyle(color: selected ? color : null, fontWeight: FontWeight.w700, fontSize: 11.5),
-                  side: BorderSide(color: selected ? color : Colors.grey.withValues(alpha: 0.3)),
+                  labelStyle: TextStyle(
+                    color: selected ? color : null,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                  ),
+                  side: BorderSide(
+                    color: selected
+                        ? color
+                        : Colors.grey.withValues(alpha: 0.3),
+                  ),
                 );
               }).toList(),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _nombreCtrl,
-              decoration: const InputDecoration(labelText: 'Nombre de la evaluación', hintText: 'Ej. Examen Unidad 3'),
+              decoration: const InputDecoration(
+                labelText: 'Nombre de la evaluación',
+                hintText: 'Ej. Examen Unidad 3',
+              ),
             ),
             const SizedBox(height: 12),
 
@@ -225,17 +282,32 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Color(dimensionesConfig[_dimension]!.colorHex).withValues(alpha: 0.25)),
+                  border: Border.all(
+                    color: Color(
+                      dimensionesConfig[_dimension]!.colorHex,
+                    ).withValues(alpha: 0.25),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Preguntas de autoreflexión', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    const Text(
+                      'Preguntas de autoreflexión',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    ...preguntasAutoevaluacion.asMap().entries.map((e) => Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text('${e.key + 1}. ${e.value}', style: const TextStyle(fontSize: 12.5)),
-                    )),
+                    ...preguntasAutoevaluacion.asMap().entries.map(
+                      (e) => Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          '${e.key + 1}. ${e.value}',
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     const Text(
                       'El estudiante responde estas preguntas desde la app. Vos aprobás su reflexión.',
@@ -247,11 +319,20 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(child: _SelectorFecha(label: 'Fecha', fecha: _fecha, onPick: (d) => setState(() => _fecha = d))),
+                  Expanded(
+                    child: _SelectorFecha(
+                      label: 'Fecha',
+                      fecha: _fecha,
+                      onPick: (d) => setState(() => _fecha = d),
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _SelectorFecha(
-                        label: 'Fecha límite de autoevaluación', fecha: _fechaLimite, onPick: (d) => setState(() => _fechaLimite = d)),
+                      label: 'Fecha límite de autoevaluación',
+                      fecha: _fechaLimite,
+                      onPick: (d) => setState(() => _fechaLimite = d),
+                    ),
                   ),
                 ],
               ),
@@ -260,7 +341,10 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
 
             if (!_esAut) ...[
               if (tiposPermitidos.isNotEmpty) ...[
-                const Text('Tipo', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                const Text(
+                  'Tipo',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                ),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -268,7 +352,10 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                   children: tiposPermitidos.map((t) {
                     final selected = _tipo == t;
                     return ChoiceChip(
-                      label: Text(t.label, style: const TextStyle(fontSize: 11.5)),
+                      label: Text(
+                        t.label,
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
                       selected: selected,
                       onSelected: (_) => setState(() => _tipo = t),
                     );
@@ -282,7 +369,9 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                     child: TextField(
                       controller: _puntajeCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Puntaje máximo'),
+                      decoration: const InputDecoration(
+                        labelText: 'Puntaje máximo',
+                      ),
                       onChanged: (_) => setState(() {}),
                     ),
                   ),
@@ -291,7 +380,9 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                     child: TextField(
                       controller: _pesoCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Peso en dimensión'),
+                      decoration: const InputDecoration(
+                        labelText: 'Peso en dimensión',
+                      ),
                     ),
                   ),
                 ],
@@ -299,11 +390,20 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(child: _SelectorFecha(label: 'Fecha', fecha: _fecha, onPick: (d) => setState(() => _fecha = d))),
+                  Expanded(
+                    child: _SelectorFecha(
+                      label: 'Fecha',
+                      fecha: _fecha,
+                      onPick: (d) => setState(() => _fecha = d),
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _SelectorFecha(
-                        label: 'Fecha límite', fecha: _fechaLimite, onPick: (d) => setState(() => _fechaLimite = d)),
+                      label: 'Fecha límite',
+                      fecha: _fechaLimite,
+                      onPick: (d) => setState(() => _fechaLimite = d),
+                    ),
                   ),
                 ],
               ),
@@ -322,19 +422,26 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
             TextField(
               controller: _descripcionCtrl,
               maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Descripción (opcional)'),
+              decoration: const InputDecoration(
+                labelText: 'Descripción (opcional)',
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _instruccionesCtrl,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Instrucciones para el estudiante (opcional)'),
+              decoration: const InputDecoration(
+                labelText: 'Instrucciones para el estudiante (opcional)',
+              ),
             ),
             const SizedBox(height: 16),
 
             if (!_esAut) ...[
               // ── Foto del enunciado ──
-              const Text('Foto del enunciado (opcional)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              const Text(
+                'Foto del enunciado (opcional)',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+              ),
               const SizedBox(height: 8),
               if (_foto == null)
                 OutlinedButton.icon(
@@ -347,7 +454,12 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.file(_foto!, height: 140, width: double.infinity, fit: BoxFit.cover),
+                      child: Image.file(
+                        _foto!,
+                        height: 140,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                     Positioned(
                       top: 6,
@@ -356,8 +468,15 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                         onTap: () => setState(() => _foto = null),
                         child: Container(
                           padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                          child: const Icon(Icons.close, size: 16, color: Colors.white),
+                          decoration: const BoxDecoration(
+                            color: Colors.black54,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.close,
+                            size: 16,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -380,7 +499,10 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
 
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Visible para padres y estudiantes', style: TextStyle(fontSize: 13)),
+              title: const Text(
+                'Visible para padres y estudiantes',
+                style: TextStyle(fontSize: 13),
+              ),
               value: _visibleParaPadres,
               onChanged: (v) => setState(() => _visibleParaPadres = v),
             ),
@@ -388,15 +510,26 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
             if (dimensionesAsync.hasError)
               const Padding(
                 padding: EdgeInsets.only(bottom: 8),
-                child: Text('No se pudieron cargar las dimensiones. Revisá tu conexión.',
-                    style: TextStyle(color: Colors.red, fontSize: 12)),
+                child: Text(
+                  'No se pudieron cargar las dimensiones. Revisá tu conexión.',
+                  style: TextStyle(color: Colors.red, fontSize: 12),
+                ),
               ),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: (_guardando || !dimensionesAsync.hasValue) ? null : _guardar,
+                onPressed: (_guardando || !dimensionesAsync.hasValue)
+                    ? null
+                    : _guardar,
                 icon: _guardando
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : const Icon(Icons.add),
                 label: Text(_guardando ? 'Creando...' : 'Crear evaluación'),
               ),
@@ -410,7 +543,11 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
 }
 
 class _SelectorFecha extends StatelessWidget {
-  const _SelectorFecha({required this.label, required this.fecha, required this.onPick});
+  const _SelectorFecha({
+    required this.label,
+    required this.fecha,
+    required this.onPick,
+  });
   final String label;
   final DateTime? fecha;
   final void Function(DateTime) onPick;
@@ -429,7 +566,11 @@ class _SelectorFecha extends StatelessWidget {
       },
       child: InputDecorator(
         decoration: InputDecoration(labelText: label),
-        child: Text(fecha == null ? '—' : '${fecha!.day.toString().padLeft(2, '0')}/${fecha!.month.toString().padLeft(2, '0')}/${fecha!.year}'),
+        child: Text(
+          fecha == null
+              ? '—'
+              : '${fecha!.day.toString().padLeft(2, '0')}/${fecha!.month.toString().padLeft(2, '0')}/${fecha!.year}',
+        ),
       ),
     );
   }
@@ -451,29 +592,50 @@ class _SelectorTema extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final temarioAsync = ref.watch(temarioProvider(gradoMateriaId));
     return temarioAsync.when(
-      loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: LinearProgressIndicator()),
-      error: (_, __) => const SizedBox.shrink(),
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: LinearProgressIndicator(),
+      ),
+      error: (_, _) => const SizedBox.shrink(),
       data: (temas) {
         if (temas.isEmpty) return const SizedBox.shrink();
         final unidades = UnidadConTemas.agrupar(temas);
         return DropdownButtonFormField<int?>(
           initialValue: temaId,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Vincular a tema (opcional)'),
+          decoration: const InputDecoration(
+            labelText: 'Vincular a tema (opcional)',
+          ),
           items: [
-            const DropdownMenuItem<int?>(value: null, child: Text('Sin tema específico')),
+            const DropdownMenuItem<int?>(
+              value: null,
+              child: Text('Sin tema específico'),
+            ),
             for (final u in unidades) ...[
               DropdownMenuItem<int?>(
                 enabled: false,
                 value: -u.unidadId,
-                child: Text('Unidad ${u.numero}: ${u.titulo}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                child: Text(
+                  'Unidad ${u.numero}: ${u.titulo}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                  ),
+                ),
               ),
               for (final t in u.temas)
-                DropdownMenuItem<int?>(value: t.temaId, child: Text('   ${t.temaTitulo}', overflow: TextOverflow.ellipsis)),
+                DropdownMenuItem<int?>(
+                  value: t.temaId,
+                  child: Text(
+                    '   ${t.temaTitulo}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
           ],
           onChanged: (v) {
-            if (v != null && v < 0) return; // tap en encabezado de unidad (deshabilitado, no debería disparar)
+            if (v != null && v < 0)
+              return; // tap en encabezado de unidad (deshabilitado, no debería disparar)
             onChanged(v);
           },
         );
@@ -483,7 +645,11 @@ class _SelectorTema extends ConsumerWidget {
 }
 
 class _EditorRubrica extends StatelessWidget {
-  const _EditorRubrica({required this.criterios, required this.puntajeMaximo, required this.onChanged});
+  const _EditorRubrica({
+    required this.criterios,
+    required this.puntajeMaximo,
+    required this.onChanged,
+  });
   final List<CriterioRubrica> criterios;
   final double puntajeMaximo;
   final void Function(List<CriterioRubrica>) onChanged;
@@ -506,9 +672,17 @@ class _EditorRubrica extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             child: Row(
               children: [
-                const Expanded(child: Text('Rúbrica (opcional)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+                const Expanded(
+                  child: Text(
+                    'Rúbrica (opcional)',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                ),
                 TextButton.icon(
-                  onPressed: () => onChanged([...criterios, CriterioRubrica(criterio: '', puntosPosibles: 0)]),
+                  onPressed: () => onChanged([
+                    ...criterios,
+                    CriterioRubrica(criterio: '', puntosPosibles: 0),
+                  ]),
                   icon: const Icon(Icons.add, size: 16),
                   label: const Text('Agregar criterio'),
                 ),
@@ -523,19 +697,34 @@ class _EditorRubrica extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Suma de criterios', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                      Text('${suma.toStringAsFixed(0)} / ${puntajeMaximo.toStringAsFixed(0)} pts',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: excede ? Colors.red : const Color(0xFF16A34A))),
+                      const Text(
+                        'Suma de criterios',
+                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                      Text(
+                        '${suma.toStringAsFixed(0)} / ${puntajeMaximo.toStringAsFixed(0)} pts',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: excede ? Colors.red : const Color(0xFF16A34A),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
-                      value: puntajeMaximo > 0 ? (suma / puntajeMaximo).clamp(0, 1) : 0,
+                      value: puntajeMaximo > 0
+                          ? (suma / puntajeMaximo).clamp(0, 1)
+                          : 0,
                       minHeight: 5,
-                      backgroundColor: theme.dividerColor.withValues(alpha: 0.15),
-                      valueColor: AlwaysStoppedAnimation(excede ? Colors.red : const Color(0xFF16A34A)),
+                      backgroundColor: theme.dividerColor.withValues(
+                        alpha: 0.15,
+                      ),
+                      valueColor: AlwaysStoppedAnimation(
+                        excede ? Colors.red : const Color(0xFF16A34A),
+                      ),
                     ),
                   ),
                   if (excede)
@@ -543,7 +732,10 @@ class _EditorRubrica extends StatelessWidget {
                       padding: EdgeInsets.only(top: 4),
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: Text('La suma excede el puntaje máximo', style: TextStyle(fontSize: 10.5, color: Colors.red)),
+                        child: Text(
+                          'La suma excede el puntaje máximo',
+                          style: TextStyle(fontSize: 10.5, color: Colors.red),
+                        ),
                       ),
                     ),
                 ],
@@ -561,10 +753,16 @@ class _EditorRubrica extends StatelessWidget {
                       flex: 3,
                       child: TextFormField(
                         initialValue: c.criterio,
-                        decoration: const InputDecoration(isDense: true, hintText: 'Criterio'),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          hintText: 'Criterio',
+                        ),
                         onChanged: (v) {
                           final nuevos = [...criterios];
-                          nuevos[i] = CriterioRubrica(criterio: v, puntosPosibles: c.puntosPosibles);
+                          nuevos[i] = CriterioRubrica(
+                            criterio: v,
+                            puntosPosibles: c.puntosPosibles,
+                          );
                           onChanged(nuevos);
                         },
                       ),
@@ -573,18 +771,32 @@ class _EditorRubrica extends StatelessWidget {
                     Expanded(
                       flex: 1,
                       child: TextFormField(
-                        initialValue: c.puntosPosibles == 0 ? '' : c.puntosPosibles.toString(),
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(isDense: true, hintText: 'Pts'),
+                        initialValue: c.puntosPosibles == 0
+                            ? ''
+                            : c.puntosPosibles.toString(),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          hintText: 'Pts',
+                        ),
                         onChanged: (v) {
                           final nuevos = [...criterios];
-                          nuevos[i] = CriterioRubrica(criterio: c.criterio, puntosPosibles: double.tryParse(v) ?? 0);
+                          nuevos[i] = CriterioRubrica(
+                            criterio: c.criterio,
+                            puntosPosibles: double.tryParse(v) ?? 0,
+                          );
                           onChanged(nuevos);
                         },
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 18, color: Colors.grey),
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        size: 18,
+                        color: Colors.grey,
+                      ),
                       onPressed: () {
                         final nuevos = [...criterios]..removeAt(i);
                         onChanged(nuevos);
@@ -597,8 +809,10 @@ class _EditorRubrica extends StatelessWidget {
           ] else
             const Padding(
               padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
-              child: Text('Sin criterios todavía. La evaluación se puede crear sin rúbrica.',
-                  style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+              child: Text(
+                'Sin criterios todavía. La evaluación se puede crear sin rúbrica.',
+                style: TextStyle(fontSize: 11.5, color: Colors.grey),
+              ),
             ),
           const SizedBox(height: 6),
         ],

@@ -6,8 +6,18 @@ import '../../../models/notificacion_bandeja.dart';
 import '../../../providers/notificacion_provider.dart';
 
 const _meses = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 
 String _fechaLarga(DateTime f) {
@@ -60,7 +70,9 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final detalleAsync = ref.watch(notificacionDetalleProvider(widget.notificacionId));
+    final detalleAsync = ref.watch(
+      notificacionDetalleProvider(widget.notificacionId),
+    );
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final marca = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
@@ -72,7 +84,9 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
       if (!detalle.leido && !_yaIntentoMarcar) {
         _yaIntentoMarcar = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          ref.read(bandejaProvider.notifier).marcarLeido(detalle.notificacionId);
+          ref
+              .read(bandejaProvider.notifier)
+              .marcarLeido(detalle.notificacionId);
         });
       }
     });
@@ -84,7 +98,10 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('No se pudo cargar el aviso: $e', textAlign: TextAlign.center),
+            child: Text(
+              'No se pudo cargar el aviso: $e',
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
         data: (detalle) => ListView(
@@ -100,9 +117,12 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
                     if (progress == null) return child;
                     return const Center(child: CircularProgressIndicator());
                   },
-                  errorBuilder: (_, __, ___) => Container(
+                  errorBuilder: (_, _, _) => Container(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    child: Icon(Icons.broken_image_outlined, color: theme.colorScheme.onSurface.withValues(alpha: 0.3)),
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                    ),
                   ),
                 ),
               ),
@@ -114,14 +134,21 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: marca.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           _etiquetaTipo(detalle.tipo),
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: marca),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: marca,
+                          ),
                         ),
                       ),
                       if (detalle.prioridad == PrioridadNotificacion.urgente ||
@@ -137,7 +164,9 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          detalle.prioridad == PrioridadNotificacion.urgente ? 'Urgente' : 'Prioridad alta',
+                          detalle.prioridad == PrioridadNotificacion.urgente
+                              ? 'Urgente'
+                              : 'Prioridad alta',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
@@ -148,12 +177,24 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text(detalle.titulo, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.25)),
+                  Text(
+                    detalle.titulo,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      height: 1.25,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   if (detalle.enviadaEn != null)
                     Text(
                       _fechaLarga(detalle.enviadaEn!),
-                      style: TextStyle(fontSize: 12.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.5,
+                        ),
+                      ),
                     ),
                   const SizedBox(height: 18),
                   Text(
@@ -162,7 +203,11 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
                   ),
                   if (detalle.adjuntoUrl != null) ...[
                     const SizedBox(height: 24),
-                    _AdjuntoCard(url: detalle.adjuntoUrl!, nombre: detalle.adjuntoNombre, marca: marca),
+                    _AdjuntoCard(
+                      url: detalle.adjuntoUrl!,
+                      nombre: detalle.adjuntoNombre,
+                      marca: marca,
+                    ),
                   ],
                 ],
               ),
@@ -175,14 +220,19 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
 }
 
 class _AdjuntoCard extends StatelessWidget {
-  const _AdjuntoCard({required this.url, required this.nombre, required this.marca});
+  const _AdjuntoCard({
+    required this.url,
+    required this.nombre,
+    required this.marca,
+  });
   final String url;
   final String? nombre;
   final Color marca;
 
   Future<void> _abrir(BuildContext context) async {
     final uri = Uri.tryParse(url);
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (uri == null ||
+        !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('No se pudo abrir el adjunto')),
@@ -211,7 +261,10 @@ class _AdjuntoCard extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
-                decoration: BoxDecoration(color: marca.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(
+                  color: marca.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Icon(Icons.attach_file_rounded, color: marca, size: 20),
               ),
               const SizedBox(width: 12),
@@ -223,11 +276,19 @@ class _AdjuntoCard extends StatelessWidget {
                       nombre ?? 'Ver adjunto',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
                     ),
                     Text(
                       'Toca para abrir',
-                      style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.55)),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.55,
+                        ),
+                      ),
                     ),
                   ],
                 ),

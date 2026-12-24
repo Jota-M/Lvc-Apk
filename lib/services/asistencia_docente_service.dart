@@ -5,13 +5,17 @@ import '../models/asistencia_docente.dart';
 class AsistenciaDocenteService {
   /// GET /asistencia/mis-asignaciones?fecha=YYYY-MM-DD
   /// El docente autenticado ve sus materias del día con el resumen de marcado.
-  static Future<List<AsignacionDocente>> misAsignaciones({String? fecha}) async {
+  static Future<List<AsignacionDocente>> misAsignaciones({
+    String? fecha,
+  }) async {
     final response = await ApiClient.instance.get(
       '/asistencia/mis-asignaciones',
-      queryParameters: {if (fecha != null) 'fecha': fecha},
+      queryParameters: {'fecha': ?fecha},
     );
     final asignaciones = response.data['data']['asignaciones'] as List;
-    return asignaciones.map((e) => AsignacionDocente.fromJson(e as Map<String, dynamic>)).toList();
+    return asignaciones
+        .map((e) => AsignacionDocente.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// GET /asistencia/lista-dia?asignacion_docente_id=X&fecha=Y
@@ -27,7 +31,9 @@ class AsistenciaDocenteService {
         'fecha': fecha,
       },
     );
-    return ListaDiaResponse.fromJson(response.data['data'] as Map<String, dynamic>);
+    return ListaDiaResponse.fromJson(
+      response.data['data'] as Map<String, dynamic>,
+    );
   }
 
   /// POST /asistencia/masivo
@@ -74,7 +80,9 @@ class AsistenciaDocenteService {
       },
     );
     final asistencias = response.data['data']['asistencias'] as List;
-    return asistencias.map((e) => AsistenciaRegistro.fromJson(e as Map<String, dynamic>)).toList();
+    return asistencias
+        .map((e) => AsistenciaRegistro.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// PATCH /asistencia/:id/corregir
@@ -89,8 +97,8 @@ class AsistenciaDocenteService {
       '/asistencia/$id/corregir',
       data: {
         'estado': estado.valor,
-        if (justificacion != null) 'justificacion': justificacion,
-        if (observaciones != null) 'observaciones': observaciones,
+        'justificacion': ?justificacion,
+        'observaciones': ?observaciones,
       },
     );
   }
@@ -104,13 +112,15 @@ class AsistenciaDocenteService {
     final response = await ApiClient.instance.get(
       '/asistencia/permisos',
       queryParameters: {
-        if (asignacionDocenteId != null) 'asignacion_docente_id': asignacionDocenteId,
+        'asignacion_docente_id': ?asignacionDocenteId,
         'estado': estado,
         'limit': limit,
       },
     );
     final solicitudes = response.data['data']['solicitudes'] as List;
-    return solicitudes.map((e) => SolicitudPermiso.fromJson(e as Map<String, dynamic>)).toList();
+    return solicitudes
+        .map((e) => SolicitudPermiso.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// PATCH /asistencia/permisos/:id/estado
@@ -122,10 +132,7 @@ class AsistenciaDocenteService {
   }) async {
     await ApiClient.instance.patch(
       '/asistencia/permisos/$id/estado',
-      data: {
-        'estado': estado,
-        if (motivoRechazo != null) 'motivo_rechazo': motivoRechazo,
-      },
+      data: {'estado': estado, 'motivo_rechazo': ?motivoRechazo},
     );
   }
 }

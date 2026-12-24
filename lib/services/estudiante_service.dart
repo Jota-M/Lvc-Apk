@@ -22,28 +22,39 @@ class EstudianteService {
   /// GET /estudianted/periodos-evaluacion
   /// Trimestres del período académico activo del estudiante.
   static Future<List<PeriodoEvaluacion>> periodosEvaluacion() async {
-    final response = await ApiClient.instance.get('/estudianted/periodos-evaluacion');
+    final response = await ApiClient.instance.get(
+      '/estudianted/periodos-evaluacion',
+    );
     final periodos = response.data['data']['periodos'] as List;
-    return periodos.map((e) => PeriodoEvaluacion.fromJson(e as Map<String, dynamic>)).toList();
+    return periodos
+        .map((e) => PeriodoEvaluacion.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// GET /estudianted/notas/boletin/:periodo_evaluacion_id
   /// Boletín del trimestre: todas las materias con nota final y Ser/Saber/Hacer.
   static Future<List<BoletinItem>> boletin(int periodoEvaluacionId) async {
-    final response = await ApiClient.instance.get('/estudianted/notas/boletin/$periodoEvaluacionId');
+    final response = await ApiClient.instance.get(
+      '/estudianted/notas/boletin/$periodoEvaluacionId',
+    );
     final boletin = response.data['data']['boletin'] as List;
-    return boletin.map((e) => BoletinItem.fromJson(e as Map<String, dynamic>)).toList();
+    return boletin
+        .map((e) => BoletinItem.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// GET /estudianted/notas/:grado_materia_id/:periodo_evaluacion_id
   /// Detalle de una materia: dimensiones + evaluaciones + nota final.
   static Future<NotasPorMateria> notasPorMateria(
-      int gradoMateriaId,
-      int periodoEvaluacionId,
-      ) async {
-    final response =
-    await ApiClient.instance.get('/estudianted/notas/$gradoMateriaId/$periodoEvaluacionId');
-    return NotasPorMateria.fromJson(response.data['data'] as Map<String, dynamic>);
+    int gradoMateriaId,
+    int periodoEvaluacionId,
+  ) async {
+    final response = await ApiClient.instance.get(
+      '/estudianted/notas/$gradoMateriaId/$periodoEvaluacionId',
+    );
+    return NotasPorMateria.fromJson(
+      response.data['data'] as Map<String, dynamic>,
+    );
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -58,13 +69,17 @@ class EstudianteService {
     final response = await ApiClient.instance.get(
       '/estudianted/asistencia',
       queryParameters: {
-        if (asignacionDocenteId != null) 'asignacion_docente_id': asignacionDocenteId,
-        if (fechaInicio != null) 'fecha_inicio': fechaInicio,
-        if (fechaFin != null) 'fecha_fin': fechaFin,
+        'asignacion_docente_id': ?asignacionDocenteId,
+        'fecha_inicio': ?fechaInicio,
+        'fecha_fin': ?fechaFin,
       },
     );
     final reporte = response.data['data']['reporte'] as List;
-    return reporte.map((e) => ReporteAsistenciaMateria.fromJson(e as Map<String, dynamic>)).toList();
+    return reporte
+        .map(
+          (e) => ReporteAsistenciaMateria.fromJson(e as Map<String, dynamic>),
+        )
+        .toList();
   }
 
   /// GET /estudianted/asistencia/detalle
@@ -77,13 +92,15 @@ class EstudianteService {
     final response = await ApiClient.instance.get(
       '/estudianted/asistencia/detalle',
       queryParameters: {
-        if (asignacionDocenteId != null) 'asignacion_docente_id': asignacionDocenteId,
-        if (fechaInicio != null) 'fecha_inicio': fechaInicio,
-        if (fechaFin != null) 'fecha_fin': fechaFin,
+        'asignacion_docente_id': ?asignacionDocenteId,
+        'fecha_inicio': ?fechaInicio,
+        'fecha_fin': ?fechaFin,
       },
     );
     final detalle = response.data['data']['detalle'] as List;
-    return detalle.map((e) => AsistenciaDetalleItem.fromJson(e as Map<String, dynamic>)).toList();
+    return detalle
+        .map((e) => AsistenciaDetalleItem.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// GET /estudianted/horario
@@ -92,7 +109,9 @@ class EstudianteService {
   static Future<HorarioEstudiante?> horario() async {
     try {
       final response = await ApiClient.instance.get('/estudianted/horario');
-      return HorarioEstudiante.fromJson(response.data['data']['horario'] as Map<String, dynamic>);
+      return HorarioEstudiante.fromJson(
+        response.data['data']['horario'] as Map<String, dynamic>,
+      );
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return null;
       rethrow;
@@ -102,16 +121,18 @@ class EstudianteService {
   /// GET /estudianted/mis-materias
   /// Todas las materias del estudiante con resumen (materiales, progreso,
   /// nota final y asistencia). Query opcional: filtra por trimestre.
-  static Future<List<MateriaResumen>> misMaterias({int? periodoEvaluacionId}) async {
+  static Future<List<MateriaResumen>> misMaterias({
+    int? periodoEvaluacionId,
+  }) async {
     try {
       final response = await ApiClient.instance.get(
         '/estudianted/mis-materias',
-        queryParameters: {
-          if (periodoEvaluacionId != null) 'periodo_evaluacion_id': periodoEvaluacionId,
-        },
+        queryParameters: {'periodo_evaluacion_id': ?periodoEvaluacionId},
       );
       final materias = response.data['data']['materias'] as List;
-      return materias.map((e) => MateriaResumen.fromJson(e as Map<String, dynamic>)).toList();
+      return materias
+          .map((e) => MateriaResumen.fromJson(e as Map<String, dynamic>))
+          .toList();
     } on DioException catch (e) {
       // El backend responde 404 cuando no hay materias activas para el
       // estudiante — lo tratamos como lista vacía, no como error.
@@ -123,15 +144,20 @@ class EstudianteService {
   /// GET /estudianted/tareas
   /// Evaluaciones publicadas con estado calculado (pendiente/entregado/
   /// atrasado/ausente). Query opcionales: periodo_evaluacion_id, estado.
-  static Future<TareasResponse> tareas({int? periodoEvaluacionId, String? estado}) async {
+  static Future<TareasResponse> tareas({
+    int? periodoEvaluacionId,
+    String? estado,
+  }) async {
     final response = await ApiClient.instance.get(
       '/estudianted/tareas',
       queryParameters: {
-        if (periodoEvaluacionId != null) 'periodo_evaluacion_id': periodoEvaluacionId,
-        if (estado != null) 'estado': estado,
+        'periodo_evaluacion_id': ?periodoEvaluacionId,
+        'estado': ?estado,
       },
     );
-    return TareasResponse.fromJson(response.data['data'] as Map<String, dynamic>);
+    return TareasResponse.fromJson(
+      response.data['data'] as Map<String, dynamic>,
+    );
   }
 
   /// POST /estudianted/autoevaluacion
@@ -147,8 +173,8 @@ class EstudianteService {
       data: {
         'evaluacion_id': evaluacionId,
         'puntaje': puntaje,
-        if (respuestas != null) 'respuestas': respuestas,
-        if (reflexion != null) 'reflexion': reflexion,
+        'respuestas': ?respuestas,
+        'reflexion': ?reflexion,
       },
     );
     return response.data as Map<String, dynamic>;
@@ -161,35 +187,44 @@ class EstudianteService {
   /// GET /estudianted/mis-materias/:grado_materia_id/temario
   /// Filas planas (unidad × tema) — se agrupan en el cliente.
   static Future<List<TemarioUnidad>> temario(int gradoMateriaId) async {
-    final response = await ApiClient.instance.get('/estudianted/mis-materias/$gradoMateriaId/temario');
+    final response = await ApiClient.instance.get(
+      '/estudianted/mis-materias/$gradoMateriaId/temario',
+    );
     final filas = response.data['data']['temario'] as List;
     return TemarioUnidad.agruparDesdeFilas(filas);
   }
 
   /// GET /estudianted/materiales/:asignacion_docente_id
   /// Lista materiales publicados de una materia. Filtro opcional por tema.
-  static Future<List<MaterialItem>> materiales(int asignacionDocenteId, {int? temaId}) async {
+  static Future<List<MaterialItem>> materiales(
+    int asignacionDocenteId, {
+    int? temaId,
+  }) async {
     final response = await ApiClient.instance.get(
       '/estudianted/materiales/$asignacionDocenteId',
-      queryParameters: {
-        if (temaId != null) 'tema_id': temaId,
-        'limit': 50,
-      },
+      queryParameters: {'tema_id': ?temaId, 'limit': 50},
     );
     final materiales = response.data['data']['materiales'] as List;
-    return materiales.map((e) => MaterialItem.fromJson(e as Map<String, dynamic>)).toList();
+    return materiales
+        .map((e) => MaterialItem.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// POST /estudianted/material/:material_id/favorito
   /// Toggle: agrega si no existe, quita si ya existe. Devuelve el nuevo estado.
   static Future<bool> toggleFavorito(int materialId) async {
-    final response = await ApiClient.instance.post('/estudianted/material/$materialId/favorito');
+    final response = await ApiClient.instance.post(
+      '/estudianted/material/$materialId/favorito',
+    );
     return response.data['data']['accion'] == 'agregado';
   }
 
   /// POST /estudianted/material/:material_id/acceso
   /// Registra que el estudiante abrió/descargó el material (actualiza progreso).
-  static Future<void> registrarAcceso(int materialId, {String tipoAccion = 'visualizacion'}) async {
+  static Future<void> registrarAcceso(
+    int materialId, {
+    String tipoAccion = 'visualizacion',
+  }) async {
     await ApiClient.instance.post(
       '/estudianted/material/$materialId/acceso',
       data: {'tipo_accion': tipoAccion, 'dispositivo': 'movil'},
@@ -202,7 +237,9 @@ class EstudianteService {
   static Future<List<FavoritoItem>> favoritos() async {
     final response = await ApiClient.instance.get('/estudianted/favoritos');
     final favoritos = response.data['data']['favoritos'] as List;
-    return favoritos.map((e) => FavoritoItem.fromJson(e as Map<String, dynamic>)).toList();
+    return favoritos
+        .map((e) => FavoritoItem.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// GET /materiales/temas/:id
@@ -211,7 +248,9 @@ class EstudianteService {
   /// 'tema.leer' en el rol del usuario autenticado.
   static Future<TemaContenido> contenidoTema(int temaId) async {
     final response = await ApiClient.instance.get('/materiales/temas/$temaId');
-    return TemaContenido.fromJson(response.data['data']['tema'] as Map<String, dynamic>);
+    return TemaContenido.fromJson(
+      response.data['data']['tema'] as Map<String, dynamic>,
+    );
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -221,17 +260,17 @@ class EstudianteService {
   /// PUT /estudianted/progreso/:tema_id
   /// Actualiza el progreso manual del estudiante en un tema.
   static Future<void> actualizarProgreso(
-      int temaId, {
-        String? estado,
-        double? porcentajeAvance,
-        int? tiempoDedicado,
-      }) async {
+    int temaId, {
+    String? estado,
+    double? porcentajeAvance,
+    int? tiempoDedicado,
+  }) async {
     await ApiClient.instance.put(
       '/estudianted/progreso/$temaId',
       data: {
-        if (estado != null) 'estado': estado,
-        if (porcentajeAvance != null) 'porcentaje_avance': porcentajeAvance,
-        if (tiempoDedicado != null) 'tiempo_dedicado': tiempoDedicado,
+        'estado': ?estado,
+        'porcentaje_avance': ?porcentajeAvance,
+        'tiempo_dedicado': ?tiempoDedicado,
       },
     );
   }
@@ -256,9 +295,13 @@ class EstudianteService {
   /// GET /materiales/temas/:id/quiz
   /// Preguntas sin la respuesta correcta (vista estudiante).
   static Future<List<QuizPregunta>> quizPreguntas(int temaId) async {
-    final response = await ApiClient.instance.get('/materiales/temas/$temaId/quiz');
+    final response = await ApiClient.instance.get(
+      '/materiales/temas/$temaId/quiz',
+    );
     final preguntas = response.data['data']['preguntas'] as List;
-    return preguntas.map((e) => QuizPregunta.fromJson(e as Map<String, dynamic>)).toList();
+    return preguntas
+        .map((e) => QuizPregunta.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// GET /materiales/temas/:id/quiz/mi-resultado?matricula_id=X
@@ -270,15 +313,17 @@ class EstudianteService {
       queryParameters: {'matricula_id': matriculaId},
     );
     final intento = response.data['data']['intento'];
-    return intento == null ? null : IntentoQuiz.fromJson(intento as Map<String, dynamic>);
+    return intento == null
+        ? null
+        : IntentoQuiz.fromJson(intento as Map<String, dynamic>);
   }
 
   /// POST /materiales/temas/:id/quiz/responder
   /// Body: { matricula_id, respuestas: [{ quiz_id, respuesta_dada }] }
   static Future<QuizResultado> quizResponder(
-      int temaId,
-      Map<int, int> respuestasPorPregunta,
-      ) async {
+    int temaId,
+    Map<int, int> respuestasPorPregunta,
+  ) async {
     final matriculaId = await _matriculaId();
     final response = await ApiClient.instance.post(
       '/materiales/temas/$temaId/quiz/responder',
@@ -289,6 +334,8 @@ class EstudianteService {
             .toList(),
       },
     );
-    return QuizResultado.fromJson(response.data['data'] as Map<String, dynamic>);
+    return QuizResultado.fromJson(
+      response.data['data'] as Map<String, dynamic>,
+    );
   }
 }
