@@ -33,14 +33,38 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
   final List<CriterioRubrica> _criterios = [];
   File? _foto;
 
+  double _puntajePorDefecto(CodigoDimension dim) {
+    final dims = ref.read(dimensionesProvider).valueOrNull;
+    if (dims != null && dims.isNotEmpty) {
+      final found = dims.cast<DimensionEvaluacion?>().firstWhere(
+        (d) => d?.codigo == dim,
+        orElse: () => null,
+      );
+      if (found != null && found.porcentajePonderacion > 0) {
+        return found.porcentajePonderacion.toDouble();
+      }
+    }
+    switch (dim) {
+      case CodigoDimension.ser:
+        return 10.0;
+      case CodigoDimension.aut:
+        return 5.0;
+      case CodigoDimension.sab:
+        return 40.0;
+      case CodigoDimension.hac:
+        return 45.0;
+    }
+  }
+
   bool get _esAut => _dimension == CodigoDimension.aut;
   bool get _esSer => _dimension == CodigoDimension.ser;
-  double get _puntajeMaximo => _esAut ? 5 : (double.tryParse(_puntajeCtrl.text) ?? (_esSer ? 10 : 100));
+  double get _puntajeMaximo =>
+      double.tryParse(_puntajeCtrl.text) ?? _puntajePorDefecto(_dimension);
 
   @override
   void initState() {
     super.initState();
-    _puntajeCtrl.text = '100';
+    _puntajeCtrl.text = _puntajePorDefecto(_dimension).toInt().toString();
   }
 
   @override
@@ -57,7 +81,10 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
     setState(() {
       _dimension = dim;
       _tipo = dimensionesConfig[dim]!.tiposPermitidos.isNotEmpty ? dimensionesConfig[dim]!.tiposPermitidos.first : null;
-      _puntajeCtrl.text = dim == CodigoDimension.ser ? '10' : '100';
+      _puntajeCtrl.text = _puntajePorDefecto(dim).toInt().toString();
+      if (dim == CodigoDimension.aut) {
+        _visibleParaPadres = true;
+      }
       _temaId = null;
     });
   }
@@ -112,9 +139,9 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
         fecha: _fecha == null ? null : _fmtFecha(_fecha!),
         fechaLimite: _fechaLimite == null ? null : _fmtFecha(_fechaLimite!),
         temaId: _temaId,
-        puntajeMaximo: _puntajeMaximo,
+        puntajeMaximo: _esAut ? 5 : _puntajeMaximo,
         pesoEnDimension: _esAut ? 1 : (double.tryParse(_pesoCtrl.text) ?? 1),
-        visibleParaPadres: _visibleParaPadres,
+        visibleParaPadres: _esAut ? true : _visibleParaPadres,
       );
       pasos.add('Evaluación creada');
 
@@ -216,6 +243,17 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _SelectorFecha(label: 'Fecha', fecha: _fecha, onPick: (d) => setState(() => _fecha = d))),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _SelectorFecha(
+                        label: 'Fecha límite de autoevaluación', fecha: _fechaLimite, onPick: (d) => setState(() => _fechaLimite = d)),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
             ],

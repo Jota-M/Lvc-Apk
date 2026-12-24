@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../models/tarea.dart';
 import '../../../providers/tareas_provider.dart';
 import 'tarea_detalle_sheet.dart';
+import 'rendir_examen_screen.dart';
 
 final _filtroEstadoProvider = StateProvider<EstadoTarea?>((ref) => null);
 
@@ -132,12 +133,12 @@ class _ResumenChips extends ConsumerWidget {
   }
 }
 
-class _TareaCard extends StatelessWidget {
+class _TareaCard extends ConsumerWidget {
   const _TareaCard({required this.tarea});
   final TareaEstudiante tarea;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final color = _colorEstado(tarea.estadoCalculado);
 
@@ -153,62 +154,126 @@ class _TareaCard extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => mostrarDetalleTarea(context, tarea),
+        onTap: () async {
+          final actualizado = await mostrarDetalleTarea(context, tarea);
+          if (actualizado == true) {
+            ref.invalidate(tareasProvider);
+          }
+        },
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                alignment: Alignment.center,
-                child: Icon(_iconoEstado(tarea.estadoCalculado), color: color, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      tarea.esVirtual ? Icons.quiz_outlined : _iconoEstado(tarea.estadoCalculado),
+                      color: tarea.esVirtual ? const Color(0xFF0288D1) : color,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(tarea.evaluacionNombre, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(tarea.evaluacionNombre, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                            ),
+                            if (tarea.esVirtual) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                margin: const EdgeInsets.only(right: 6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0288D1).withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.computer_rounded, size: 11, color: Color(0xFF0288D1)),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'En Línea',
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF0288D1)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+                              child: Text(_labelEstado(tarea.estadoCalculado), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color)),
+                            ),
+                          ],
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
-                          child: Text(_labelEstado(tarea.estadoCalculado), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color)),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${tarea.materiaNombre} · ${tarea.dimensionNombre}',
+                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            if (tarea.fechaLimite != null) ...[
+                              Icon(Icons.event_outlined, size: 13, color: Colors.grey.shade500),
+                              const SizedBox(width: 4),
+                              Text(_fechaLimiteLabel(tarea), style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600)),
+                            ],
+                            if (tarea.puntajeObtenido != null) ...[
+                              const Spacer(),
+                              Text(
+                                '${tarea.puntajeObtenido!.toStringAsFixed(1)}/${tarea.puntajeMaximo.toStringAsFixed(0)}',
+                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: color),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${tarea.materiaNombre} · ${tarea.dimensionNombre}',
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                  ),
+                  Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 20),
+                ],
+              ),
+              if (tarea.esVirtual && tarea.estadoCalculado != EstadoTarea.entregado) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF0288D1),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        if (tarea.fechaLimite != null) ...[
-                          Icon(Icons.event_outlined, size: 13, color: Colors.grey.shade500),
-                          const SizedBox(width: 4),
-                          Text(_fechaLimiteLabel(tarea), style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600)),
-                        ],
-                        if (tarea.puntajeObtenido != null) ...[
-                          const Spacer(),
-                          Text(
-                            '${tarea.puntajeObtenido!.toStringAsFixed(1)}/${tarea.puntajeMaximo.toStringAsFixed(0)}',
-                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: color),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => RendirExamenScreen(
+                            evaluacionId: tarea.evaluacionId,
+                            evaluacionNombre: tarea.evaluacionNombre,
                           ),
-                        ],
-                      ],
-                    ),
-                  ],
+                        ),
+                      ).then((_) {
+                        ref.invalidate(tareasProvider);
+                      });
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: const Text('Rendir Examen Virtual', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 20),
+              ],
             ],
           ),
         ),

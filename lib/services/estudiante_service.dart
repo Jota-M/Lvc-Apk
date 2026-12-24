@@ -134,6 +134,26 @@ class EstudianteService {
     return TareasResponse.fromJson(response.data['data'] as Map<String, dynamic>);
   }
 
+  /// POST /estudianted/autoevaluacion
+  /// Registra la autoevaluación del estudiante (escala 1 a 5 pts y reflexiones)
+  static Future<Map<String, dynamic>> enviarAutoevaluacion({
+    required int evaluacionId,
+    required double puntaje,
+    Map<String, String>? respuestas,
+    String? reflexion,
+  }) async {
+    final response = await ApiClient.instance.post(
+      '/estudianted/autoevaluacion',
+      data: {
+        'evaluacion_id': evaluacionId,
+        'puntaje': puntaje,
+        if (respuestas != null) 'respuestas': respuestas,
+        if (reflexion != null) 'reflexion': reflexion,
+      },
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
   // ─────────────────────────────────────────────────────────────
   // TEMARIO Y MATERIALES
   // ─────────────────────────────────────────────────────────────

@@ -1,9 +1,11 @@
+import 'package:dio/dio.dart';
 import 'api_client.dart';
 import '../models/hijo.dart';
 import '../models/mensualidad.dart';
 import '../models/qr_pago.dart';
 import '../models/qr_pago_multiple.dart';
 import '../models/qr_pago_familiar.dart';
+import '../models/solicitud_factura.dart';
 
 class PadrePagosService {
   static Future<List<Hijo>> obtenerHijos() async {
@@ -89,4 +91,46 @@ class PadrePagosService {
   /// Reusa el mismo cancelado por-mensualidad que el QR múltiple normal.
   static Future<void> cancelarQrFamiliar(List<int> mensualidadIds) =>
       cancelarQrMultiple(mensualidadIds);
+
+  // ── Historial de pagos: recibo digital + solicitud de factura ──
+  // Mismos endpoints que consume la web de referencia (financiero/historial).
+
+  /// Trae todas las solicitudes de factura del padre logueado (de todos
+  /// sus hijos), para poder cruzarlas por `pago_mensualidad_id` en la UI.
+  static Future<List<SolicitudFactura>> obtenerSolicitudesFactura() async {
+    final response = await ApiClient.instance.get('/padre-p/solicitudes-factura');
+    final solicitudes = response.data['data']['solicitudes'] as List;
+    return solicitudes.map((s) => SolicitudFactura.fromJson(s)).toList();
+  }
+
+  /// Pide la factura de un pago puntual. El admin la sube después y
+  /// queda disponible para descarga desde `obtenerSolicitudesFactura`.
+  static Future<void> solicitarFactura(int pagoId) async {
+    final response = await ApiClient.instance
+        .post('/padre-p/pago/$pagoId/solicitar-factura');
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'No se pudo enviar la solicitud');
+    }
+  }
+
+  /// Descarga el comprobante digital (recibo) de un pago como bytes PDF,
+  /// listos para guardar/compartir con `mostrarOpcionesDescarga`.
+  static Future<List<int>> descargarReciboPdf(int pagoId) async {
+    final response = await ApiClient.instance.get<List<int>>(
+      '/padre-p/pago/$pagoId/recibo-pdf',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return response.data!;
+  }
+
+  /// Descarga los bytes de una factura ya subida por el admin. Es una
+  /// URL externa (ej. Cloudinary), no un endpoint de nuestra API, así
+  /// que usa un Dio limpio sin el interceptor de Authorization.
+  static Future<List<int>> descargarArchivoExterno(String url) async {
+    final response = await Dio().get<List<int>>(
+      url,
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return response.data!;
+  }
 }

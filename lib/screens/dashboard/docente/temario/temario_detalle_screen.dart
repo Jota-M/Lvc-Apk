@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../../models/temario_docente.dart';
 import '../../../../providers/temario_docente_provider.dart';
 import '../../../../services/temario_docente_service.dart';
+import 'docente_tema_contenido_screen.dart';
 
 class TemarioDetalleScreen extends ConsumerWidget {
   const TemarioDetalleScreen({
@@ -22,35 +23,93 @@ class TemarioDetalleScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unidadesAsync = ref.watch(temarioDocenteProvider(gradoMateriaId));
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: Text(materiaNombre, overflow: TextOverflow.ellipsis),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
       body: unidadesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Error: $e'))),
         data: (unidades) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(temarioDocenteProvider(gradoMateriaId)),
-          child: unidades.isEmpty
-              ? ListView(
-            children: const [
-              Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'Todavía no hay unidades con temas cargados. Creá tu primera unidad y agregale al menos un tema — '
-                      'una unidad sin temas no aparece acá hasta que le agregues uno.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Banner institucional cabecera
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: _HeaderBannerCurso(
+                    materiaNombre: materiaNombre,
+                    gradoNombre: gradoNombre,
+                    paraleloNombre: paraleloNombre,
+                    totalUnidades: unidades.length,
+                    totalTemas: unidades.fold<int>(0, (sum, u) => sum + u.temas.length),
+                  ),
                 ),
               ),
+
+              if (unidades.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 70,
+                          height: 70,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.auto_stories_outlined,
+                            size: 34,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Sin unidades aún',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Crea tu primera unidad temática y agrégale temas con contenidos interactivos, quizzes y recursos.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, i) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _UnidadCard(
+                          unidad: unidades[i],
+                          gradoMateriaId: gradoMateriaId,
+                          materiaNombre: materiaNombre,
+                        ),
+                      ),
+                      childCount: unidades.length,
+                    ),
+                  ),
+                ),
             ],
-          )
-              : ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: unidades.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, i) => _UnidadCard(unidad: unidades[i], gradoMateriaId: gradoMateriaId),
           ),
         ),
       ),
@@ -67,10 +126,118 @@ class TemarioDetalleScreen extends ConsumerWidget {
   }
 }
 
+// ── BANNER INSTITUCIONAL CURSO ─────────────────────────────────────────────
+class _HeaderBannerCurso extends StatelessWidget {
+  const _HeaderBannerCurso({
+    required this.materiaNombre,
+    required this.gradoNombre,
+    required this.paraleloNombre,
+    required this.totalUnidades,
+    required this.totalTemas,
+  });
+
+  final String materiaNombre;
+  final String gradoNombre;
+  final String paraleloNombre;
+  final int totalUnidades;
+  final int totalTemas;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
+              : [theme.colorScheme.primary, theme.colorScheme.secondary],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? Colors.black : theme.colorScheme.primary).withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                ),
+                child: Text(
+                  '$gradoNombre "$paraleloNombre"',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '$totalUnidades unid. • $totalTemas temas',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            materiaNombre,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Planificación curricular, temas interactivos y material de clase.',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: Colors.white70,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _UnidadCard extends ConsumerStatefulWidget {
-  const _UnidadCard({required this.unidad, required this.gradoMateriaId});
+  const _UnidadCard({
+    required this.unidad,
+    required this.gradoMateriaId,
+    required this.materiaNombre,
+  });
   final UnidadTemario unidad;
   final int gradoMateriaId;
+  final String materiaNombre;
 
   @override
   ConsumerState<_UnidadCard> createState() => _UnidadCardState();
@@ -100,7 +267,7 @@ class _UnidadCardState extends ConsumerState<_UnidadCard> {
         await TemarioDocenteService.eliminarUnidad(widget.unidad.unidadId);
         ref.invalidate(temarioDocenteProvider(widget.gradoMateriaId));
       } catch (e) {
-        if (context.mounted) {
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo eliminar: $e')));
         }
       }
@@ -158,7 +325,13 @@ class _UnidadCardState extends ConsumerState<_UnidadCard> {
           ),
           if (_expandido) ...[
             const Divider(height: 1),
-            ...u.temas.map((t) => _TemaTile(tema: t, gradoMateriaId: widget.gradoMateriaId)),
+            ...u.temas.map(
+              (t) => _TemaTile(
+                tema: t,
+                gradoMateriaId: widget.gradoMateriaId,
+                materiaNombre: widget.materiaNombre,
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.all(10),
               child: SizedBox(
@@ -186,9 +359,14 @@ class _UnidadCardState extends ConsumerState<_UnidadCard> {
 }
 
 class _TemaTile extends ConsumerWidget {
-  const _TemaTile({required this.tema, required this.gradoMateriaId});
+  const _TemaTile({
+    required this.tema,
+    required this.gradoMateriaId,
+    required this.materiaNombre,
+  });
   final TemarioFila tema;
   final int gradoMateriaId;
+  final String materiaNombre;
 
   Future<void> _eliminar(BuildContext context, WidgetRef ref) async {
     final confirmar = await showDialog<bool>(
@@ -220,21 +398,55 @@ class _TemaTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+
     return ListTile(
       dense: true,
-      contentPadding: const EdgeInsets.only(left: 20, right: 8),
-      leading: const Icon(Icons.bookmark_outline, size: 18, color: Colors.grey),
-      title: Text('${tema.temaNumero}. ${tema.temaTitulo}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+      contentPadding: const EdgeInsets.only(left: 14, right: 8),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => DocenteTemaContenidoScreen(
+              temaId: tema.temaId,
+              temaTitulo: tema.temaTitulo,
+              numeroTema: tema.temaNumero,
+              materiaNombre: materiaNombre,
+              gradoMateriaId: gradoMateriaId,
+            ),
+          ),
+        );
+      },
+      leading: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: const Color(0xFF7C3AED).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Icon(Icons.auto_awesome_rounded, size: 16, color: Color(0xFF7C3AED)),
+      ),
+      title: Text(
+        '${tema.temaNumero}. ${tema.temaTitulo}',
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
       subtitle: Text(
         [
           if (tema.nivelDificultad != null) tema.nivelDificultad!.label,
           '${tema.totalMateriales} material${tema.totalMateriales == 1 ? '' : 'es'}',
+          'Toca para ver / crear contenido con IA ✨',
         ].join(' · '),
-        style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+        style: TextStyle(fontSize: 10.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
       ),
-      trailing: IconButton(
-        icon: const Icon(Icons.delete_outline, size: 16, color: Colors.grey),
-        onPressed: () => _eliminar(context, ref),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline, size: 18, color: Colors.grey),
+            onPressed: () => _eliminar(context, ref),
+          ),
+          const Icon(Icons.chevron_right_rounded, size: 18, color: Colors.grey),
+        ],
       ),
     );
   }

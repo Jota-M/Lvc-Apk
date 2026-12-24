@@ -202,3 +202,34 @@ class TemaCompleto {
     activo: j['activo'] ?? true,
   );
 }
+
+/// Pregunta del quiz con respuesta correcta y explicación (para vista docente)
+class QuizPreguntaDocente {
+  final int id;
+  final int temaId;
+  final String pregunta;
+  final List<String> opciones;
+  final int respuestaCorrecta;
+  final String? explicacion;
+  final int orden;
+
+  QuizPreguntaDocente({
+    required this.id,
+    required this.temaId,
+    required this.pregunta,
+    required this.opciones,
+    required this.respuestaCorrecta,
+    this.explicacion,
+    this.orden = 0,
+  });
+
+  factory QuizPreguntaDocente.fromJson(Map<String, dynamic> json) => QuizPreguntaDocente(
+    id: _int(json['id']),
+    temaId: _int(json['tema_id']),
+    pregunta: json['pregunta']?.toString() ?? '',
+    opciones: (json['opciones'] as List? ?? []).map((e) => e.toString()).toList(),
+    respuestaCorrecta: _int(json['respuesta_correcta']),
+    explicacion: json['explicacion']?.toString(),
+    orden: _int(json['orden']),
+  );
+}

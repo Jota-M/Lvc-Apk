@@ -46,6 +46,9 @@ class CeldaHorario {
   final String? materiaColor;
   final String? aula;
   final String? observaciones;
+  final String? gradoNombre;
+  final String? paraleloNombre;
+  final String? etiquetaPersonalizada;
 
   CeldaHorario({
     required this.id,
@@ -61,9 +64,19 @@ class CeldaHorario {
     this.materiaColor,
     this.aula,
     this.observaciones,
+    this.gradoNombre,
+    this.paraleloNombre,
+    this.etiquetaPersonalizada,
   });
 
   String get nombreDia => diasSemana[diaSemana] ?? '';
+
+  String get cursoNombre {
+    if (gradoNombre != null && paraleloNombre != null) {
+      return '$gradoNombre "$paraleloNombre"';
+    }
+    return gradoNombre ?? paraleloNombre ?? '';
+  }
 
   factory CeldaHorario.fromJson(Map<String, dynamic> j) => CeldaHorario(
     id: _int(j['id']),
@@ -79,6 +92,9 @@ class CeldaHorario {
     materiaColor: j['materia_color'],
     aula: j['aula'],
     observaciones: j['observaciones'],
+    gradoNombre: j['grado_nombre'],
+    paraleloNombre: j['paralelo_nombre'],
+    etiquetaPersonalizada: j['etiqueta_personalizada'],
   );
 }
 

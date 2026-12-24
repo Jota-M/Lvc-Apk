@@ -6,6 +6,7 @@ import '../../../providers/mensualidades_provider.dart';
 import '../../../widgets/estado_pagos_header.dart';
 import '../../../widgets/mensualidad_seleccionable_card.dart';
 import '../../../widgets/mensualidad_card.dart';
+import 'historial_pagos_screen.dart';
 import 'qr_pago_screen.dart';
 import 'qr_pago_multiple_screen.dart';
 
@@ -25,8 +26,23 @@ class MensualidadesScreen extends HookConsumerWidget {
     final seleccionadas = useState<Set<int>>({});
     final yaPreseleccionado = useRef(false);
 
+    void abrirHistorial() {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => HistorialPagosScreen(hijo: hijo)),
+      );
+    }
+
     return Scaffold(
-      appBar: AppBar(title: Text(hijo.nombreCompleto)),
+      appBar: AppBar(
+        title: Text(hijo.nombreCompleto),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history_rounded),
+            tooltip: 'Historial y facturas',
+            onPressed: abrirHistorial,
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(mensualidadesProvider(hijo.estudianteId).future),
         child: mensualidadesAsync.when(
@@ -158,12 +174,42 @@ class MensualidadesScreen extends HookConsumerWidget {
                         const SizedBox(height: 20),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                          child: Text(
-                            'Pagadas',
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Pagadas (${pagadas.length})',
+                                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              GestureDetector(
+                                onTap: abrirHistorial,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Historial y facturas',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Theme.of(context).colorScheme.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Icon(
+                                      Icons.chevron_right,
+                                      size: 16,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        ...pagadas.map((m) => MensualidadCard(mensualidad: m)),
+                        ...pagadas.map((m) => MensualidadCard(
+                              mensualidad: m,
+                              onTap: abrirHistorial,
+                            )),
                       ],
                     ],
                   ),

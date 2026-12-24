@@ -68,6 +68,14 @@ class TareaEstudiante {
   final EstadoTarea estadoCalculado;
   final int? diasRestantes;
 
+  final String? modalidad;
+  final int? duracionMinutos;
+  final String? fechaHoraInicio;
+  final String? fechaHoraFin;
+  final int? intentosPermitidos;
+
+  bool get esVirtual => modalidad == 'virtual' || tipo == 'examen_virtual';
+
   TareaEstudiante({
     required this.evaluacionId,
     required this.evaluacionNombre,
@@ -96,6 +104,11 @@ class TareaEstudiante {
     this.notaSobre100,
     required this.estadoCalculado,
     this.diasRestantes,
+    this.modalidad,
+    this.duracionMinutos,
+    this.fechaHoraInicio,
+    this.fechaHoraFin,
+    this.intentosPermitidos,
   });
 
   factory TareaEstudiante.fromJson(Map<String, dynamic> json) => TareaEstudiante(
@@ -126,6 +139,11 @@ class TareaEstudiante {
     notaSobre100: _toDouble(json['nota_sobre_100']),
     estadoCalculado: _parseEstado(json['estado_calculado']),
     diasRestantes: _toIntN(json['dias_restantes']),
+    modalidad: json['modalidad'],
+    duracionMinutos: _toIntN(json['duracion_minutos']),
+    fechaHoraInicio: json['fecha_hora_inicio'],
+    fechaHoraFin: json['fecha_hora_fin'],
+    intentosPermitidos: _toIntN(json['intentos_permitidos']),
   );
 }
 

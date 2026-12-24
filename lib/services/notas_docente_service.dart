@@ -56,6 +56,7 @@ class NotasDocenteService {
     double puntajeMaximo = 100,
     double pesoEnDimension = 1,
     bool visibleParaPadres = false,
+    bool permiteEntregaArchivo = false,
   }) async {
     final response = await ApiClient.instance.post(
       '/notas/evaluaciones',
@@ -73,6 +74,7 @@ class NotasDocenteService {
         'puntaje_maximo': puntajeMaximo,
         'peso_en_dimension': pesoEnDimension,
         'visible_para_padres': visibleParaPadres,
+        'permite_entrega_archivo': permiteEntregaArchivo,
       },
     );
     return Evaluacion.fromJson(response.data['data']['evaluacion'] as Map<String, dynamic>);
@@ -134,5 +136,37 @@ class NotasDocenteService {
         'registros': registros.map((r) => r.toJson()).toList(),
       },
     );
+  }
+
+  /// Alias compatible para guardar calificaciones en bloque
+  static Future<void> guardarCalificacionesBulk({
+    required int evaluacionId,
+    required List<RegistroCalificacionItem> registros,
+  }) => registrarMasivo(evaluacionId: evaluacionId, registros: registros);
+
+  /// PUT /notas/evaluaciones/:id
+  static Future<Evaluacion> actualizarEvaluacion(int id, Map<String, dynamic> datos) async {
+    final response = await ApiClient.instance.put('/notas/evaluaciones/$id', data: datos);
+    return Evaluacion.fromJson(response.data['data']['evaluacion'] as Map<String, dynamic>);
+  }
+
+  /// DELETE /notas/evaluaciones/:id
+  static Future<void> eliminarEvaluacion(int id) async {
+    await ApiClient.instance.delete('/notas/evaluaciones/$id');
+  }
+
+  /// GET /notas/curso/:paralelo_id
+  /// Obtiene la sábana / centralizador consolidado del curso con notas de los 3 trimestres.
+  static Future<Map<String, dynamic>> notasCurso(int paraleloId) async {
+    final response = await ApiClient.instance.get('/notas/curso/$paraleloId');
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
+  /// GET /notas/evaluaciones/:evaluacion_id/entregas
+  /// Lista las entregas de archivos realizadas por los estudiantes para una tarea/práctica
+  static Future<List<EstudianteEntregaItem>> obtenerEntregasDocente(int evaluacionId) async {
+    final response = await ApiClient.instance.get('/notas/evaluaciones/$evaluacionId/entregas');
+    final lista = response.data['data']['entregas'] as List? ?? [];
+    return lista.map((e) => EstudianteEntregaItem.fromJson(e as Map<String, dynamic>)).toList();
   }
 }

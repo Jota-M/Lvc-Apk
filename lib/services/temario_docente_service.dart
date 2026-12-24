@@ -131,4 +131,51 @@ class TemarioDocenteService {
   static Future<void> eliminarTema(int id) async {
     await ApiClient.instance.delete('/materiales/temas/$id');
   }
-}
+
+  /// GET /materiales/temas/:id
+  static Future<TemaCompleto> obtenerTema(int id) async {
+    final response = await ApiClient.instance.get('/materiales/temas/$id');
+    return TemaCompleto.fromJson(response.data['data']['tema'] as Map<String, dynamic>);
+  }
+
+  /// POST /materiales/temas/:id/generar-contenido?forzar=true
+  /// Genera contenido para un tema usando Gemini IA
+  static Future<TemaCompleto> generarContenidoTema(int id, {bool forzar = false}) async {
+    final response = await ApiClient.instance.post(
+      '/materiales/temas/$id/generar-contenido',
+      queryParameters: {if (forzar) 'forzar': 'true'},
+    );
+    final data = response.data['data'] as Map<String, dynamic>;
+    final temaData = data['tema'] ?? data;
+    return TemaCompleto.fromJson(temaData as Map<String, dynamic>);
+  }
+
+  /// PUT /materiales/temas/:id
+  /// Guarda el contenido en Markdown editado manualmente por el docente
+  static Future<TemaCompleto> actualizarContenidoTema(int id, String contenido) async {
+    final response = await ApiClient.instance.put(
+      '/materiales/temas/$id',
+      data: {'contenido': contenido},
+    );
+    return TemaCompleto.fromJson(response.data['data']['tema'] as Map<String, dynamic>);
+  }
+
+  /// POST /materiales/temas/:id/generar-quiz
+  /// Genera un quiz de preguntas con Gemini IA basado en el contenido del tema
+  static Future<List<QuizPreguntaDocente>> generarQuizTema(int id, {int cantidadPreguntas = 5}) async {
+    final response = await ApiClient.instance.post(
+      '/materiales/temas/$id/generar-quiz',
+      data: {'cantidad_preguntas': cantidadPreguntas},
+    );
+    final lista = response.data['data']['preguntas'] as List? ?? [];
+    return lista.map((e) => QuizPreguntaDocente.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// GET /materiales/temas/:id/quiz/completo
+  /// Lista las preguntas con respuesta correcta para el docente
+  static Future<List<QuizPreguntaDocente>> getQuizTema(int id) async {
+    final response = await ApiClient.instance.get('/materiales/temas/$id/quiz/completo');
+    final lista = response.data['data']['preguntas'] as List? ?? [];
+    return lista.map((e) => QuizPreguntaDocente.fromJson(e as Map<String, dynamic>)).toList();
+  }
+}

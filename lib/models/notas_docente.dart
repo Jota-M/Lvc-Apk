@@ -176,7 +176,7 @@ const Map<CodigoDimension, DimensionConfig> dimensionesConfig = {
     colorHex: 0xFF8B5CF6,
     porcentaje: 5,
     descripcion: 'Autoevaluación del aprendizaje',
-    tiposPermitidos: [],
+    tiposPermitidos: [TipoEvaluacion.examen, TipoEvaluacion.tarea],
   ),
 };
 
@@ -234,6 +234,11 @@ class MateriaDocenteNotas {
   final int estudiantesConNotaFinal;
   final int aprobados;
   final int reprobados;
+  final String? modalidadEvaluacion;
+
+  bool get esInicial =>
+      modalidadEvaluacion == 'cualitativa' ||
+      nivelNombre.toLowerCase().contains('inicial');
 
   MateriaDocenteNotas({
     required this.asignacionId,
@@ -262,6 +267,7 @@ class MateriaDocenteNotas {
     required this.estudiantesConNotaFinal,
     required this.aprobados,
     required this.reprobados,
+    this.modalidadEvaluacion,
   });
 
   factory MateriaDocenteNotas.fromJson(Map<String, dynamic> j) => MateriaDocenteNotas(
@@ -291,6 +297,7 @@ class MateriaDocenteNotas {
     estudiantesConNotaFinal: _int(j['estudiantes_con_nota_final']),
     aprobados: _int(j['aprobados']),
     reprobados: _int(j['reprobados']),
+    modalidadEvaluacion: j['modalidad_evaluacion']?.toString(),
   );
 }
 
@@ -315,6 +322,9 @@ class Evaluacion {
   final CodigoDimension? dimensionCodigo;
   final String? fotoUrl;
   final String? pdfUrl;
+  final bool esVirtual;
+  final int? duracionMinutos;
+  final bool permiteEntregaArchivo;
 
   Evaluacion({
     required this.id,
@@ -336,6 +346,9 @@ class Evaluacion {
     this.dimensionCodigo,
     this.fotoUrl,
     this.pdfUrl,
+    this.esVirtual = false,
+    this.duracionMinutos,
+    this.permiteEntregaArchivo = false,
   });
 
   factory Evaluacion.fromJson(Map<String, dynamic> j) => Evaluacion(
@@ -358,6 +371,9 @@ class Evaluacion {
     dimensionCodigo: CodigoDimensionX.fromString(j['dimension_codigo']),
     fotoUrl: j['foto_url'],
     pdfUrl: j['pdf_url'],
+    esVirtual: j['es_virtual'] == true || j['tipo'] == 'examen',
+    duracionMinutos: j['duracion_minutos'] == null ? null : _int(j['duracion_minutos']),
+    permiteEntregaArchivo: j['permite_entrega_archivo'] == true,
   );
 }
 
@@ -501,3 +517,133 @@ const List<String> preguntasAutoevaluacion = [
   '¿En qué puedo mejorar?',
   '¿Cómo calificarías tu propio esfuerzo y dedicación?',
 ];
+
+/// Fila consolidada de un estudiante para la pestaña General (3 Trimestres)
+class EstudianteConsolidadoNota {
+  final int matriculaId;
+  final String codigo;
+  final String nombreCompleto;
+  final double? t1;
+  final double? t2;
+  final double? t3;
+  final double? promedioFinal;
+  final bool? aprobado;
+
+  EstudianteConsolidadoNota({
+    required this.matriculaId,
+    required this.codigo,
+    required this.nombreCompleto,
+    this.t1,
+    this.t2,
+    this.t3,
+    this.promedioFinal,
+    this.aprobado,
+  });
+}
+
+/// Entrega de tarea/práctica subida por un estudiante por plataforma
+class EstudianteEntregaItem {
+  final int matriculaId;
+  final int? estudianteId;
+  final String nombres;
+  final String apellidos;
+  final String? codigoEstudiante;
+  final String? fotoPerfilUrl;
+  final String? archivoUrl;
+  final String? archivoNombre;
+  final int? archivoTamano;
+  final List<ArchivoAdjuntoEntrega> archivos;
+  final String? comentarioEstudiante;
+  final String? fechaEntrega;
+  final bool calificado;
+  final double? puntajeObtenido;
+  final bool estaAusente;
+  final String? observacionDocente;
+
+  EstudianteEntregaItem({
+    required this.matriculaId,
+    this.estudianteId,
+    required this.nombres,
+    required this.apellidos,
+    this.codigoEstudiante,
+    this.fotoPerfilUrl,
+    this.archivoUrl,
+    this.archivoNombre,
+    this.archivoTamano,
+    this.archivos = const [],
+    this.comentarioEstudiante,
+    this.fechaEntrega,
+    this.calificado = false,
+    this.puntajeObtenido,
+    this.estaAusente = false,
+    this.observacionDocente,
+  });
+
+  String get nombreCompleto => '$nombres $apellidos'.trim();
+  bool get tieneEntrega => archivoUrl != null || archivos.isNotEmpty;
+
+  factory EstudianteEntregaItem.fromJson(Map<String, dynamic> j) {
+    final archivosRaw = (j['archivos'] as List?) ?? [];
+    return EstudianteEntregaItem(
+      matriculaId: _int(j['matricula_id']),
+      estudianteId: j['estudiante_id'] == null ? null : _int(j['estudiante_id']),
+      nombres: j['nombres'] ?? j['estudiante_nombres'] ?? '',
+      apellidos: j['apellidos'] ?? j['estudiante_apellidos'] ?? '',
+      codigoEstudiante: j['codigo_estudiante'] ?? j['estudiante_codigo'],
+      fotoPerfilUrl: j['foto_perfil_url'] ?? j['estudiante_foto'],
+      archivoUrl: j['archivo_url'],
+      archivoNombre: j['archivo_nombre'],
+      archivoTamano: j['archivo_tamano'] == null ? null : _int(j['archivo_tamano']),
+      archivos: archivosRaw
+          .map((a) => ArchivoAdjuntoEntrega.fromJson(a as Map<String, dynamic>))
+          .toList(),
+      comentarioEstudiante: j['comentario_estudiante'] ?? j['comentario'],
+      fechaEntrega: j['fecha_entrega'] ?? j['fecha_envio'],
+      calificado: j['calificado'] == true || j['puntaje_obtenido'] != null,
+      puntajeObtenido: _doubleOrNull(j['puntaje_obtenido']),
+      estaAusente: j['esta_ausente'] == true,
+      observacionDocente: j['observacion_docente'] ?? j['observacion'],
+    );
+  }
+}
+
+/// Archivo adjunto dentro de una entrega
+class ArchivoAdjuntoEntrega {
+  final String url;
+  final String? nombre;
+  final int? tamano;
+  final String? tipo;
+
+  ArchivoAdjuntoEntrega({
+    required this.url,
+    this.nombre,
+    this.tamano,
+    this.tipo,
+  });
+
+  bool get esImagen {
+    final u = url.toLowerCase();
+    final n = (nombre ?? '').toLowerCase();
+    return u.endsWith('.png') ||
+        u.endsWith('.jpg') ||
+        u.endsWith('.jpeg') ||
+        u.endsWith('.webp') ||
+        u.contains('image/') ||
+        n.endsWith('.png') ||
+        n.endsWith('.jpg') ||
+        n.endsWith('.jpeg');
+  }
+
+  bool get esPdf {
+    final u = url.toLowerCase();
+    final n = (nombre ?? '').toLowerCase();
+    return u.endsWith('.pdf') || n.endsWith('.pdf');
+  }
+
+  factory ArchivoAdjuntoEntrega.fromJson(Map<String, dynamic> j) => ArchivoAdjuntoEntrega(
+        url: j['url'] ?? '',
+        nombre: j['nombre'],
+        tamano: j['tamano'] == null ? null : _int(j['tamano']),
+        tipo: j['tipo'],
+      );
+}

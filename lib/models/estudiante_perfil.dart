@@ -1,5 +1,6 @@
 class EstudiantePerfil {
   final int estudianteId;
+  final int? matriculaId;
   final String codigoEstudiante;
   final String nombres;
   final String apellidos;
@@ -10,6 +11,7 @@ class EstudiantePerfil {
 
   EstudiantePerfil({
     required this.estudianteId,
+    this.matriculaId,
     required this.codigoEstudiante,
     required this.nombres,
     required this.apellidos,
@@ -23,6 +25,7 @@ class EstudiantePerfil {
 
   factory EstudiantePerfil.fromJson(Map<String, dynamic> json) => EstudiantePerfil(
     estudianteId: json['estudiante_id'],
+    matriculaId: json['matricula_id'],
     codigoEstudiante: json['codigo_estudiante'] ?? '',
     nombres: json['nombres'] ?? '',
     apellidos: json['apellidos'] ?? '',

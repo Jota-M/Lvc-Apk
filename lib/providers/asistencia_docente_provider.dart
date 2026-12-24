@@ -2,8 +2,9 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../models/asistencia_docente.dart';
 import '../services/asistencia_docente_service.dart';
+import '../utils/date_utils.dart';
 
-String _hoy() => DateTime.now().toIso8601String().substring(0, 10);
+String _hoy() => DateUtilsBolivia.hoyIso();
 
 /// Fecha seleccionada en la pantalla "Mis materias del día".
 /// Compartida entre la lista y el detalle vía query param, igual que en la web.

@@ -3,10 +3,16 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/docente_provider.dart';
+import '../../../providers/galeria_provider.dart';
+import '../configuracion_screen.dart';
 import 'asistencia/asistencia_screen.dart';
 import 'notas/notas_screen.dart';
 import 'horario/horario_screen.dart';
 import 'temario/temario_materias_screen.dart';
+import 'tareas/docente_tareas_materias_screen.dart';
+import 'materiales/docente_materiales_materias_screen.dart';
+import 'estudiantes/mis_estudiantes_screen.dart';
+import 'widgets/proxima_clase_card.dart';
 
 class DocenteShell extends ConsumerWidget {
   const DocenteShell({super.key});
@@ -35,6 +41,13 @@ class DocenteShell extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   _CircleIconButton(
+                    icon: Icons.manage_accounts_outlined,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ConfiguracionScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _CircleIconButton(
                     icon: Icons.logout_rounded,
                     onTap: () => ref.read(authProvider.notifier).logout(),
                   ),
@@ -53,21 +66,13 @@ class DocenteShell extends ConsumerWidget {
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (_, __) => const _PerfilNoDisponible(),
+            error: (_, _) => const _PerfilNoDisponible(),
             data: (perfil) => _SaludoHeader(perfil: perfil),
           ),
           const SizedBox(height: 16),
-          // TODO: reemplaza esta lista estática por el endpoint de fotos
-          // institucionales cuando esté listo (ej. GET /docente/galeria),
-          // idealmente compartiendo el mismo endpoint que usa PadreShell.
-          const _CarruselColegio(
-            items: [
-              _CarruselItem(imagen: 'assets/images/carrusel/acto_civico.jpg', titulo: 'Acto Cívico'),
-              _CarruselItem(imagen: 'assets/images/carrusel/feria_ciencias.jpg', titulo: 'Feria de Ciencias'),
-              _CarruselItem(imagen: 'assets/images/carrusel/graduacion.jpg', titulo: 'Graduación 2025'),
-            ],
-          ),
-          const SizedBox(height: 24),
+          const _CarruselColegio(),
+          const SizedBox(height: 18),
+          const ProximaClaseCard(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -104,9 +109,19 @@ class DocenteShell extends ConsumerWidget {
             childAspectRatio: 1.35,
             children: [
               _ModuloCard(
+                icon: Icons.assignment_rounded,
+                label: 'Tareas',
+                subtitle: 'Asigna y revisa tareas',
+                color: theme.colorScheme.primary,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const DocenteTareasMateriasScreen()),
+                ),
+              ),
+              _ModuloCard(
                 icon: Icons.grade_rounded,
                 label: 'Calificaciones',
-                subtitle: 'Registra y consulta notas',
+                subtitle: 'Notas y dimensiones',
                 color: const Color(0xFFF4B400),
                 onTap: () => Navigator.push(
                   context,
@@ -143,13 +158,27 @@ class DocenteShell extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const TemarioMateriasScreen()),
                 ),
               ),
+              _ModuloCard(
+                icon: Icons.folder_outlined,
+                label: 'Materiales',
+                subtitle: 'Recursos y archivos',
+                color: const Color(0xFFF97316),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const DocenteMaterialesMateriasScreen()),
+                ),
+              ),
+              _ModuloCard(
+                icon: Icons.groups_rounded,
+                label: 'Mis Estudiantes',
+                subtitle: 'Alumnos y tutores',
+                color: const Color(0xFF00ACC1),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MisEstudiantesScreen()),
+                ),
+              ),
             ],
-          ),
-          const SizedBox(height: 12),
-          const _ModuloRowAncho(
-            icon: Icons.folder_outlined,
-            label: 'Materiales',
-            subtitle: 'Sube y comparte recursos',
           ),
         ],
       ),
@@ -178,7 +207,7 @@ class _InstitucionHeader extends StatelessWidget {
           width: 36,
           height: 36,
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Container(
+          errorBuilder: (_, _, _) => Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
@@ -297,16 +326,25 @@ class _SaludoHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        CircleAvatar(
-          radius: 22,
-          backgroundColor: primary.withValues(alpha: 0.15),
-          backgroundImage: perfil.fotoUrl != null ? NetworkImage(perfil.fotoUrl!) : null,
-          child: perfil.fotoUrl == null
-              ? Text(
-            perfil.nombres.isNotEmpty ? perfil.nombres[0].toUpperCase() : '?',
-            style: TextStyle(color: primary, fontWeight: FontWeight.w800, fontSize: 16),
-          )
-              : null,
+        Tooltip(
+          message: 'Mi cuenta y configuración',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(30),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ConfiguracionScreen()),
+            ),
+            child: CircleAvatar(
+              radius: 22,
+              backgroundColor: primary.withValues(alpha: 0.15),
+              backgroundImage: perfil.fotoUrl != null ? NetworkImage(perfil.fotoUrl!) : null,
+              child: perfil.fotoUrl == null
+                  ? Text(
+                perfil.nombres.isNotEmpty ? perfil.nombres[0].toUpperCase() : '?',
+                style: TextStyle(color: primary, fontWeight: FontWeight.w800, fontSize: 16),
+              )
+                  : null,
+            ),
+          ),
         ),
       ],
     );
@@ -322,23 +360,17 @@ class _PerfilNoDisponible extends StatelessWidget {
   }
 }
 
-class _CarruselItem {
-  const _CarruselItem({required this.imagen, required this.titulo});
-  final String imagen;
-  final String titulo;
-}
-
-/// Carrusel de fotos institucionales con caption superpuesto y dots.
-/// Idéntico al de PadreShell.
-class _CarruselColegio extends StatefulWidget {
-  const _CarruselColegio({required this.items});
-  final List<_CarruselItem> items;
+/// Carrusel de fotos institucionales del home — GET /galeria/vigentes.
+/// Mismo componente y lógica que PadreShell.
+/// Si no hay fotos vigentes o falla la carga, no ocupa espacio.
+class _CarruselColegio extends ConsumerStatefulWidget {
+  const _CarruselColegio();
 
   @override
-  State<_CarruselColegio> createState() => _CarruselColegioState();
+  ConsumerState<_CarruselColegio> createState() => _CarruselColegioState();
 }
 
-class _CarruselColegioState extends State<_CarruselColegio> {
+class _CarruselColegioState extends ConsumerState<_CarruselColegio> {
   final _controller = PageController();
   int _pagina = 0;
 
@@ -352,87 +384,113 @@ class _CarruselColegioState extends State<_CarruselColegio> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
+    final fotosAsync = ref.watch(galeriaVigentesProvider);
 
-    return Column(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: SizedBox(
-            height: 150,
-            child: PageView.builder(
-              controller: _controller,
-              onPageChanged: (i) => setState(() => _pagina = i),
-              itemCount: widget.items.length,
-              itemBuilder: (context, i) {
-                final item = widget.items[i];
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(
-                      item.imagen,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [primary.withValues(alpha: 0.85), primary.withValues(alpha: 0.4)],
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.photo_outlined,
-                          color: theme.colorScheme.onPrimary.withValues(alpha: 0.5),
-                          size: 32,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(14, 22, 14, 12),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)],
-                          ),
-                        ),
-                        child: Text(
-                          item.titulo,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
+    return fotosAsync.when(
+      loading: () => ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          height: 150,
+          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+          child: const Center(child: CircularProgressIndicator()),
         ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(widget.items.length, (i) {
-            final activo = i == _pagina;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: activo ? 18 : 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: activo ? primary : theme.colorScheme.onSurface.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(3),
+      ),
+      // Contenido decorativo: si falla o no hay fotos, no ocupa espacio.
+      error: (_, _) => const SizedBox.shrink(),
+      data: (fotos) {
+        if (fotos.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                height: 150,
+                child: PageView.builder(
+                  controller: _controller,
+                  onPageChanged: (i) => setState(() => _pagina = i),
+                  itemCount: fotos.length,
+                  itemBuilder: (context, i) {
+                    final foto = fotos[i];
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.network(
+                          foto.imagenUrl,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                              child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                            );
+                          },
+                          errorBuilder: (_, _, _) => Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [primary.withValues(alpha: 0.85), primary.withValues(alpha: 0.4)],
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.photo_outlined,
+                              color: theme.colorScheme.onPrimary.withValues(alpha: 0.5),
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(14, 22, 14, 12),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)],
+                              ),
+                            ),
+                            child: Text(
+                              foto.titulo,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            );
-          }),
-        ),
-      ],
+            ),
+            if (fotos.length > 1) ...[
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(fotos.length, (i) {
+                  final activo = i == _pagina;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: activo ? 18 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: activo ? primary : theme.colorScheme.onSurface.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -511,66 +569,6 @@ class _ModuloCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Fila ancha para módulos que aún no están disponibles (ej. Materiales).
-/// Mismo patrón que _AvisosRow de PadreShell.
-class _ModuloRowAncho extends StatelessWidget {
-  const _ModuloRowAncho({required this.icon, required this.label, required this.subtitle});
-
-  final IconData icon;
-  final String label;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.4);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: muted.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(icon, color: muted, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: muted)),
-                const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(fontSize: 12, color: muted)),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: theme.dividerColor.withValues(alpha: 0.3)),
-            ),
-            child: Text(
-              'Próximamente',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: muted),
-            ),
-          ),
-        ],
       ),
     );
   }
