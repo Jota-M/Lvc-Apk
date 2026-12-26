@@ -371,10 +371,94 @@ class PermisosHijoResponse {
   PermisosHijoResponse({required this.solicitudes, required this.paginacion});
 }
 
+/// Materia programada en un día específico según el horario publicado del hijo.
+/// Respuesta de GET /padre/hijos/:estudiante_id/materias-dia?fecha=YYYY-MM-DD.
+class MateriaDiaHijo {
+  final int asignacionDocenteId;
+  final String materiaNombre;
+  final String? horaInicio;
+  final String? horaFin;
+  final String? horariosTexto;
+  final String? aula;
+  final String? docenteNombre;
+
+  const MateriaDiaHijo({
+    required this.asignacionDocenteId,
+    required this.materiaNombre,
+    this.horaInicio,
+    this.horaFin,
+    this.horariosTexto,
+    this.aula,
+    this.docenteNombre,
+  });
+
+  String? get rangoHorario {
+    if (horaInicio != null &&
+        horaInicio!.isNotEmpty &&
+        horaFin != null &&
+        horaFin!.isNotEmpty) {
+      return '$horaInicio – $horaFin';
+    }
+    if (horariosTexto != null && horariosTexto!.isNotEmpty) {
+      return horariosTexto;
+    }
+    return null;
+  }
+
+  factory MateriaDiaHijo.fromJson(Map<String, dynamic> json) => MateriaDiaHijo(
+    asignacionDocenteId: _toInt(json['asignacion_docente_id']),
+    materiaNombre: (json['materia_nombre'] ?? '').toString().trim(),
+    horaInicio: json['hora_inicio']?.toString(),
+    horaFin: json['hora_fin']?.toString(),
+    horariosTexto: json['horarios_texto']?.toString(),
+    aula: json['aula']?.toString(),
+    docenteNombre: (json['docente_nombre']?.toString().trim().isEmpty ?? true)
+        ? null
+        : json['docente_nombre'].toString().trim(),
+  );
+}
+
+class MateriasDiaResponse {
+  final String fecha;
+  final int diaSemana;
+  final String diaSemanaNombre;
+  final bool tieneHorarioPublicado;
+  final bool esDomingo;
+  final String? mensaje;
+  final List<MateriaDiaHijo> materias;
+
+  const MateriasDiaResponse({
+    required this.fecha,
+    required this.diaSemana,
+    required this.diaSemanaNombre,
+    required this.tieneHorarioPublicado,
+    required this.esDomingo,
+    this.mensaje,
+    required this.materias,
+  });
+
+  bool get sinClases =>
+      esDomingo || (tieneHorarioPublicado && materias.isEmpty);
+
+  factory MateriasDiaResponse.fromJson(Map<String, dynamic> json) =>
+      MateriasDiaResponse(
+        fecha: json['fecha']?.toString() ?? '',
+        diaSemana: _toInt(json['dia_semana']),
+        diaSemanaNombre: json['dia_semana_nombre']?.toString() ?? '',
+        tieneHorarioPublicado: json['tiene_horario_publicado'] == true,
+        esDomingo: json['es_domingo'] == true,
+        mensaje: json['mensaje']?.toString(),
+        materias: (json['materias'] as List? ?? const [])
+            .map((e) => MateriaDiaHijo.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
 /// Body para POST /asistencia/permisos.
 class CrearPermisoDTO {
   final int estudianteId;
   final int? asignacionDocenteId;
+  final List<int>? asignacionDocenteIds;
   final String fechaAusencia; // YYYY-MM-DD
   final bool esDiaCompleto;
   final String? horaInicio; // HH:mm
@@ -385,6 +469,7 @@ class CrearPermisoDTO {
   CrearPermisoDTO({
     required this.estudianteId,
     this.asignacionDocenteId,
+    this.asignacionDocenteIds,
     required this.fechaAusencia,
     required this.esDiaCompleto,
     this.horaInicio,
@@ -393,14 +478,22 @@ class CrearPermisoDTO {
     this.descripcion,
   });
 
-  Map<String, dynamic> toJson() => {
-    'estudiante_id': estudianteId,
-    if (asignacionDocenteId != null) 'asignacion_docente_id': asignacionDocenteId,
-    'fecha_ausencia': fechaAusencia,
-    'es_dia_completo': esDiaCompleto,
-    if (!esDiaCompleto && horaInicio != null) 'hora_inicio': horaInicio,
-    if (!esDiaCompleto && horaFin != null) 'hora_fin': horaFin,
-    'motivo': motivo,
-    if (descripcion != null && descripcion!.isNotEmpty) 'descripcion': descripcion,
-  };
+  Map<String, dynamic> toJson() {
+    final tieneMultiples =
+        asignacionDocenteIds != null && asignacionDocenteIds!.isNotEmpty;
+    return {
+      'estudiante_id': estudianteId,
+      if (tieneMultiples)
+        'asignacion_docente_ids': asignacionDocenteIds
+      else if (asignacionDocenteId != null)
+        'asignacion_docente_id': asignacionDocenteId,
+      'fecha_ausencia': fechaAusencia,
+      'es_dia_completo': esDiaCompleto,
+      if (!esDiaCompleto && horaInicio != null) 'hora_inicio': horaInicio,
+      if (!esDiaCompleto && horaFin != null) 'hora_fin': horaFin,
+      'motivo': motivo,
+      if (descripcion != null && descripcion!.isNotEmpty)
+        'descripcion': descripcion,
+    };
+  }
 }

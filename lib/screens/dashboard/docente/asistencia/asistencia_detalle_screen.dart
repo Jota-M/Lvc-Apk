@@ -49,7 +49,7 @@ class AsistenciaDetalleScreen extends StatelessWidget {
           children: [
             _PaseListaTab(asignacion: asignacion, fecha: fecha),
             _ResumenTab(asignacionId: asignacion.asignacionId),
-            _PermisosTab(asignacionId: asignacion.asignacionId),
+            _PermisosTab(asignacionId: asignacion.asignacionId, fecha: fecha),
           ],
         ),
       ),
@@ -121,6 +121,7 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
               .toList();
 
     final completo = state.porcentajeCompletado == 100;
+    final noProgramada = state.sinClaseProgramada;
 
     return Column(
       children: [
@@ -128,6 +129,102 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
+              if (noProgramada) ...[
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            color: Color(0xFFD97706),
+                            size: 18,
+                          ),
+                          SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Sin clase programada según el horario oficial',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12.5,
+                                color: Color(0xFFD97706),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (state.mensajeHorario != null &&
+                          state.mensajeHorario!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          state.mensajeHorario!,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                      if (state.diasPermitidos.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Días con clase: ${state.diasPermitidos.join(', ')}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ] else if (state.tieneClaseProgramada == true &&
+                  state.horariosDia != null &&
+                  state.horariosDia!.isNotEmpty) ...[
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Clase: ${state.horariosDia!}'
+                          '${state.aulaDia != null && state.aulaDia!.isNotEmpty ? ' · Aula ${state.aulaDia!}' : ''}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               // Progreso
               Container(
                 padding: const EdgeInsets.all(14),
@@ -210,10 +307,15 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                       .map(
                         (cfg) => Padding(
                           padding: const EdgeInsets.only(right: 6),
-                          child: _ChipEstadoAccion(
-                            label: cfg.$1.labelCorto,
-                            color: cfg.$2,
-                            onTap: () => notifier.marcarTodos(cfg.$1),
+                          child: Opacity(
+                            opacity: noProgramada ? 0.4 : 1,
+                            child: _ChipEstadoAccion(
+                              label: cfg.$1.labelCorto,
+                              color: cfg.$2,
+                              onTap: noProgramada
+                                  ? null
+                                  : () => notifier.marcarTodos(cfg.$1),
+                            ),
                           ),
                         ),
                       ),
@@ -234,6 +336,7 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                 numero: i + 1,
                 est: est,
                 estadoActual: marcacion?.estado,
+                disabled: noProgramada,
                 onMarcar: (estado) =>
                     notifier.marcar(est.matriculaId, estado: estado),
               );
@@ -262,7 +365,7 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                 ),
               ),
               FilledButton.icon(
-                onPressed: state.isSaving || state.marcados == 0
+                onPressed: state.isSaving || state.marcados == 0 || noProgramada
                     ? null
                     : () async {
                         final ok = await notifier.guardar(
@@ -270,6 +373,16 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                           widget.fecha,
                         );
                         if (ok && context.mounted) {
+                          ref.invalidate(
+                            reporteClaseProvider(widget.asignacion.asignacionId),
+                          );
+                          ref.invalidate(
+                            misAsignacionesProvider(widget.fecha),
+                          );
+                          notifier.cargar(
+                            widget.asignacion.asignacionId,
+                            widget.fecha,
+                          );
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Lista guardada correctamente'),
@@ -300,7 +413,9 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                 label: Text(
                   state.isSaving
                       ? 'Guardando...'
-                      : 'Guardar (${state.marcados})',
+                      : noProgramada
+                          ? 'Día sin clase'
+                          : 'Guardar (${state.marcados})',
                 ),
               ),
             ],
@@ -319,7 +434,7 @@ class _ChipEstadoAccion extends StatelessWidget {
   });
   final String label;
   final Color color;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -352,16 +467,41 @@ class _FilaEstudiante extends StatelessWidget {
     required this.est,
     required this.estadoActual,
     required this.onMarcar,
+    this.disabled = false,
   });
   final int numero;
   final EstudianteDia est;
   final EstadoAsistencia? estadoActual;
   final void Function(EstadoAsistencia?) onMarcar;
+  final bool disabled;
+
+  String _etiquetaPermiso() {
+    final motivoTexto = est.permisoMotivo != null
+        ? (motivosPermiso[est.permisoMotivo] ?? est.permisoMotivo!)
+        : null;
+    final horario = est.permisoEsDiaCompleto
+        ? 'Día completo'
+        : (est.permisoHoraInicio != null && est.permisoHoraFin != null
+            ? '${est.permisoHoraInicio}–${est.permisoHoraFin}'
+            : null);
+    final partes = <String>[
+      'Con permiso',
+      ?motivoTexto,
+      ?horario,
+      if (est.permisoCodigo != null && est.permisoCodigo!.isNotEmpty)
+        est.permisoCodigo!,
+    ];
+    return partes.join(' · ');
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = _colorEstado(estadoActual);
+    final tienePermiso =
+        est.tienePermisoAprobado || est.solicitudPermisoId != null;
+    const azulPermiso = Color(0xFF2563EB);
+
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -423,6 +563,44 @@ class _FilaEstudiante extends StatelessWidget {
                         color: Colors.grey,
                       ),
                     ),
+                    if (tienePermiso) ...[
+                      const SizedBox(height: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: azulPermiso.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: azulPermiso.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.verified_outlined,
+                              size: 13,
+                              color: azulPermiso,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                _etiquetaPermiso(),
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: azulPermiso,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -435,30 +613,35 @@ class _FilaEstudiante extends StatelessWidget {
               final selected = estadoActual == cfg.$1;
               return Padding(
                 padding: const EdgeInsets.only(left: 5),
-                child: InkWell(
-                  onTap: () => onMarcar(selected ? null : cfg.$1),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      color: selected
-                          ? cfg.$2.withValues(alpha: 0.15)
-                          : theme.dividerColor.withValues(alpha: 0.06),
-                      border: Border.all(
-                        color: selected ? cfg.$2 : Colors.transparent,
-                        width: 1.4,
+                child: Opacity(
+                  opacity: disabled ? 0.38 : 1,
+                  child: InkWell(
+                    onTap: disabled
+                        ? null
+                        : () => onMarcar(selected ? null : cfg.$1),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 6,
                       ),
-                    ),
-                    child: Text(
-                      cfg.$1.labelCorto,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: selected ? cfg.$2 : Colors.grey,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        color: selected
+                            ? cfg.$2.withValues(alpha: 0.15)
+                            : theme.dividerColor.withValues(alpha: 0.06),
+                        border: Border.all(
+                          color: selected ? cfg.$2 : Colors.transparent,
+                          width: 1.4,
+                        ),
+                      ),
+                      child: Text(
+                        cfg.$1.labelCorto,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: selected ? cfg.$2 : Colors.grey,
+                        ),
                       ),
                     ),
                   ),
@@ -991,54 +1174,105 @@ class _FilaRegistroEditableState extends State<_FilaRegistroEditable> {
 
 // ═══════════════════════════════════════ PERMISOS ════════════════════════
 
-class _PermisosTab extends ConsumerWidget {
-  const _PermisosTab({required this.asignacionId});
+class _PermisosTab extends ConsumerStatefulWidget {
+  const _PermisosTab({required this.asignacionId, required this.fecha});
   final int asignacionId;
+  final String fecha;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final permisosAsync = ref.watch(permisosPendientesProvider(asignacionId));
+  ConsumerState<_PermisosTab> createState() => _PermisosTabState();
+}
 
-    Future<void> aprobar(int id) async {
+class _PermisosTabState extends ConsumerState<_PermisosTab> {
+  int? _procesandoId;
+
+  Future<void> _aprobar(int id) async {
+    setState(() => _procesandoId = id);
+    try {
       await AsistenciaDocenteService.cambiarEstadoPermiso(
         id: id,
         estado: 'aprobada',
       );
-      ref.invalidate(permisosPendientesProvider(asignacionId));
-    }
-
-    Future<void> rechazar(int id) async {
-      final motivoCtrl = TextEditingController();
-      final confirmar = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Rechazar solicitud'),
-          content: TextField(
-            controller: motivoCtrl,
-            maxLines: 3,
-            decoration: const InputDecoration(hintText: 'Motivo del rechazo'),
+      ref.invalidate(permisosPendientesProvider(widget.asignacionId));
+      ref.invalidate(reporteClaseProvider(widget.asignacionId));
+      ref.invalidate(misAsignacionesProvider(widget.fecha));
+      await ref
+          .read(listaDiaProvider.notifier)
+          .cargar(widget.asignacionId, widget.fecha);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Permiso aprobado y reflejado en la asistencia'),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Confirmar'),
-            ),
-          ],
-        ),
-      );
-      if (confirmar == true && motivoCtrl.text.trim().isNotEmpty) {
-        await AsistenciaDocenteService.cambiarEstadoPermiso(
-          id: id,
-          estado: 'rechazada',
-          motivoRechazo: motivoCtrl.text.trim(),
         );
-        ref.invalidate(permisosPendientesProvider(asignacionId));
       }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo aprobar el permiso: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _procesandoId = null);
     }
+  }
+
+  Future<void> _rechazar(int id) async {
+    final motivoCtrl = TextEditingController();
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rechazar solicitud'),
+        content: TextField(
+          controller: motivoCtrl,
+          maxLines: 3,
+          decoration: const InputDecoration(hintText: 'Motivo del rechazo'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Confirmar'),
+          ),
+        ],
+      ),
+    );
+    final motivo = motivoCtrl.text.trim();
+    motivoCtrl.dispose();
+    if (confirmar != true || motivo.isEmpty) return;
+
+    setState(() => _procesandoId = id);
+    try {
+      await AsistenciaDocenteService.cambiarEstadoPermiso(
+        id: id,
+        estado: 'rechazada',
+        motivoRechazo: motivo,
+      );
+      ref.invalidate(permisosPendientesProvider(widget.asignacionId));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Solicitud rechazada')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo rechazar el permiso: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _procesandoId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final permisosAsync = ref.watch(
+      permisosPendientesProvider(widget.asignacionId),
+    );
 
     return permisosAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -1072,7 +1306,7 @@ class _PermisosTab extends ConsumerWidget {
         }
         return RefreshIndicator(
           onRefresh: () async =>
-              ref.invalidate(permisosPendientesProvider(asignacionId)),
+              ref.invalidate(permisosPendientesProvider(widget.asignacionId)),
           child: ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: permisos.length,
@@ -1080,6 +1314,8 @@ class _PermisosTab extends ConsumerWidget {
             itemBuilder: (context, i) {
               final p = permisos[i];
               final motivoLabel = motivosPermiso[p.motivo] ?? p.motivo;
+              final ocupado = _procesandoId == p.id;
+              final esDiaCompletoGeneral = p.asignacionDocenteId == null;
               return Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -1100,7 +1336,18 @@ class _PermisosTab extends ConsumerWidget {
                         fontSize: 13.5,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    if (p.nombrePadre != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Tutor: ${p.nombrePadre!}'
+                        '${p.padreTelefono != null && p.padreTelefono!.isNotEmpty ? ' · ${p.padreTelefono!}' : ''}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -1115,6 +1362,15 @@ class _PermisosTab extends ConsumerWidget {
                         Chip(
                           label: Text(
                             p.fechaAusencia,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        Chip(
+                          label: Text(
+                            esDiaCompletoGeneral
+                                ? 'Día completo'
+                                : (p.materiaNombre ?? 'Materia puntual'),
                             style: const TextStyle(fontSize: 11),
                           ),
                           visualDensity: VisualDensity.compact,
@@ -1136,8 +1392,17 @@ class _PermisosTab extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: FilledButton.icon(
-                            onPressed: () => aprobar(p.id),
-                            icon: const Icon(Icons.check, size: 16),
+                            onPressed: ocupado ? null : () => _aprobar(p.id),
+                            icon: ocupado
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.check, size: 16),
                             label: const Text('Aprobar'),
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFF10B981),
@@ -1147,7 +1412,7 @@ class _PermisosTab extends ConsumerWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () => rechazar(p.id),
+                            onPressed: ocupado ? null : () => _rechazar(p.id),
                             icon: const Icon(
                               Icons.close,
                               size: 16,

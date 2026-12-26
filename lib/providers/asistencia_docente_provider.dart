@@ -1,4 +1,5 @@
 // providers/asistencia_docente_provider.dart
+import 'package:dio/dio.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../models/asistencia_docente.dart';
 import '../services/asistencia_docente_service.dart';
@@ -25,6 +26,11 @@ class ListaDiaState {
   final bool isSaving;
   final List<EstudianteDia> lista;
   final Map<int, RegistroMasivoItem> marcaciones; // key: matricula_id
+  final bool? tieneClaseProgramada;
+  final String? mensajeHorario;
+  final List<String> diasPermitidos;
+  final String? horariosDia;
+  final String? aulaDia;
   final String? error;
 
   ListaDiaState({
@@ -32,9 +38,15 @@ class ListaDiaState {
     this.isSaving = false,
     this.lista = const [],
     this.marcaciones = const {},
+    this.tieneClaseProgramada,
+    this.mensajeHorario,
+    this.diasPermitidos = const [],
+    this.horariosDia,
+    this.aulaDia,
     this.error,
   });
 
+  bool get sinClaseProgramada => tieneClaseProgramada == false;
   int get marcados => marcaciones.length;
   int get porcentajeCompletado =>
       lista.isEmpty ? 0 : ((marcados / lista.length) * 100).round();
@@ -44,6 +56,11 @@ class ListaDiaState {
     bool? isSaving,
     List<EstudianteDia>? lista,
     Map<int, RegistroMasivoItem>? marcaciones,
+    bool? tieneClaseProgramada,
+    String? mensajeHorario,
+    List<String>? diasPermitidos,
+    String? horariosDia,
+    String? aulaDia,
     String? error,
   }) {
     return ListaDiaState(
@@ -51,6 +68,11 @@ class ListaDiaState {
       isSaving: isSaving ?? this.isSaving,
       lista: lista ?? this.lista,
       marcaciones: marcaciones ?? this.marcaciones,
+      tieneClaseProgramada: tieneClaseProgramada ?? this.tieneClaseProgramada,
+      mensajeHorario: mensajeHorario ?? this.mensajeHorario,
+      diasPermitidos: diasPermitidos ?? this.diasPermitidos,
+      horariosDia: horariosDia ?? this.horariosDia,
+      aulaDia: aulaDia ?? this.aulaDia,
       error: error,
     );
   }
@@ -66,19 +88,30 @@ class ListaDiaNotifier extends StateNotifier<ListaDiaState> {
         asignacionDocenteId: asignacionId,
         fecha: fecha,
       );
-      // Pre-cargamos las marcaciones que ya existían (docente vuelve a la
-      // pantalla) para no perder el trabajo ya guardado.
+      // Pre-cargamos las marcaciones ya guardadas y los permisos aprobados
+      // para no perder el trabajo previo ni las justificaciones vigentes.
       final marcaciones = <int, RegistroMasivoItem>{};
       for (final est in res.lista) {
-        if (est.estado != null) {
+        if (est.estado != null || est.tienePermisoAprobado) {
+          final estadoFinal = est.estado ?? EstadoAsistencia.justificado;
           marcaciones[est.matriculaId] = RegistroMasivoItem(
             matriculaId: est.matriculaId,
-            estado: est.estado!,
+            estado: estadoFinal,
+            solicitudPermisoId: est.solicitudPermisoId ?? est.permisoId,
+            justificacion: est.justificacion,
             observaciones: est.observaciones,
           );
         }
       }
-      state = ListaDiaState(lista: res.lista, marcaciones: marcaciones);
+      state = ListaDiaState(
+        lista: res.lista,
+        marcaciones: marcaciones,
+        tieneClaseProgramada: res.tieneClaseProgramada,
+        mensajeHorario: res.mensajeHorario,
+        diasPermitidos: res.diasPermitidos,
+        horariosDia: res.horariosDia,
+        aulaDia: res.aulaDia,
+      );
     } catch (e) {
       state = ListaDiaState(error: 'No se pudo cargar la lista: $e');
     }
@@ -90,9 +123,23 @@ class ListaDiaNotifier extends StateNotifier<ListaDiaState> {
       actuales.remove(matriculaId);
     } else {
       final previo = actuales[matriculaId];
+      EstudianteDia? est;
+      for (final item in state.lista) {
+        if (item.matriculaId == matriculaId) {
+          est = item;
+          break;
+        }
+      }
+      final esJustificado = estado == EstadoAsistencia.justificado;
       actuales[matriculaId] = RegistroMasivoItem(
         matriculaId: matriculaId,
         estado: estado,
+        solicitudPermisoId: esJustificado
+            ? (previo?.solicitudPermisoId ?? est?.solicitudPermisoId ?? est?.permisoId)
+            : null,
+        justificacion: esJustificado
+            ? (previo?.justificacion ?? est?.justificacion)
+            : null,
         observaciones: observaciones ?? previo?.observaciones,
       );
     }
@@ -102,12 +149,38 @@ class ListaDiaNotifier extends StateNotifier<ListaDiaState> {
   void marcarTodos(EstadoAsistencia estado) {
     final actuales = <int, RegistroMasivoItem>{};
     for (final est in state.lista) {
-      actuales[est.matriculaId] = RegistroMasivoItem(matriculaId: est.matriculaId, estado: estado);
+      final previo = state.marcaciones[est.matriculaId];
+      final protegidoPorPermiso = est.tienePermisoAprobado ||
+          (previo?.estado == EstadoAsistencia.justificado &&
+              previo?.solicitudPermisoId != null);
+      if (protegidoPorPermiso) {
+        actuales[est.matriculaId] = RegistroMasivoItem(
+          matriculaId: est.matriculaId,
+          estado: EstadoAsistencia.justificado,
+          solicitudPermisoId:
+              previo?.solicitudPermisoId ?? est.solicitudPermisoId ?? est.permisoId,
+          justificacion: previo?.justificacion ?? est.justificacion,
+          observaciones: previo?.observaciones ?? est.observaciones,
+        );
+      } else {
+        actuales[est.matriculaId] = RegistroMasivoItem(
+          matriculaId: est.matriculaId,
+          estado: estado,
+          observaciones: previo?.observaciones,
+        );
+      }
     }
     state = state.copyWith(marcaciones: actuales);
   }
 
   Future<bool> guardar(int asignacionId, String fecha) async {
+    if (state.sinClaseProgramada) {
+      state = state.copyWith(
+        error: state.mensajeHorario ??
+            'No se puede registrar asistencia en un día sin clase programada.',
+      );
+      return false;
+    }
     state = state.copyWith(isSaving: true);
     try {
       await AsistenciaDocenteService.registrarMasivo(
@@ -117,6 +190,15 @@ class ListaDiaNotifier extends StateNotifier<ListaDiaState> {
       );
       state = state.copyWith(isSaving: false);
       return true;
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response?.data['message']?.toString())
+          : null;
+      state = state.copyWith(
+        isSaving: false,
+        error: msg ?? 'No se pudo guardar la asistencia.',
+      );
+      return false;
     } catch (e) {
       state = state.copyWith(isSaving: false, error: 'No se pudo guardar: $e');
       return false;

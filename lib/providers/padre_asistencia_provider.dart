@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'dart:io';
 import '../models/padre_asistencia.dart';
@@ -53,6 +54,17 @@ FutureProvider.family<PermisosHijoResponse, int>((ref, estudianteId) async {
   return PadreAsistenciaService.permisos(estudianteId: estudianteId, estado: estado);
 });
 
+/// Materias programadas del hijo para una fecha específica según su horario.
+final materiasDiaHijoProvider = FutureProvider.autoDispose
+    .family<MateriasDiaResponse, ({int estudianteId, String fecha})>(
+  (ref, arg) async {
+    return PadreAsistenciaService.materiasDia(
+      estudianteId: arg.estudianteId,
+      fecha: arg.fecha,
+    );
+  },
+);
+
 /// Detalle + historial de auditoría de un permiso puntual.
 final detallePermisoProvider =
 FutureProvider.family<(SolicitudPermisoHijo, List<HistorialPermisoItem>), int>((ref, id) async {
@@ -65,24 +77,43 @@ class PermisoActionsNotifier extends StateNotifier<bool> {
   PermisoActionsNotifier(this.ref) : super(false);
 
   final Ref ref;
+  String? ultimoError;
 
   Future<bool> crear(CrearPermisoDTO dto, {File? archivo, required int estudianteId}) async {
+    ultimoError = null;
     state = true;
     try {
       await PadreAsistenciaService.crearPermiso(dto, archivo: archivo);
       ref.invalidate(permisosHijoProvider(estudianteId));
       return true;
+    } on DioException catch (e) {
+      ultimoError = e.response?.data is Map
+          ? e.response?.data['message']?.toString()
+          : null;
+      return false;
+    } catch (e) {
+      ultimoError = e.toString();
+      return false;
     } finally {
       state = false;
     }
   }
 
   Future<bool> cancelar(int solicitudId, {required int estudianteId}) async {
+    ultimoError = null;
     state = true;
     try {
       await PadreAsistenciaService.cancelarPermiso(solicitudId);
       ref.invalidate(permisosHijoProvider(estudianteId));
       return true;
+    } on DioException catch (e) {
+      ultimoError = e.response?.data is Map
+          ? e.response?.data['message']?.toString()
+          : null;
+      return false;
+    } catch (e) {
+      ultimoError = e.toString();
+      return false;
     } finally {
       state = false;
     }

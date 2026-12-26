@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'api_client.dart';
@@ -114,14 +115,33 @@ class PadreAsistenciaService {
     return (solicitud, historial);
   }
 
+  /// GET /padre/hijos/:estudiante_id/materias-dia?fecha=YYYY-MM-DD
+  /// Materias programadas para ese día según el horario publicado del hijo.
+  static Future<MateriasDiaResponse> materiasDia({
+    required int estudianteId,
+    required String fecha,
+  }) async {
+    final response = await ApiClient.instance.get(
+      '/padre/hijos/$estudianteId/materias-dia',
+      queryParameters: {'fecha': fecha},
+    );
+    return MateriasDiaResponse.fromJson(
+      response.data['data'] as Map<String, dynamic>,
+    );
+  }
+
   /// POST /asistencia/permisos
   /// Requiere permiso solicitud_permiso.crear. Sin archivo se manda
   /// JSON puro (igual que en la web: mandar FormData sin multer
   /// configurado del lado esperado rompe el parseo en Express).
   static Future<void> crearPermiso(CrearPermisoDTO dto, {File? archivo}) async {
     if (archivo != null) {
+      final map = Map<String, dynamic>.from(dto.toJson());
+      if (map['asignacion_docente_ids'] is List) {
+        map['asignacion_docente_ids'] = jsonEncode(map['asignacion_docente_ids']);
+      }
       final formData = FormData.fromMap({
-        ...dto.toJson(),
+        ...map,
         'archivo': await MultipartFile.fromFile(archivo.path),
       });
       await ApiClient.instance.post('/asistencia/permisos', data: formData);

@@ -207,6 +207,15 @@ class EstudianteDia {
   final String? horaMarcacion;
   final String? observaciones;
   final int? solicitudPermisoId;
+  final String? justificacion;
+  final bool tienePermisoAprobado;
+  final int? permisoId;
+  final String? permisoCodigo;
+  final String? permisoMotivo;
+  final bool permisoEsDiaCompleto;
+  final String? permisoHoraInicio;
+  final String? permisoHoraFin;
+  final String? permisoDescripcion;
   final int matriculaId;
   final int estudianteId;
   final String estudianteCodigo;
@@ -220,6 +229,15 @@ class EstudianteDia {
     this.horaMarcacion,
     this.observaciones,
     this.solicitudPermisoId,
+    this.justificacion,
+    this.tienePermisoAprobado = false,
+    this.permisoId,
+    this.permisoCodigo,
+    this.permisoMotivo,
+    this.permisoEsDiaCompleto = true,
+    this.permisoHoraInicio,
+    this.permisoHoraFin,
+    this.permisoDescripcion,
     required this.matriculaId,
     required this.estudianteId,
     required this.estudianteCodigo,
@@ -238,6 +256,17 @@ class EstudianteDia {
     horaMarcacion: j['hora_marcacion'],
     observaciones: j['observaciones'],
     solicitudPermisoId: j['solicitud_permiso_id'] == null ? null : _int(j['solicitud_permiso_id']),
+    justificacion: j['justificacion'],
+    tienePermisoAprobado: j['tiene_permiso_aprobado'] == true ||
+        j['permiso_id'] != null ||
+        j['solicitud_permiso_id'] != null,
+    permisoId: j['permiso_id'] == null ? null : _int(j['permiso_id']),
+    permisoCodigo: j['permiso_codigo'],
+    permisoMotivo: j['permiso_motivo'],
+    permisoEsDiaCompleto: j['permiso_es_dia_completo'] ?? true,
+    permisoHoraInicio: j['permiso_hora_inicio'],
+    permisoHoraFin: j['permiso_hora_fin'],
+    permisoDescripcion: j['permiso_descripcion'],
     matriculaId: _int(j['matricula_id']),
     estudianteId: _int(j['estudiante_id']),
     estudianteCodigo: j['estudiante_codigo'] ?? '',
@@ -253,12 +282,22 @@ class ListaDiaResponse {
   final int total;
   final int yaMarcados;
   final int pendientes;
+  final bool? tieneClaseProgramada;
+  final String? mensajeHorario;
+  final List<String> diasPermitidos;
+  final String? horariosDia;
+  final String? aulaDia;
 
   ListaDiaResponse({
     required this.lista,
     required this.total,
     required this.yaMarcados,
     required this.pendientes,
+    this.tieneClaseProgramada,
+    this.mensajeHorario,
+    this.diasPermitidos = const [],
+    this.horariosDia,
+    this.aulaDia,
   });
 
   factory ListaDiaResponse.fromJson(Map<String, dynamic> j) => ListaDiaResponse(
@@ -266,6 +305,16 @@ class ListaDiaResponse {
     total: _int(j['total']),
     yaMarcados: _int(j['ya_marcados']),
     pendientes: _int(j['pendientes']),
+    tieneClaseProgramada: j['tiene_clase_programada'] is bool
+        ? j['tiene_clase_programada'] as bool
+        : null,
+    mensajeHorario: j['mensaje_horario'] as String?,
+    diasPermitidos: (j['dias_permitidos'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        const [],
+    horariosDia: j['horarios_dia'] as String?,
+    aulaDia: j['aula_dia'] as String?,
   );
 }
 
@@ -438,6 +487,8 @@ class SolicitudPermiso {
   final int id;
   final String codigoSolicitud;
   final int estudianteId;
+  final int? asignacionDocenteId;
+  final String? materiaNombre;
   final String fechaAusencia;
   final bool esDiaCompleto;
   final String? horaInicio;
@@ -449,11 +500,16 @@ class SolicitudPermiso {
   final String? estudianteNombres;
   final String? estudianteApellidos;
   final String? estudianteCodigo;
+  final String? padreNombres;
+  final String? padreApellidos;
+  final String? padreTelefono;
 
   SolicitudPermiso({
     required this.id,
     required this.codigoSolicitud,
     required this.estudianteId,
+    this.asignacionDocenteId,
+    this.materiaNombre,
     required this.fechaAusencia,
     required this.esDiaCompleto,
     this.horaInicio,
@@ -465,14 +521,26 @@ class SolicitudPermiso {
     this.estudianteNombres,
     this.estudianteApellidos,
     this.estudianteCodigo,
+    this.padreNombres,
+    this.padreApellidos,
+    this.padreTelefono,
   });
 
   String get nombreEstudiante => '${estudianteApellidos ?? ''}, ${estudianteNombres ?? ''}';
+
+  String? get nombrePadre {
+    final full = '${padreNombres ?? ''} ${padreApellidos ?? ''}'.trim();
+    return full.isEmpty ? null : full;
+  }
 
   factory SolicitudPermiso.fromJson(Map<String, dynamic> j) => SolicitudPermiso(
     id: _int(j['id']),
     codigoSolicitud: j['codigo_solicitud'] ?? '',
     estudianteId: _int(j['estudiante_id']),
+    asignacionDocenteId: j['asignacion_docente_id'] == null
+        ? null
+        : _int(j['asignacion_docente_id']),
+    materiaNombre: j['materia_nombre'],
     fechaAusencia: j['fecha_ausencia'] ?? '',
     esDiaCompleto: j['es_dia_completo'] ?? true,
     horaInicio: j['hora_inicio'],
@@ -484,6 +552,9 @@ class SolicitudPermiso {
     estudianteNombres: j['estudiante_nombres'],
     estudianteApellidos: j['estudiante_apellidos'],
     estudianteCodigo: j['estudiante_codigo'],
+    padreNombres: j['padre_nombres'],
+    padreApellidos: j['padre_apellidos'],
+    padreTelefono: j['padre_telefono'],
   );
 }
 
