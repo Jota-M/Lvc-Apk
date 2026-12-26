@@ -467,7 +467,12 @@ class _SeguimientoModuloCard extends ConsumerWidget {
       badgeColor: badgeColor,
       style: ModuloCardStyle.obsidian,
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const SeguimientoScreen()),
+        MaterialPageRoute(
+          builder: (_) => SeleccionarHijoScreen(
+            titulo: 'Seguimiento',
+            destino: (hijo) => SeguimientoScreen(hijoInicial: hijo),
+          ),
+        ),
       ),
     );
   }

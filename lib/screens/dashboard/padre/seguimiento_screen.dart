@@ -41,7 +41,9 @@ enum _FiltroNivel { todos, noLeidos, urgente, requiereAtencion, informativo }
 /// hijo con chips (solo si hay más de uno) + panel de observaciones del
 /// hijo activo, sin pantalla intermedia de "elegí un hijo".
 class SeguimientoScreen extends ConsumerStatefulWidget {
-  const SeguimientoScreen({super.key});
+  const SeguimientoScreen({super.key, this.hijoInicial});
+
+  final Hijo? hijoInicial;
 
   @override
   ConsumerState<SeguimientoScreen> createState() => _SeguimientoScreenState();
@@ -51,40 +53,68 @@ class _SeguimientoScreenState extends ConsumerState<SeguimientoScreen> {
   int? _hijoActivoId;
 
   @override
+  void initState() {
+    super.initState();
+    _hijoActivoId = widget.hijoInicial?.estudianteId;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final hijosAsync = ref.watch(hijosProvider);
+    final hijoFijo = widget.hijoInicial;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Seguimiento')),
-      body: hijosAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('No se pudo cargar: $e', textAlign: TextAlign.center)),
-        data: (hijos) {
-          if (hijos.isEmpty) {
-            return const Center(child: Text('No hay hijos vinculados a tu cuenta.'));
-          }
-          _hijoActivoId ??= hijos.first.estudianteId;
-          final hijoActivo = hijos.firstWhere(
-                (h) => h.estudianteId == _hijoActivoId,
-            orElse: () => hijos.first,
-          );
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (hijos.length > 1) ...[
-                _SelectorHijo(
-                  hijos: hijos,
-                  activoId: hijoActivo.estudianteId,
-                  onSeleccionar: (id) => setState(() => _hijoActivoId = id),
-                ),
-                const SizedBox(height: 16),
-              ],
-              _PanelObservaciones(hijo: hijoActivo),
-            ],
-          );
-        },
+      appBar: AppBar(
+        title: Text(
+          hijoFijo != null
+              ? 'Seguimiento · ${hijoFijo.nombres}'
+              : 'Seguimiento',
+        ),
       ),
+      body: hijoFijo != null
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                _PanelObservaciones(hijo: hijoFijo),
+              ],
+            )
+          : hijosAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(
+                child: Text(
+                  'No se pudo cargar: $e',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              data: (hijos) {
+                if (hijos.isEmpty) {
+                  return const Center(
+                    child: Text('No hay hijos vinculados a tu cuenta.'),
+                  );
+                }
+                _hijoActivoId ??= hijos.first.estudianteId;
+                final hijoActivo = hijos.firstWhere(
+                  (h) => h.estudianteId == _hijoActivoId,
+                  orElse: () => hijos.first,
+                );
+
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (hijos.length > 1) ...[
+                      _SelectorHijo(
+                        hijos: hijos,
+                        activoId: hijoActivo.estudianteId,
+                        onSeleccionar: (id) =>
+                            setState(() => _hijoActivoId = id),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    _PanelObservaciones(hijo: hijoActivo),
+                  ],
+                );
+              },
+            ),
     );
   }
 }
