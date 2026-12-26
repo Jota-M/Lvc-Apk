@@ -3,14 +3,18 @@ import 'api_client.dart';
 import '../models/asistencia_docente.dart';
 
 class AsistenciaDocenteService {
-  /// GET /asistencia/mis-asignaciones?fecha=YYYY-MM-DD
+  /// GET /asistencia/mis-asignaciones?fecha=YYYY-MM-DD&solo_del_dia=true|false
   /// El docente autenticado ve sus materias del día con el resumen de marcado.
   static Future<List<AsignacionDocente>> misAsignaciones({
     String? fecha,
+    bool soloDelDia = false,
   }) async {
     final response = await ApiClient.instance.get(
       '/asistencia/mis-asignaciones',
-      queryParameters: {'fecha': ?fecha},
+      queryParameters: {
+        'fecha': ?fecha,
+        'solo_del_dia': soloDelDia ? 'true' : 'false',
+      },
     );
     final asignaciones = response.data['data']['asignaciones'] as List;
     return asignaciones

@@ -24,6 +24,7 @@ class AsistenciaScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fecha = ref.watch(fechaAsistenciaProvider);
+    final soloDelDia = ref.watch(soloDelDiaAsistenciaProvider);
     final asignacionesAsync = ref.watch(misAsignacionesProvider(fecha));
     final theme = Theme.of(context);
     final gradient = LinearGradient(colors: [theme.colorScheme.primary, theme.colorScheme.secondary]);
@@ -50,7 +51,47 @@ class AsistenciaScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             _SelectorFecha(fecha: fecha, gradient: gradient, onTap: elegirFecha),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                ChoiceChip(
+                  label: const Text('Clases del día'),
+                  selected: soloDelDia,
+                  onSelected: (_) =>
+                      ref.read(soloDelDiaAsistenciaProvider.notifier).state = true,
+                  selectedColor: theme.colorScheme.primary.withValues(alpha: 0.16),
+                  side: BorderSide(
+                    color: soloDelDia
+                        ? theme.colorScheme.primary
+                        : theme.dividerColor.withValues(alpha: 0.4),
+                  ),
+                  labelStyle: TextStyle(
+                    fontSize: 12,
+                    fontWeight: soloDelDia ? FontWeight.w800 : FontWeight.w600,
+                    color: soloDelDia ? theme.colorScheme.primary : null,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: const Text('Todas'),
+                  selected: !soloDelDia,
+                  onSelected: (_) =>
+                      ref.read(soloDelDiaAsistenciaProvider.notifier).state = false,
+                  selectedColor: theme.colorScheme.primary.withValues(alpha: 0.16),
+                  side: BorderSide(
+                    color: !soloDelDia
+                        ? theme.colorScheme.primary
+                        : theme.dividerColor.withValues(alpha: 0.4),
+                  ),
+                  labelStyle: TextStyle(
+                    fontSize: 12,
+                    fontWeight: !soloDelDia ? FontWeight.w800 : FontWeight.w600,
+                    color: !soloDelDia ? theme.colorScheme.primary : null,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             asignacionesAsync.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
@@ -62,6 +103,43 @@ class AsistenciaScreen extends ConsumerWidget {
               ),
               data: (asignaciones) {
                 if (asignaciones.isEmpty) {
+                  if (soloDelDia) {
+                    return Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: theme.colorScheme.primary.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.event_busy_outlined,
+                            size: 36,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'No tenés clases programadas para esta fecha',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          TextButton(
+                            onPressed: () => ref
+                                .read(soloDelDiaAsistenciaProvider.notifier)
+                                .state = false,
+                            child: const Text('Ver todas mis materias'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -180,6 +258,31 @@ class _AsignacionCard extends StatelessWidget {
                       '${asignacion.gradoNombre} "${asignacion.paraleloNombre}" · ${asignacion.turnoNombre}',
                       style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
                     ),
+                    if (asignacion.horariosDia != null &&
+                        asignacion.horariosDia!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 12,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              asignacion.horariosDia!,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -209,7 +312,11 @@ class _AsignacionCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _EstadoChip(completada: completada, gradient: gradient),
+                      _EstadoChip(
+                        completada: completada,
+                        sinClaseHoy: asignacion.tieneClaseHoy == false,
+                        gradient: gradient,
+                      ),
                       Text('${asignacion.totalMarcados} / ${asignacion.totalEstudiantes} marcados',
                           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
                     ],
@@ -257,15 +364,35 @@ class _AsignacionCard extends StatelessWidget {
 }
 
 class _EstadoChip extends StatelessWidget {
-  const _EstadoChip({required this.completada, required this.gradient});
+  const _EstadoChip({
+    required this.completada,
+    required this.gradient,
+    this.sinClaseHoy = false,
+  });
   final bool completada;
+  final bool sinClaseHoy;
   final Gradient gradient;
 
   @override
   Widget build(BuildContext context) {
     const verde = Color(0xFF10B981);
+    const ambar = Color(0xFFD97706);
     final theme = Theme.of(context);
-    final color = completada ? verde : theme.colorScheme.primary;
+    final color = completada
+        ? verde
+        : sinClaseHoy
+            ? ambar
+            : theme.colorScheme.primary;
+    final icono = completada
+        ? Icons.check_circle
+        : sinClaseHoy
+            ? Icons.calendar_today_outlined
+            : Icons.radio_button_unchecked;
+    final texto = completada
+        ? 'Lista pasada'
+        : sinClaseHoy
+            ? 'Sin clase hoy'
+            : 'Pendiente';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -276,10 +403,12 @@ class _EstadoChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(completada ? Icons.check_circle : Icons.radio_button_unchecked, size: 13, color: color),
+          Icon(icono, size: 13, color: color),
           const SizedBox(width: 4),
-          Text(completada ? 'Lista pasada' : 'Pendiente',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+          Text(
+            texto,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+          ),
         ],
       ),
     );

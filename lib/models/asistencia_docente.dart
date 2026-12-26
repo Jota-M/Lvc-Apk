@@ -137,6 +137,10 @@ class AsignacionDocente {
   final int justificados;
   final int faltasParciales;
   final bool asistenciaCompleta;
+  final bool? tieneClaseHoy;
+  final String? horariosDia;
+  final String? aulaDia;
+  final String? diasTexto;
 
   AsignacionDocente({
     required this.asignacionId,
@@ -165,6 +169,10 @@ class AsignacionDocente {
     required this.justificados,
     required this.faltasParciales,
     required this.asistenciaCompleta,
+    this.tieneClaseHoy,
+    this.horariosDia,
+    this.aulaDia,
+    this.diasTexto,
   });
 
   double get porcentajeMarcado =>
@@ -197,6 +205,12 @@ class AsignacionDocente {
     justificados: _int(j['justificados']),
     faltasParciales: _int(j['faltas_parciales']),
     asistenciaCompleta: j['asistencia_completa'] ?? false,
+    tieneClaseHoy: j['tiene_clase_hoy'] is bool
+        ? j['tiene_clase_hoy'] as bool
+        : null,
+    horariosDia: j['horarios_dia'] as String?,
+    aulaDia: j['aula_dia'] as String?,
+    diasTexto: j['dias_texto'] as String?,
   );
 }
 

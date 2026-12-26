@@ -11,10 +11,17 @@ String _hoy() => DateUtilsBolivia.hoyIso();
 /// Compartida entre la lista y el detalle vía query param, igual que en la web.
 final fechaAsistenciaProvider = StateProvider<String>((ref) => _hoy());
 
+/// Filtro para mostrar únicamente las materias con clase programada ese día.
+final soloDelDiaAsistenciaProvider = StateProvider<bool>((ref) => true);
+
 /// GET /asistencia/mis-asignaciones para una fecha dada.
 final misAsignacionesProvider =
     FutureProvider.autoDispose.family<List<AsignacionDocente>, String>((ref, fecha) async {
-  return AsistenciaDocenteService.misAsignaciones(fecha: fecha);
+  final soloDelDia = ref.watch(soloDelDiaAsistenciaProvider);
+  return AsistenciaDocenteService.misAsignaciones(
+    fecha: fecha,
+    soloDelDia: soloDelDia,
+  );
 });
 
 /// ── Pase de lista ───────────────────────────────────────────────────────
