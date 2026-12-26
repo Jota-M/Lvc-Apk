@@ -16,6 +16,9 @@ import 'qr_provider.dart';
 import 'qr_multi_provider.dart';
 import 'qr_familiar_provider.dart';
 import 'padre_notas_provider.dart';
+import 'alertas_badge_provider.dart';
+import 'notificacion_provider.dart';
+import 'seguimiento_provider.dart';
 
 class AuthState {
   final Usuario? usuario;
@@ -142,6 +145,9 @@ class AuthNotifier extends Notifier<AuthState> {
     ref.invalidate(boletinHijoProvider);
     ref.invalidate(calificacionesDetalleHijoProvider);
     ref.invalidate(inicialDetalleHijoProvider);
+    ref.invalidate(alertasBadgeProvider);
+    ref.invalidate(bandejaProvider);
+    ref.invalidate(seguimientoBadgeHomeProvider);
   }
 
   String _mensajeError(Object e) {

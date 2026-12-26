@@ -31,11 +31,28 @@ String _tiempoCorto(DateTime fecha) {
 
 /// Avisos institucionales del padre con el estilo visual unificado
 /// (fondo sutil con olas, barra superior minimalista y cards limpias).
-class AlertasScreen extends ConsumerWidget {
+class AlertasScreen extends ConsumerStatefulWidget {
   const AlertasScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AlertasScreen> createState() => _AlertasScreenState();
+}
+
+class _AlertasScreenState extends ConsumerState<AlertasScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final bandeja = ref.read(bandejaProvider);
+      if (!bandeja.isLoading) {
+        ref.read(bandejaProvider.notifier).refrescar();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final p = SelectorHijosPalette.of(context);
     final bandeja = ref.watch(bandejaProvider);
     final notifier = ref.read(bandejaProvider.notifier);
@@ -150,7 +167,26 @@ class AlertasScreen extends ConsumerWidget {
                                     color: p.accent,
                                   ),
                                 )
-                              : bandeja.notificaciones.isEmpty
+                              : bandeja.error != null &&
+                                      bandeja.notificaciones.isEmpty
+                                  ? LayoutBuilder(
+                                      builder: (context, constraints) =>
+                                          SingleChildScrollView(
+                                        physics:
+                                            const AlwaysScrollableScrollPhysics(),
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            minHeight: constraints.maxHeight,
+                                          ),
+                                          child: SelectorHijosStateCard(
+                                            icon: Icons.cloud_off_rounded,
+                                            mensaje: bandeja.error!,
+                                            onRetry: notifier.refrescar,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : bandeja.notificaciones.isEmpty
                                   ? LayoutBuilder(
                                       builder: (context, constraints) =>
                                           SingleChildScrollView(

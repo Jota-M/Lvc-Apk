@@ -29,16 +29,19 @@ class AlertasBadgeState {
 /// Flutter un Timer.periodic sigue corriendo aunque el usuario minimice.
 class AlertasBadgeNotifier extends Notifier<AlertasBadgeState> with WidgetsBindingObserver {
   Timer? _pollTimer;
+  bool _disposed = false;
   static const _intervaloPolling = Duration(minutes: 5);
 
   @override
   AlertasBadgeState build() {
+    _disposed = false;
     WidgetsBinding.instance.addObserver(this);
     ref.onDispose(() {
+      _disposed = true;
       WidgetsBinding.instance.removeObserver(this);
       _pollTimer?.cancel();
     });
-    _cargar();
+    Future.microtask(_cargar);
     _iniciarPolling();
     return const AlertasBadgeState(isLoading: true);
   }
@@ -59,12 +62,16 @@ class AlertasBadgeNotifier extends Notifier<AlertasBadgeState> with WidgetsBindi
   }
 
   Future<void> _cargar() async {
+    if (_disposed) return;
     try {
       final noLeidas = await NotificacionService.badge();
+      if (_disposed) return;
       state = state.copyWith(noLeidasInstitucional: noLeidas, isLoading: false);
     } catch (_) {
       // fallo puntual de red: no rompemos el badge, se reintenta en el próximo tick
-      state = state.copyWith(isLoading: false);
+      if (!_disposed) {
+        state = state.copyWith(isLoading: false);
+      }
     }
   }
 

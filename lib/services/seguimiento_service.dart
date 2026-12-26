@@ -27,14 +27,14 @@ class SeguimientoService {
   /// GET /seguimiento/padre/observaciones-hijo?matricula_id=&padre_familia_id=&periodo_academico_id=
   static Future<ObservacionesHijoResponse> observacionesHijo({
     required int matriculaId,
-    required int padreFamiliaId,
+    int? padreFamiliaId,
     int? periodoAcademicoId,
   }) async {
     final response = await ApiClient.instance.get(
       '/seguimiento/padre/observaciones-hijo',
       queryParameters: {
         'matricula_id': matriculaId,
-        'padre_familia_id': padreFamiliaId,
+        'padre_familia_id': ?padreFamiliaId,
         'periodo_academico_id': ?periodoAcademicoId,
       },
     );
@@ -47,14 +47,15 @@ class SeguimientoService {
   /// con comentario opcional para el docente.
   static Future<void> acusarRecibo({
     required int observacionPedagogicaId,
-    required int padreFamiliaId,
+    int? padreFamiliaId,
     String? comentario,
   }) async {
     await ApiClient.instance.post(
       '/seguimiento/acuse',
       data: {
         'observacion_pedagogica_id': observacionPedagogicaId,
-        'padre_familia_id': padreFamiliaId,
+        if (padreFamiliaId != null && padreFamiliaId > 0)
+          'padre_familia_id': padreFamiliaId,
         if (comentario != null && comentario.trim().isNotEmpty)
           'comentario_padre': comentario.trim(),
       },

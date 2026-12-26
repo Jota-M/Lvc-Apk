@@ -48,22 +48,35 @@ class Hijo {
     return [primerNombre, apellido].where((p) => p.isNotEmpty).join(' ');
   }
 
-  factory Hijo.fromJson(Map<String, dynamic> json) => Hijo(
-    estudianteId: json['estudiante_id'],
-    estudianteCodigo: json['estudiante_codigo'] ?? '',
-    nombres: json['nombres'] ?? '',
-    apellidos: json['apellidos'] ?? '',
-    fotoUrl: json['foto_url'],
-    grado: json['grado'],
-    paralelo: json['paralelo'],
-    nivel: json['nivel'],
-    totalMensualidades: int.tryParse('${json['total_mensualidades']}') ?? 0,
-    mensualidadesPagadas: int.tryParse('${json['mensualidades_pagadas']}') ?? 0,
-    mensualidadesPendientes: int.tryParse('${json['mensualidades_pendientes']}') ?? 0,
-    matriculaId: json['matricula_id'] == null ? null : int.tryParse('${json['matricula_id']}'),
-    periodoAcademicoId:
-    json['periodo_academico_id'] == null ? null : int.tryParse('${json['periodo_academico_id']}'),
-    padreFamiliaId:
-    json['padre_familia_id'] == null ? null : int.tryParse('${json['padre_familia_id']}'),
-  );
+  factory Hijo.fromJson(
+    Map<String, dynamic> json, {
+    int? defaultPadreFamiliaId,
+  }) {
+    final rawPadreFamiliaId =
+        json['padre_familia_id'] ?? json['padre_id'] ?? defaultPadreFamiliaId;
+    return Hijo(
+      estudianteId: json['estudiante_id'],
+      estudianteCodigo: json['estudiante_codigo'] ?? '',
+      nombres: json['nombres'] ?? '',
+      apellidos: json['apellidos'] ?? '',
+      fotoUrl: json['foto_url'],
+      grado: json['grado'],
+      paralelo: json['paralelo'],
+      nivel: json['nivel'],
+      totalMensualidades: int.tryParse('${json['total_mensualidades']}') ?? 0,
+      mensualidadesPagadas:
+          int.tryParse('${json['mensualidades_pagadas']}') ?? 0,
+      mensualidadesPendientes:
+          int.tryParse('${json['mensualidades_pendientes']}') ?? 0,
+      matriculaId: json['matricula_id'] == null
+          ? null
+          : int.tryParse('${json['matricula_id']}'),
+      periodoAcademicoId: json['periodo_academico_id'] == null
+          ? null
+          : int.tryParse('${json['periodo_academico_id']}'),
+      padreFamiliaId: rawPadreFamiliaId == null
+          ? null
+          : int.tryParse('$rawPadreFamiliaId'),
+    );
+  }
 }

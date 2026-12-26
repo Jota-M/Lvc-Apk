@@ -10,8 +10,23 @@ import '../models/solicitud_factura.dart';
 class PadrePagosService {
   static Future<List<Hijo>> obtenerHijos() async {
     final response = await ApiClient.instance.get('/padre-p/hijos');
-    final hijos = response.data['data']['hijos'] as List;
-    return hijos.map((h) => Hijo.fromJson(h)).toList();
+    final data = response.data['data'] as Map<String, dynamic>;
+    final rawPadreFamiliaId = data['padre_familia_id'] ??
+        data['padre_id'] ??
+        (data['padre'] is Map
+            ? (data['padre']['padre_familia_id'] ?? data['padre']['id'])
+            : null);
+    final padreFamiliaId =
+        rawPadreFamiliaId == null ? null : int.tryParse('$rawPadreFamiliaId');
+    final hijos = data['hijos'] as List;
+    return hijos
+        .map(
+          (h) => Hijo.fromJson(
+            h as Map<String, dynamic>,
+            defaultPadreFamiliaId: padreFamiliaId,
+          ),
+        )
+        .toList();
   }
 
   static Future<List<Mensualidad>> obtenerMensualidades(int estudianteId) async {

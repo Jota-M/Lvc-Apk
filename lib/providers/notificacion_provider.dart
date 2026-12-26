@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../models/notificacion_bandeja.dart';
 import '../services/notificacion_service.dart';
@@ -11,6 +12,7 @@ class BandejaState {
   final bool isLoading;
   final int page;
   final bool hayMas;
+  final String? error;
 
   const BandejaState({
     this.notificaciones = const [],
@@ -18,6 +20,7 @@ class BandejaState {
     this.isLoading = false,
     this.page = 1,
     this.hayMas = false,
+    this.error,
   });
 
   BandejaState copyWith({
@@ -26,29 +29,45 @@ class BandejaState {
     bool? isLoading,
     int? page,
     bool? hayMas,
+    String? error,
+    bool clearError = false,
   }) => BandejaState(
     notificaciones: notificaciones ?? this.notificaciones,
     noLeidas: noLeidas ?? this.noLeidas,
     isLoading: isLoading ?? this.isLoading,
     page: page ?? this.page,
     hayMas: hayMas ?? this.hayMas,
+    error: clearError ? null : (error ?? this.error),
   );
 }
 
 class BandejaNotifier extends Notifier<BandejaState> {
   static const _limit = 20;
+  bool _disposed = false;
+  bool _cargando = false;
+
+  @visibleForTesting
+  Future<BandejaPagina> fetchPagina(int page, int limit) =>
+      NotificacionService.misNotificaciones(page: page, limit: limit);
 
   @override
   BandejaState build() {
-    _cargar();
+    _disposed = false;
+    _cargando = false;
+    ref.onDispose(() => _disposed = true);
+    Future.microtask(() => _cargar(resetPage: true, esInicial: true));
     return const BandejaState(isLoading: true);
   }
 
-  Future<void> _cargar({bool resetPage = true}) async {
+  Future<void> _cargar({bool resetPage = true, bool esInicial = false}) async {
+    if (_disposed) return;
+    if (_cargando) return;
+    _cargando = true;
     final p = resetPage ? 1 : state.page;
-    state = state.copyWith(isLoading: true, page: p);
+    state = state.copyWith(isLoading: true, page: p, clearError: true);
     try {
-      final pagina = await NotificacionService.misNotificaciones(page: p, limit: _limit);
+      final pagina = await fetchPagina(p, _limit);
+      if (_disposed) return;
       state = state.copyWith(
         notificaciones: resetPage
             ? pagina.notificaciones
@@ -56,9 +75,18 @@ class BandejaNotifier extends Notifier<BandejaState> {
         noLeidas: pagina.noLeidas,
         hayMas: pagina.notificaciones.length == _limit,
         isLoading: false,
+        clearError: true,
       );
-    } catch (_) {
-      state = state.copyWith(isLoading: false);
+    } catch (e, st) {
+      debugPrint('BandejaNotifier._cargar error: $e\n$st');
+      if (!_disposed) {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'No se pudieron cargar los avisos.',
+        );
+      }
+    } finally {
+      _cargando = false;
     }
   }
 
@@ -73,6 +101,7 @@ class BandejaNotifier extends Notifier<BandejaState> {
   Future<void> marcarLeido(int notificacionId) async {
     try {
       await NotificacionService.marcarLeido(notificacionId);
+      if (_disposed) return;
       state = state.copyWith(
         notificaciones: state.notificaciones
             .map((n) => n.notificacionId == notificacionId
@@ -90,6 +119,7 @@ class BandejaNotifier extends Notifier<BandejaState> {
   Future<void> marcarTodasLeidas() async {
     try {
       await NotificacionService.marcarTodasLeidas();
+      if (_disposed) return;
       state = state.copyWith(
         notificaciones: state.notificaciones
             .map((n) => n.copyWith(leido: true, leidoEn: n.leidoEn ?? DateTime.now()))
@@ -109,6 +139,6 @@ final bandejaProvider = NotifierProvider<BandejaNotifier, BandejaState>(BandejaN
 /// pantalla, así siempre se ve la info más fresca (foto/adjunto pueden
 /// tardar en subir si la notificación se acaba de mandar).
 final notificacionDetalleProvider =
-FutureProvider.family<NotificacionDetalle, int>((ref, notificacionId) async {
+FutureProvider.autoDispose.family<NotificacionDetalle, int>((ref, notificacionId) async {
   return NotificacionService.obtenerDetalle(notificacionId);
 });

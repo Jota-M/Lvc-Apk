@@ -88,9 +88,12 @@ class _SeguimientoScreenState extends ConsumerState<SeguimientoScreen> {
                 child: hijoFijo != null
                     ? RefreshIndicator(
                         color: p.accent,
-                        onRefresh: () async => ref.invalidate(
-                          observacionesHijoProvider(hijoFijo.estudianteId),
-                        ),
+                        onRefresh: () => ref
+                            .refresh(
+                              observacionesHijoProvider(hijoFijo.estudianteId)
+                                  .future,
+                            )
+                            .then((_) {}, onError: (_) {}),
                         child: ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
@@ -123,11 +126,13 @@ class _SeguimientoScreenState extends ConsumerState<SeguimientoScreen> {
 
                           return RefreshIndicator(
                             color: p.accent,
-                            onRefresh: () async => ref.invalidate(
-                              observacionesHijoProvider(
-                                hijoActivo.estudianteId,
-                              ),
-                            ),
+                            onRefresh: () => ref
+                                .refresh(
+                                  observacionesHijoProvider(
+                                    hijoActivo.estudianteId,
+                                  ).future,
+                                )
+                                .then((_) {}, onError: (_) {}),
                             child: ListView(
                               physics: const AlwaysScrollableScrollPhysics(),
                               padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
@@ -274,10 +279,23 @@ class _PanelObservacionesState extends ConsumerState<_PanelObservaciones> {
   _FiltroNivel _filtro = _FiltroNivel.todos;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(observacionesHijoProvider(widget.hijo.estudianteId));
+    });
+  }
+
+  @override
   void didUpdateWidget(covariant _PanelObservaciones oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.hijo.estudianteId != widget.hijo.estudianteId) {
       _filtro = _FiltroNivel.todos;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.invalidate(observacionesHijoProvider(widget.hijo.estudianteId));
+      });
     }
   }
 
@@ -475,7 +493,7 @@ class _PanelObservacionesState extends ConsumerState<_PanelObservaciones> {
                           child: _ObservacionCard(
                             obs: o,
                             estudianteId: widget.hijo.estudianteId,
-                            padreFamiliaId: widget.hijo.padreFamiliaId ?? 0,
+                            padreFamiliaId: widget.hijo.padreFamiliaId,
                           ),
                         ),
                       )
@@ -497,7 +515,7 @@ class _ObservacionCard extends ConsumerStatefulWidget {
   });
   final ObservacionHijo obs;
   final int estudianteId;
-  final int padreFamiliaId;
+  final int? padreFamiliaId;
 
   @override
   ConsumerState<_ObservacionCard> createState() => _ObservacionCardState();

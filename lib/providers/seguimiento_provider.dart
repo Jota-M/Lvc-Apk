@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../models/hijo.dart';
 import '../models/seguimiento.dart';
@@ -20,13 +21,24 @@ FutureProvider.autoDispose.family<ObservacionesHijoResponse, int>((ref, estudian
     }
   }
 
-  if (hijo == null || hijo.matriculaId == null || hijo.padreFamiliaId == null) {
+  if (hijo == null || hijo.matriculaId == null) {
+    debugPrint(
+      'observacionesHijoProvider($estudianteId): sin hijo o sin matriculaId '
+      '(hijo=${hijo != null}, matriculaId=${hijo?.matriculaId})',
+    );
     return ObservacionesHijoResponse(observaciones: [], total: 0, noLeidas: 0);
+  }
+
+  if (hijo.padreFamiliaId == null) {
+    debugPrint(
+      'observacionesHijoProvider($estudianteId): padreFamiliaId es null; '
+      'se enviará la petición sin padre_familia_id.',
+    );
   }
 
   return SeguimientoService.observacionesHijo(
     matriculaId: hijo.matriculaId!,
-    padreFamiliaId: hijo.padreFamiliaId!,
+    padreFamiliaId: hijo.padreFamiliaId,
     periodoAcademicoId: hijo.periodoAcademicoId,
   );
 });
@@ -48,7 +60,7 @@ Future<void> acusarReciboObservacion(
     WidgetRef ref, {
       required int observacionId,
       required int estudianteId,
-      required int padreFamiliaId,
+      int? padreFamiliaId,
       String? comentario,
     }) async {
   await SeguimientoService.acusarRecibo(
