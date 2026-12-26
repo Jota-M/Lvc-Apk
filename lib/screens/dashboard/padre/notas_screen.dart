@@ -8,6 +8,7 @@ import '../../../providers/padre_notas_provider.dart';
 import '../../../services/padre_notas_service.dart';
 import '../../../utils/pdf_share_helper.dart';
 import '../../../widgets/boletin_detalle_padre_view.dart';
+import '../../../widgets/selector_hijos_layout.dart';
 import '../../../widgets/vista_libreta_escolar.dart';
 
 /// Notas y Boletín del padre — alineado 1:1 con
@@ -151,39 +152,50 @@ class _NotasScreenState extends ConsumerState<NotasScreen> {
 
     final promedioHeader = libretaAsync?.valueOrNull?.resumen.promedioActual;
 
+    final p = SelectorHijosPalette.of(context);
+    final accentIcon = p.isDark ? p.accent : p.accentDark;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Notas y Boletín',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Actualizar',
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: matriculaId == null ? null : _refrescar,
-          ),
-          IconButton(
-            tooltip: 'Descargar Libreta PDF',
-            onPressed:
-                matriculaId == null || _descargandoPdf ? null : _descargarPdf,
-            icon: _descargandoPdf
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: primary,
-                    ),
-                  )
-                : const Icon(Icons.picture_as_pdf_rounded),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PadreModuleTopBar(
+                titulo: 'Notas y Boletín',
+                subtitulo: _vistaDetalle ? 'Vista detallada' : 'Libreta Escolar',
+                actions: [
+                  IconButton(
+                    tooltip: 'Actualizar',
+                    icon: Icon(Icons.refresh_rounded, color: accentIcon),
+                    onPressed: matriculaId == null ? null : _refrescar,
+                  ),
+                  IconButton(
+                    tooltip: 'Descargar Libreta PDF',
+                    onPressed: matriculaId == null || _descargandoPdf
+                        ? null
+                        : _descargarPdf,
+                    icon: _descargandoPdf
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: primary,
+                            ),
+                          )
+                        : Icon(
+                            Icons.picture_as_pdf_rounded,
+                            color: accentIcon,
+                          ),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
           // ── Cabecera compacta del estudiante + chips + selector de vista ──
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
@@ -380,14 +392,10 @@ class _NotasScreenState extends ConsumerState<NotasScreen> {
           // ── Cuerpo ──
           Expanded(
             child: matriculaId == null || periodoAcademicoId == null
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'Este estudiante no tiene una matrícula activa en el período actual.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+                ? const SelectorHijosStateCard(
+                    icon: Icons.school_outlined,
+                    mensaje:
+                        'Tu hijo no tiene una matrícula activa en el período actual.',
                   )
                 : !_vistaDetalle
                     ? _LibretaTab(
@@ -407,6 +415,11 @@ class _NotasScreenState extends ConsumerState<NotasScreen> {
                       ),
           ),
         ],
+      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

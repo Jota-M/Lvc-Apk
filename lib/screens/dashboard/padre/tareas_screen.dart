@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../models/hijo.dart';
 import '../../../models/notas_docente.dart' show dimensionesConfig;
 import '../../../models/padre_tareas.dart';
 import '../../../providers/padre_notas_provider.dart';
 import '../../../providers/padre_tareas_provider.dart';
+import '../../../widgets/selector_hijos_layout.dart';
 
 const _meses = [
   'ene',
@@ -32,10 +32,16 @@ String? _formatFechaCorta(String? f) {
   }
 }
 
-/// Tareas/evaluaciones de un hijo puntual — reusa el mismo selector de
-/// trimestre que NotasScreen (periodosEvaluacionHijoProvider) y replica
-/// el diseño de TareasHijo.tsx: 4 tarjetas de resumen clickeables como
-/// filtro, búsqueda + selector de materia, y lista de cards expandibles.
+String _subtituloHijo(Hijo hijo) {
+  final gradoParalelo = [hijo.grado, hijo.paralelo]
+      .where((e) => e != null && e.trim().isNotEmpty)
+      .join(' - ');
+  return [hijo.nombreCorto, if (gradoParalelo.isNotEmpty) gradoParalelo]
+      .join(' · ');
+}
+
+/// Tareas/evaluaciones de un hijo puntual — mismo estilo visual unificado
+/// que el selector de hijos y asistencia (celeste en claro, ámbar en oscuro).
 class TareasScreen extends ConsumerWidget {
   const TareasScreen({super.key, required this.hijo});
 
@@ -43,23 +49,35 @@ class TareasScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
+    final subtitulo = _subtituloHijo(hijo);
+
     if (hijo.periodoAcademicoId == null || hijo.matriculaId == null) {
       return Scaffold(
-        appBar: AppBar(title: Text('Tareas · ${hijo.nombres}')),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Este estudiante no tiene una matrícula activa en el período actual.',
-              textAlign: TextAlign.center,
+        backgroundColor: p.bgColor,
+        body: SubtleWavesBackdrop(
+          child: SafeArea(
+            child: Column(
+              children: [
+                PadreModuleTopBar(
+                  titulo: 'Tareas',
+                  subtitulo: subtitulo,
+                  trailingIcon: Icons.assignment_rounded,
+                ),
+                const Expanded(
+                  child: SelectorHijosStateCard(
+                    icon: Icons.assignment_late_outlined,
+                    mensaje:
+                        'Tu hijo no tiene una matrícula activa en el período actual.',
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       );
     }
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final marca = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
     final periodosAsync = ref.watch(
       periodosEvaluacionHijoProvider(hijo.periodoAcademicoId!),
     );
@@ -68,85 +86,91 @@ class TareasScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text('Tareas · ${hijo.nombres}')),
-      body: periodosAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) =>
-            Center(child: Text('No se pudieron cargar los trimestres: $e')),
-        data: (periodos) {
-          if (periodos.isEmpty) {
-            return const Center(
-              child: Text('Todavía no hay trimestres configurados.'),
-            );
-          }
-          if (periodoSeleccionado == null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              ref
-                  .read(
-                    periodoSeleccionadoHijoProvider(hijo.estudianteId).notifier,
-                  )
-                  .state = periodos
-                  .first
-                  .id;
-            });
-          }
-
-          return Column(
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: periodos.map((p) {
-                      final activo = p.id == periodoSeleccionado;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(p.nombre),
-                          selected: activo,
-                          selectedColor: marca.withValues(
-                            alpha: isDark ? 0.28 : 0.15,
-                          ),
-                          side: BorderSide(
-                            color: activo
-                                ? marca
-                                : Theme.of(context).dividerColor,
-                          ),
-                          labelStyle: TextStyle(
-                            color: activo ? marca : null,
-                            fontWeight: activo
-                                ? FontWeight.w800
-                                : FontWeight.w500,
-                          ),
-                          onSelected: (_) =>
-                              ref
-                                      .read(
-                                        periodoSeleccionadoHijoProvider(
-                                          hijo.estudianteId,
-                                        ).notifier,
-                                      )
-                                      .state =
-                                  p.id,
-                        ),
-                      );
-                    }).toList(),
+              PadreModuleTopBar(
+                titulo: 'Tareas',
+                subtitulo: subtitulo,
+                trailingIcon: Icons.assignment_rounded,
+              ),
+              Expanded(
+                child: periodosAsync.when(
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: p.accent),
                   ),
+                  error: (e, _) => SelectorHijosStateCard(
+                    icon: Icons.cloud_off_rounded,
+                    mensaje: 'No se pudieron cargar los trimestres.',
+                    onRetry: () => ref.invalidate(
+                      periodosEvaluacionHijoProvider(hijo.periodoAcademicoId!),
+                    ),
+                  ),
+                  data: (periodos) {
+                    if (periodos.isEmpty) {
+                      return const SelectorHijosStateCard(
+                        icon: Icons.calendar_today_outlined,
+                        mensaje: 'Todavía no hay trimestres configurados.',
+                      );
+                    }
+                    if (periodoSeleccionado == null) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        ref
+                            .read(
+                              periodoSeleccionadoHijoProvider(
+                                hijo.estudianteId,
+                              ).notifier,
+                            )
+                            .state = periodos.first.id;
+                      });
+                    }
+
+                    return Column(
+                      children: [
+                        SizedBox(
+                          height: 48,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                            itemCount: periodos.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, i) {
+                              final periodo = periodos[i];
+                              final activo = periodo.id == periodoSeleccionado;
+                              return PadreFilterPill(
+                                label: periodo.nombre,
+                                selected: activo,
+                                onTap: () => ref
+                                    .read(
+                                      periodoSeleccionadoHijoProvider(
+                                        hijo.estudianteId,
+                                      ).notifier,
+                                    )
+                                    .state = periodo.id,
+                              );
+                            },
+                          ),
+                        ),
+                        Expanded(
+                          child: periodoSeleccionado == null
+                              ? const SizedBox.shrink()
+                              : _TareasDelHijo(
+                                  matriculaId: hijo.matriculaId!,
+                                  periodoEvaluacionId: periodoSeleccionado,
+                                  estudianteId: hijo.estudianteId,
+                                ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
-              const Divider(height: 1),
-              Expanded(
-                child: periodoSeleccionado == null
-                    ? const SizedBox.shrink()
-                    : _TareasDelHijo(
-                        matriculaId: hijo.matriculaId!,
-                        periodoEvaluacionId: periodoSeleccionado,
-                        estudianteId: hijo.estudianteId,
-                      ),
-              ),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -165,13 +189,20 @@ class _TareasDelHijo extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
     final tareasAsync = ref.watch(
       tareasHijoProvider((matriculaId, periodoEvaluacionId)),
     );
 
     return tareasAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error al cargar las tareas: $e')),
+      loading: () => Center(child: CircularProgressIndicator(color: p.accent)),
+      error: (e, _) => SelectorHijosStateCard(
+        icon: Icons.error_outline_rounded,
+        mensaje: 'No se pudieron cargar las tareas.',
+        onRetry: () => ref.invalidate(
+          tareasHijoProvider((matriculaId, periodoEvaluacionId)),
+        ),
+      ),
       data: (resp) => _ListaTareas(
         resp: resp,
         estudianteId: estudianteId,
@@ -197,6 +228,7 @@ class _ListaTareas extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
     final filtros = ref.watch(filtrosTareasHijoProvider(estudianteId));
     final notifier = ref.read(filtrosTareasHijoProvider(estudianteId).notifier);
 
@@ -222,11 +254,13 @@ class _ListaTareas extends ConsumerWidget {
     }
 
     return RefreshIndicator(
+      color: p.accent,
       onRefresh: () async => ref.invalidate(
         tareasHijoProvider((matriculaId, periodoEvaluacionId)),
       ),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           _ResumenGrid(
             resumen: resp.resumen,
@@ -237,38 +271,87 @@ class _ListaTareas extends ConsumerWidget {
                   : filtros.copyWith(estado: e);
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
-                child: TextField(
-                  onChanged: (v) =>
-                      notifier.state = filtros.copyWith(busqueda: v),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'Buscar evaluación...',
-                    prefixIcon: const Icon(Icons.search, size: 18),
-                    suffixIcon: filtros.busqueda.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.close, size: 16),
-                            onPressed: () =>
-                                notifier.state = filtros.copyWith(busqueda: ''),
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: p.cardBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: p.isDark
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : p.accent.withValues(alpha: 0.16),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: p.isDark
+                            ? Colors.black.withValues(alpha: 0.30)
+                            : const Color(0xFF0288D1).withValues(alpha: 0.05),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: TextField(
+                    onChanged: (v) =>
+                        notifier.state = filtros.copyWith(busqueda: v),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.titleColor,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      hintText: 'Buscar evaluación...',
+                      hintStyle: TextStyle(
+                        fontSize: 13.5,
+                        color: p.subtitleColor.withValues(alpha: 0.7),
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        size: 20,
+                        color: p.isDark ? p.accent : p.accentDark,
+                      ),
+                      suffixIcon: filtros.busqueda.isNotEmpty
+                          ? IconButton(
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: p.subtitleColor,
+                              ),
+                              onPressed: () => notifier.state =
+                                  filtros.copyWith(busqueda: ''),
+                            )
+                          : null,
                     ),
                   ),
                 ),
               ),
               if (filtros.hayFiltros) ...[
                 const SizedBox(width: 8),
-                IconButton(
-                  tooltip: 'Limpiar filtros',
-                  onPressed: () => notifier.state = FiltrosTareas.vacio,
-                  icon: const Icon(
-                    Icons.filter_alt_off_outlined,
-                    color: Color(0xFFEF4444),
+                Material(
+                  color: const Color(0xFFEF4444).withValues(
+                    alpha: p.isDark ? 0.18 : 0.10,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => notifier.state = FiltrosTareas.vacio,
+                    child: const Padding(
+                      padding: EdgeInsets.all(11),
+                      child: Icon(
+                        Icons.filter_alt_off_rounded,
+                        size: 20,
+                        color: Color(0xFFEF4444),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -302,28 +385,11 @@ class _ListaTareas extends ConsumerWidget {
           ],
           const SizedBox(height: 16),
           if (lista.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.assignment_outlined,
-                    size: 48,
-                    color: Colors.grey.shade400,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    filtros.hayFiltros
-                        ? 'No hay tareas con estos filtros'
-                        : 'No hay evaluaciones publicadas para este trimestre',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+            SelectorHijosStateCard(
+              icon: Icons.assignment_outlined,
+              mensaje: filtros.hayFiltros
+                  ? 'No hay tareas con estos filtros.'
+                  : 'No hay evaluaciones publicadas para este trimestre.',
             )
           else
             ...lista.map((t) => _TarjetaTarea(tarea: t)),
@@ -345,21 +411,7 @@ class _MateriaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final marca = theme.colorScheme.primary;
-    return ChoiceChip(
-      label: Text(label),
-      selected: activo,
-      selectedColor: marca.withValues(
-        alpha: theme.brightness == Brightness.dark ? 0.28 : 0.15,
-      ),
-      side: BorderSide(color: activo ? marca : theme.dividerColor),
-      labelStyle: TextStyle(
-        color: activo ? marca : null,
-        fontWeight: activo ? FontWeight.w800 : FontWeight.w500,
-      ),
-      onSelected: (_) => onTap(),
-    );
+    return PadreFilterPill(label: label, selected: activo, onTap: onTap);
   }
 }
 
@@ -375,6 +427,7 @@ class _ResumenGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     final stats = [
       (EstadoTarea.pendiente, resumen.pendientes),
       (EstadoTarea.atrasado, resumen.atrasados),
@@ -388,45 +441,95 @@ class _ResumenGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
-      childAspectRatio: 2.1,
+      childAspectRatio: 2.05,
       children: stats.map((s) {
         final (estado, valor) = s;
         final cfg = estadoTareaConfig[estado]!;
         final seleccionado = filtroActivo == estado;
-        return InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => onTap(estado),
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: cfg.color.withValues(alpha: seleccionado ? 0.16 : 0.07),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: cfg.color.withValues(alpha: seleccionado ? 0.55 : 0.22),
-                width: seleccionado ? 2 : 1,
+        final borderColor = cfg.color.withValues(
+          alpha: seleccionado ? 0.72 : (p.isDark ? 0.25 : 0.18),
+        );
+
+        return Material(
+          color: seleccionado
+              ? Color.alphaBlend(
+                  cfg.color.withValues(alpha: p.isDark ? 0.16 : 0.08),
+                  p.cardBg,
+                )
+              : p.cardBg,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => onTap(estado),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: borderColor,
+                  width: seleccionado ? 1.8 : 1.0,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: p.isDark
+                        ? Colors.black.withValues(alpha: 0.30)
+                        : cfg.color.withValues(alpha: 0.06),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '$valor',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 24,
-                    color: cfg.color,
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: cfg.color.withValues(
+                        alpha: p.isDark ? 0.20 : 0.12,
+                      ),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Center(
+                      child: Text(
+                        cfg.icono,
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${cfg.label}${valor == 1 ? '' : 's'}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: cfg.color,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$valor',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 21,
+                            height: 1.05,
+                            color: cfg.color,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${cfg.label}${valor == 1 ? '' : 's'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: p.subtitleColor,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -448,6 +551,7 @@ class _TarjetaTareaState extends State<_TarjetaTarea> {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     final t = widget.tarea;
     final cfg = estadoTareaConfig[t.estadoCalculado]!;
     final dimCfg = t.dimensionCodigo != null
@@ -459,22 +563,25 @@ class _TarjetaTareaState extends State<_TarjetaTarea> {
         (t.instrucciones?.isNotEmpty ?? false) ||
         (t.observacionDocente?.isNotEmpty ?? false) ||
         t.notaSobre100 != null;
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final borderColor = _expandido
+        ? cfg.color.withValues(alpha: 0.48)
+        : (p.isDark
+            ? Colors.white.withValues(alpha: 0.14)
+            : p.accent.withValues(alpha: 0.12));
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: cfg.color.withValues(alpha: _expandido ? 0.4 : 0.2),
-        ),
+        color: p.cardBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: borderColor),
         boxShadow: [
           BoxShadow(
-            color: cfg.color.withValues(alpha: isDark ? 0.08 : 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: p.isDark
+                ? Colors.black.withValues(alpha: 0.35)
+                : const Color(0xFF0288D1).withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -484,6 +591,7 @@ class _TarjetaTareaState extends State<_TarjetaTarea> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             InkWell(
+              borderRadius: BorderRadius.circular(12),
               onTap: hayDetalle
                   ? () => setState(() => _expandido = !_expandido)
                   : null,
@@ -494,8 +602,13 @@ class _TarjetaTareaState extends State<_TarjetaTarea> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: cfg.color,
-                      borderRadius: BorderRadius.circular(12),
+                      color: cfg.color.withValues(
+                        alpha: p.isDark ? 0.22 : 0.12,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: cfg.color.withValues(alpha: 0.30),
+                      ),
                     ),
                     child: Center(
                       child: Text(
@@ -516,54 +629,63 @@ class _TarjetaTareaState extends State<_TarjetaTarea> {
                           children: [
                             Text(
                               t.evaluacionNombre,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14.5,
+                                color: p.titleColor,
                               ),
                             ),
                             _Badge(cfg.label, cfg.color),
                             if (t.tipo != null)
                               _Badge(
                                 tiposEvaluacionLabels[t.tipo] ?? t.tipo!,
-                                Colors.grey,
+                                p.subtitleColor,
                                 sutil: true,
                               ),
                           ],
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         Wrap(
                           crossAxisAlignment: WrapCrossAlignment.center,
                           spacing: 6,
+                          runSpacing: 3,
                           children: [
                             Text(
                               t.materiaNombre,
                               style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.grey.shade600,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: p.subtitleColor,
                               ),
                             ),
                             if (dimCfg != null)
                               _Badge(dimCfg.label, Color(dimCfg.colorHex)),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 7),
                         Wrap(
-                          spacing: 12,
+                          spacing: 10,
                           runSpacing: 4,
                           children: [
                             if (t.fechaLimite != null)
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.event, size: 13, color: colorDias),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    '${formatDiasRestantes(t.diasRestantes)} (${_formatFechaCortaLocal(t.fechaLimite)})',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: colorDias,
+                                  Icon(
+                                    Icons.event_rounded,
+                                    size: 13,
+                                    color: colorDias,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      '${formatDiasRestantes(t.diasRestantes)} (${_formatFechaCorta(t.fechaLimite) ?? ''})',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: colorDias,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -575,7 +697,9 @@ class _TarjetaTareaState extends State<_TarjetaTarea> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: cfg.color.withValues(alpha: 0.12),
+                                  color: cfg.color.withValues(
+                                    alpha: p.isDark ? 0.20 : 0.12,
+                                  ),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -593,21 +717,25 @@ class _TarjetaTareaState extends State<_TarjetaTarea> {
                     ),
                   ),
                   Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
                         visualDensity: VisualDensity.compact,
+                        tooltip: 'Ver detalle',
                         icon: Icon(
-                          Icons.open_in_new,
-                          size: 16,
-                          color: cfg.color,
+                          Icons.open_in_new_rounded,
+                          size: 17,
+                          color: p.isDark ? p.accent : p.accentDark,
                         ),
                         onPressed: () => _abrirDetalle(context, t),
                       ),
                       if (hayDetalle)
                         Icon(
-                          _expandido ? Icons.expand_less : Icons.expand_more,
+                          _expandido
+                              ? Icons.expand_less_rounded
+                              : Icons.expand_more_rounded,
                           size: 20,
-                          color: Colors.grey.shade500,
+                          color: p.subtitleColor,
                         ),
                     ],
                   ),
@@ -615,51 +743,66 @@ class _TarjetaTareaState extends State<_TarjetaTarea> {
               ),
             ),
             if (_expandido) ...[
-              const Divider(height: 20),
+              Divider(
+                height: 22,
+                color: p.isDark
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : const Color(0xFFE3ECF5),
+              ),
               if (t.descripcion?.isNotEmpty ?? false) ...[
-                _MiniLabel('Descripción'),
+                const _MiniLabel('Descripción'),
                 Text(
                   t.descripcion!,
-                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: p.subtitleColor,
+                  ),
                 ),
                 const SizedBox(height: 10),
               ],
               if (t.instrucciones?.isNotEmpty ?? false) ...[
-                _MiniLabel('Instrucciones'),
+                const _MiniLabel('Instrucciones'),
                 Text(
                   t.instrucciones!,
-                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: p.subtitleColor,
+                  ),
                 ),
                 const SizedBox(height: 10),
               ],
               if (t.observacionDocente?.isNotEmpty ?? false) ...[
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF3B82F6).withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(10),
+                    color: p.accent.withValues(alpha: p.isDark ? 0.10 : 0.06),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: const Color(0xFF3B82F6).withValues(alpha: 0.2),
+                      color: p.accent.withValues(alpha: 0.25),
                     ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'OBSERVACIÓN DEL DOCENTE',
                         style: TextStyle(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF3B82F6),
+                          letterSpacing: 0.4,
+                          color: p.isDark ? p.accent : p.accentDark,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         '"${t.observacionDocente}"',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontStyle: FontStyle.italic,
+                          color: p.titleColor,
                         ),
                       ),
                     ],
@@ -672,8 +815,6 @@ class _TarjetaTareaState extends State<_TarjetaTarea> {
       ),
     );
   }
-
-  String _formatFechaCortaLocal(String? f) => _formatFechaCorta(f) ?? '';
 
   void _abrirDetalle(BuildContext context, TareaHijo tarea) {
     Navigator.of(
@@ -688,15 +829,16 @@ class _MiniLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 5),
       child: Text(
         texto.toUpperCase(),
         style: TextStyle(
-          fontSize: 9.5,
+          fontSize: 10,
           fontWeight: FontWeight.w800,
-          color: Colors.grey.shade500,
-          letterSpacing: 0.4,
+          color: p.subtitleColor.withValues(alpha: 0.8),
+          letterSpacing: 0.5,
         ),
       ),
     );
@@ -711,20 +853,19 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
       decoration: BoxDecoration(
-        color: sutil
-            ? color.withValues(alpha: 0.08)
-            : color.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(8),
+        color: color.withValues(alpha: sutil ? 0.10 : (isDark ? 0.22 : 0.13)),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w800,
-          color: sutil ? Colors.grey.shade600 : color,
+          color: color,
         ),
       ),
     );
@@ -735,15 +876,14 @@ class _Badge extends StatelessWidget {
 // DETALLE COMPLETO — adjuntos + rúbrica
 // ─────────────────────────────────────────────────────────────
 
-/// Pantalla de detalle de una evaluación puntual, equivalente al Drawer
-/// DetalleEvaluacion.tsx de la web: carga en paralelo el detalle completo
-/// (adjuntos foto/PDF) y la rúbrica, y muestra nota + observación.
+/// Pantalla de detalle de una evaluación puntual con la paleta unificada.
 class DetalleTareaScreen extends ConsumerWidget {
   const DetalleTareaScreen({super.key, required this.tarea});
   final TareaHijo tarea;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
     final cfg = estadoTareaConfig[tarea.estadoCalculado]!;
     final dimCfg = tarea.dimensionCodigo != null
         ? dimensionesConfig[tarea.dimensionCodigo]
@@ -753,216 +893,291 @@ class DetalleTareaScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(tarea.evaluacionNombre)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
             children: [
-              Text(
-                tarea.materiaNombre,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                ),
+              PadreModuleTopBar(
+                titulo: tarea.evaluacionNombre,
+                subtitulo: tarea.materiaNombre,
+                trailingIcon: Icons.assignment_outlined,
               ),
-              if (dimCfg != null) ...[
-                const SizedBox(width: 8),
-                _Badge(dimCfg.label, Color(dimCfg.colorHex)),
-              ],
-              const Spacer(),
-              _Badge(cfg.label, cfg.color),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          detalleAsync.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (_, _) => const SizedBox.shrink(),
-            data: (detalle) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if ((detalle.descripcion?.isNotEmpty ?? false) ||
-                    (detalle.instrucciones?.isNotEmpty ?? false)) ...[
-                  if (detalle.descripcion?.isNotEmpty ?? false) ...[
-                    _MiniLabel('Descripción'),
-                    Text(
-                      detalle.descripcion!,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (detalle.instrucciones?.isNotEmpty ?? false) ...[
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+                  children: [
                     Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF3B82F6).withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(12),
+                        color: p.cardBg,
+                        borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: const Color(0xFF3B82F6).withValues(alpha: 0.2),
+                          color: p.isDark
+                              ? Colors.white.withValues(alpha: 0.14)
+                              : p.accent.withValues(alpha: 0.14),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          const Text(
-                            'INSTRUCCIONES DEL DOCENTE',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF3B82F6),
+                          Expanded(
+                            child: Text(
+                              tarea.materiaNombre,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                                color: p.titleColor,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            detalle.instrucciones!,
-                            style: const TextStyle(fontSize: 13),
-                          ),
+                          if (dimCfg != null) ...[
+                            const SizedBox(width: 8),
+                            _Badge(dimCfg.label, Color(dimCfg.colorHex)),
+                          ],
+                          const SizedBox(width: 8),
+                          _Badge(cfg.label, cfg.color),
                         ],
                       ),
                     ),
                     const SizedBox(height: 16),
-                  ],
-                ],
 
-                if (detalle.fotoUrl != null || detalle.pdfUrl != null) ...[
-                  _MiniLabel('Archivos adjuntos'),
-                  if (detalle.fotoUrl != null) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        detalle.fotoUrl!,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    detalleAsync.when(
+                      loading: () => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 32),
+                        child: Center(
+                          child: CircularProgressIndicator(color: p.accent),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  if (detalle.pdfUrl != null)
-                    OutlinedButton.icon(
-                      onPressed:
-                          () {}, // el link_preview/webview de apertura de PDF ya lo maneja tu app en otros módulos
-                      icon: const Icon(
-                        Icons.picture_as_pdf_outlined,
-                        color: Color(0xFFEF4444),
-                      ),
-                      label: Text(
-                        detalle.pdfNombre ?? 'Abrir PDF de instrucciones',
-                      ),
-                    ),
-                  const SizedBox(height: 16),
-                ],
+                      error: (_, _) => const SizedBox.shrink(),
+                      data: (detalle) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if ((detalle.descripcion?.isNotEmpty ?? false) ||
+                              (detalle.instrucciones?.isNotEmpty ?? false)) ...[
+                            if (detalle.descripcion?.isNotEmpty ?? false) ...[
+                              const _MiniLabel('Descripción'),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: p.cardBg,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: p.isDark
+                                        ? Colors.white.withValues(alpha: 0.14)
+                                        : p.accent.withValues(alpha: 0.12),
+                                  ),
+                                ),
+                                child: Text(
+                                  detalle.descripcion!,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    height: 1.45,
+                                    color: p.titleColor,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            if (detalle.instrucciones?.isNotEmpty ?? false) ...[
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: p.accent.withValues(
+                                    alpha: p.isDark ? 0.10 : 0.06,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: p.accent.withValues(alpha: 0.28),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'INSTRUCCIONES DEL DOCENTE',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.4,
+                                        color: p.isDark
+                                            ? p.accent
+                                            : p.accentDark,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      detalle.instrucciones!,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        height: 1.45,
+                                        color: p.titleColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                          ],
 
-                if (detalle.rubrica.isNotEmpty) ...[
-                  _MiniLabel('Rúbrica de evaluación'),
-                  _TablaRubrica(
-                    criterios: detalle.rubrica,
-                    puntajeMax: tarea.puntajeMaximo,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-              ],
-            ),
-          ),
+                          if (detalle.fotoUrl != null ||
+                              detalle.pdfUrl != null) ...[
+                            const _MiniLabel('Archivos adjuntos'),
+                            if (detalle.fotoUrl != null) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Image.network(
+                                  detalle.fotoUrl!,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            if (detalle.pdfUrl != null)
+                              OutlinedButton.icon(
+                                onPressed: () {},
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFEF4444),
+                                  side: const BorderSide(
+                                    color: Color(0xFFEF4444),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.picture_as_pdf_outlined,
+                                ),
+                                label: Text(
+                                  detalle.pdfNombre ??
+                                      'Abrir PDF de instrucciones',
+                                ),
+                              ),
+                            const SizedBox(height: 16),
+                          ],
 
-          if (tarea.notaSobre100 != null ||
-              (tarea.observacionDocente?.isNotEmpty ?? false)) ...[
-            _MiniLabel('Resultado'),
-            if (tarea.notaSobre100 != null)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: cfg.color,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      '${tarea.notaSobre100}',
-                      style: const TextStyle(
-                        fontSize: 38,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
+                          if (detalle.rubrica.isNotEmpty) ...[
+                            const _MiniLabel('Rúbrica de evaluación'),
+                            _TablaRubrica(
+                              criterios: detalle.rubrica,
+                              puntajeMax: tarea.puntajeMaximo,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                        ],
                       ),
                     ),
-                    const Text(
-                      'sobre 100 puntos',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      '${tarea.puntajeObtenido ?? '—'} / ${tarea.puntajeMaximo} pts',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 12,
-                      ),
+
+                    if (tarea.notaSobre100 != null ||
+                        (tarea.observacionDocente?.isNotEmpty ?? false)) ...[
+                      const _MiniLabel('Resultado'),
+                      if (tarea.notaSobre100 != null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: cfg.color,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                '${tarea.notaSobre100}',
+                                style: const TextStyle(
+                                  fontSize: 38,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const Text(
+                                'sobre 100 puntos',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${tarea.puntajeObtenido ?? '—'} / ${tarea.puntajeMaximo} pts',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (tarea.observacionDocente?.isNotEmpty ?? false)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: p.accent.withValues(
+                              alpha: p.isDark ? 0.10 : 0.06,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: p.accent.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'OBSERVACIÓN DEL DOCENTE',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.4,
+                                  color: p.isDark ? p.accent : p.accentDark,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '"${tarea.observacionDocente}"',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontStyle: FontStyle.italic,
+                                  color: p.titleColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    const _MiniLabel('Datos de la evaluación'),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 2.35,
+                      children: [
+                        _DatoCard('Puntaje máximo', '${tarea.puntajeMaximo} pts'),
+                        _DatoCard('Peso en dimensión', '×${tarea.pesoEnDimension}'),
+                        _DatoCard('Período', tarea.periodoNombre),
+                        _DatoCard(
+                          'Publicado el',
+                          _formatFechaCorta(tarea.publicadoEn) ?? '—',
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-            if (tarea.observacionDocente?.isNotEmpty ?? false)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3B82F6).withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFF3B82F6).withValues(alpha: 0.2),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'OBSERVACIÓN DEL DOCENTE',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF3B82F6),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '"${tarea.observacionDocente}"',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 16),
-          ],
-
-          _MiniLabel('Datos de la evaluación'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 2.6,
-            children: [
-              _DatoCard('Puntaje máximo', '${tarea.puntajeMaximo} pts'),
-              _DatoCard('Peso en dimensión', '×${tarea.pesoEnDimension}'),
-              _DatoCard('Período', tarea.periodoNombre),
-              _DatoCard(
-                'Publicado el',
-                _formatFechaCorta(tarea.publicadoEn) ?? '—',
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -975,13 +1190,17 @@ class _DatoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: theme.colorScheme.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.4)),
+        color: p.cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: p.isDark
+              ? Colors.white.withValues(alpha: 0.14)
+              : p.accent.withValues(alpha: 0.14),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -989,16 +1208,24 @@ class _DatoCard extends StatelessWidget {
         children: [
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 9.5,
+              fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: Colors.grey.shade500,
+              color: p.subtitleColor,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             valor,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: p.titleColor,
+            ),
           ),
         ],
       ),
@@ -1013,20 +1240,22 @@ class _TablaRubrica extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
     final ordenados = [...criterios]
       ..sort((a, b) => a.orden.compareTo(b.orden));
 
     return Column(
       children: ordenados.map((c) {
         return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(10),
+            color: p.cardBg,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: theme.dividerColor.withValues(alpha: 0.4),
+              color: p.isDark
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : p.accent.withValues(alpha: 0.14),
             ),
           ),
           child: Column(
@@ -1037,9 +1266,10 @@ class _TablaRubrica extends StatelessWidget {
                   Expanded(
                     child: Text(
                       c.criterio,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: p.titleColor,
                       ),
                     ),
                   ),
@@ -1048,7 +1278,7 @@ class _TablaRubrica extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 12,
-                      color: theme.colorScheme.primary,
+                      color: p.isDark ? p.accent : p.accentDark,
                     ),
                   ),
                 ],
@@ -1057,7 +1287,7 @@ class _TablaRubrica extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   c.descripcion!,
-                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                  style: TextStyle(fontSize: 12, color: p.subtitleColor),
                 ),
               ],
               if ([
@@ -1100,20 +1330,18 @@ class _NivelRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
       child: RichText(
         text: TextSpan(
-          style: const TextStyle(fontSize: 11, color: Colors.black87),
+          style: TextStyle(fontSize: 11.5, color: p.subtitleColor),
           children: [
             TextSpan(
               text: '$nivel: ',
               style: TextStyle(fontWeight: FontWeight.w800, color: color),
             ),
-            TextSpan(
-              text: texto,
-              style: TextStyle(color: Colors.grey.shade700),
-            ),
+            TextSpan(text: texto),
           ],
         ),
       ),

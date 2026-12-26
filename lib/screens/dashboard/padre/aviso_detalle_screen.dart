@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../models/notificacion_bandeja.dart';
 import '../../../providers/notificacion_provider.dart';
+import '../../../widgets/selector_hijos_layout.dart';
 
 const _meses = [
   'enero',
@@ -54,9 +54,7 @@ Color _colorPrioridad(PrioridadNotificacion p) {
   }
 }
 
-/// Detalle de un aviso — GET /notificaciones/mis-notificaciones/:id.
-/// Al entrar, si todavía no está leído, se marca automáticamente (mismo
-/// comportamiento que al hacer click en la campanita de la web).
+/// Detalle de un aviso institucional con la paleta unificada del módulo de padres.
 class AvisoDetalleScreen extends ConsumerStatefulWidget {
   const AvisoDetalleScreen({super.key, required this.notificacionId});
   final int notificacionId;
@@ -70,16 +68,12 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     final detalleAsync = ref.watch(
       notificacionDetalleProvider(widget.notificacionId),
     );
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final marca = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final accentText = p.isDark ? p.accent : p.accentDark;
 
-    // Efecto secundario controlado: si el detalle ya cargó y viene sin
-    // leer, lo marcamos leído una sola vez (la bandeja de atrás se
-    // actualiza optimistamente a través del mismo notifier).
     detalleAsync.whenData((detalle) {
       if (!detalle.leido && !_yaIntentoMarcar) {
         _yaIntentoMarcar = true;
@@ -92,127 +86,197 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Aviso')),
-      body: detalleAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              'No se pudo cargar el aviso: $e',
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-        data: (detalle) => ListView(
-          padding: const EdgeInsets.all(0),
-          children: [
-            if (detalle.fotoUrl != null)
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Image.network(
-                  detalle.fotoUrl!,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) return child;
-                    return const Center(child: CircularProgressIndicator());
-                  },
-                  errorBuilder: (_, _, _) => Container(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const PadreModuleTopBar(
+                titulo: 'Aviso',
+                subtitulo: 'Comunicado institucional',
+                trailingIcon: Icons.campaign_rounded,
+              ),
+              Expanded(
+                child: detalleAsync.when(
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: p.accent),
+                  ),
+                  error: (e, _) => SelectorHijosStateCard(
+                    icon: Icons.error_outline_rounded,
+                    mensaje: 'No se pudo cargar el aviso.',
+                    onRetry: () => ref.invalidate(
+                      notificacionDetalleProvider(widget.notificacionId),
                     ),
+                  ),
+                  data: (detalle) => ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+                    children: [
+                      if (detalle.fotoUrl != null) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: AspectRatio(
+                            aspectRatio: 16 / 9,
+                            child: Image.network(
+                              detalle.fotoUrl!,
+                              fit: BoxFit.cover,
+                              loadingBuilder: (context, child, progress) {
+                                if (progress == null) return child;
+                                return Container(
+                                  color: p.cardBg,
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: p.accent,
+                                    ),
+                                  ),
+                                );
+                              },
+                              errorBuilder: (_, _, _) => Container(
+                                color: p.cardBg,
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  color: p.subtitleColor.withValues(alpha: 0.4),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: p.cardBg,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: p.isDark
+                                ? Colors.white.withValues(alpha: 0.14)
+                                : p.accent.withValues(alpha: 0.14),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: p.isDark
+                                  ? Colors.black.withValues(alpha: 0.34)
+                                  : const Color(0xFF0288D1)
+                                      .withValues(alpha: 0.06),
+                              blurRadius: 14,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: p.accent.withValues(
+                                      alpha: p.isDark ? 0.20 : 0.12,
+                                    ),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    _etiquetaTipo(detalle.tipo),
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: accentText,
+                                    ),
+                                  ),
+                                ),
+                                if (detalle.prioridad ==
+                                        PrioridadNotificacion.urgente ||
+                                    detalle.prioridad ==
+                                        PrioridadNotificacion.alta)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: _colorPrioridad(
+                                            detalle.prioridad,
+                                          ),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        detalle.prioridad ==
+                                                PrioridadNotificacion.urgente
+                                            ? 'Urgente'
+                                            : 'Prioridad alta',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: _colorPrioridad(
+                                            detalle.prioridad,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              detalle.titulo,
+                              style: TextStyle(
+                                fontSize: 19.5,
+                                fontWeight: FontWeight.w800,
+                                height: 1.25,
+                                color: p.titleColor,
+                              ),
+                            ),
+                            if (detalle.enviadaEn != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                _fechaLarga(detalle.enviadaEn!),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.subtitleColor,
+                                ),
+                              ),
+                            ],
+                            Divider(
+                              height: 26,
+                              color: p.isDark
+                                  ? Colors.white.withValues(alpha: 0.10)
+                                  : const Color(0xFFE3ECF5),
+                            ),
+                            Text(
+                              detalle.mensaje,
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                height: 1.55,
+                                color: p.titleColor,
+                              ),
+                            ),
+                            if (detalle.adjuntoUrl != null) ...[
+                              const SizedBox(height: 20),
+                              _AdjuntoCard(
+                                url: detalle.adjuntoUrl!,
+                                nombre: detalle.adjuntoNombre,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: marca.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          _etiquetaTipo(detalle.tipo),
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: marca,
-                          ),
-                        ),
-                      ),
-                      if (detalle.prioridad == PrioridadNotificacion.urgente ||
-                          detalle.prioridad == PrioridadNotificacion.alta) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: _colorPrioridad(detalle.prioridad),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          detalle.prioridad == PrioridadNotificacion.urgente
-                              ? 'Urgente'
-                              : 'Prioridad alta',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: _colorPrioridad(detalle.prioridad),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    detalle.titulo,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (detalle.enviadaEn != null)
-                    Text(
-                      _fechaLarga(detalle.enviadaEn!),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.5,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 18),
-                  Text(
-                    detalle.mensaje,
-                    style: const TextStyle(fontSize: 15, height: 1.5),
-                  ),
-                  if (detalle.adjuntoUrl != null) ...[
-                    const SizedBox(height: 24),
-                    _AdjuntoCard(
-                      url: detalle.adjuntoUrl!,
-                      nombre: detalle.adjuntoNombre,
-                      marca: marca,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -220,14 +284,9 @@ class _AvisoDetalleScreenState extends ConsumerState<AvisoDetalleScreen> {
 }
 
 class _AdjuntoCard extends StatelessWidget {
-  const _AdjuntoCard({
-    required this.url,
-    required this.nombre,
-    required this.marca,
-  });
+  const _AdjuntoCard({required this.url, required this.nombre});
   final String url;
   final String? nombre;
-  final Color marca;
 
   Future<void> _abrir(BuildContext context) async {
     final uri = Uri.tryParse(url);
@@ -243,29 +302,34 @@ class _AdjuntoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
+    final accentText = p.isDark ? p.accent : p.accentDark;
+
     return Material(
-      color: marca.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(14),
+      color: p.accent.withValues(alpha: p.isDark ? 0.12 : 0.06),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: p.accent.withValues(alpha: 0.25)),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () => _abrir(context),
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: marca.withValues(alpha: 0.25)),
-          ),
           child: Row(
             children: [
               Container(
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: marca.withValues(alpha: 0.15),
+                  color: p.accent.withValues(alpha: p.isDark ? 0.20 : 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.attach_file_rounded, color: marca, size: 20),
+                child: Icon(
+                  Icons.attach_file_rounded,
+                  color: accentText,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -276,24 +340,20 @@ class _AdjuntoCard extends StatelessWidget {
                       nombre ?? 'Ver adjunto',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13.5,
+                        color: p.titleColor,
                       ),
                     ),
                     Text(
                       'Toca para abrir',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.55,
-                        ),
-                      ),
+                      style: TextStyle(fontSize: 11.5, color: p.subtitleColor),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.open_in_new_rounded, size: 16, color: marca),
+              Icon(Icons.open_in_new_rounded, size: 16, color: accentText),
             ],
           ),
         ),

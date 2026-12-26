@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "324799732776",
+    "project_id": "lvc-plataform",
+    "storage_bucket": "lvc-plataform.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:324799732776:android:24fc328c4fc9e244d7e91d",
+        "android_client_info": {
+          "package_name": "bo.lvc.plataform"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCP3at8cpOAQp3yXdjOFYhY7qA80_tQJOE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

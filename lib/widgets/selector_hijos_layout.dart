@@ -39,6 +39,207 @@ class SelectorHijosPalette {
   }
 }
 
+/// Fondo reutilizable con el lavado superior izquierdo y las olas sutiles
+/// inferiores en la paleta de `SelectorHijosPalette`.
+class SubtleWavesBackdrop extends StatelessWidget {
+  const SubtleWavesBackdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 175,
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: _BottomWavePainter(accent: p.accent, isDark: p.isDark),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 165,
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: _TopWavePainter(accent: p.accent, isDark: p.isDark),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+/// Barra superior minimalista reutilizable para las pantallas de detalle del
+/// módulo de padres (misma línea visual que `SelectorHijosLayout` y
+/// `AsistenciaScreen`).
+class PadreModuleTopBar extends StatelessWidget {
+  const PadreModuleTopBar({
+    super.key,
+    required this.titulo,
+    this.subtitulo,
+    this.trailingIcon,
+    this.actions,
+    this.onBack,
+  });
+
+  final String titulo;
+  final String? subtitulo;
+  final IconData? trailingIcon;
+  final List<Widget>? actions;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    final dividerColor = p.isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : const Color(0xFFD5E3F0);
+    final iconColor = p.isDark ? p.accent : p.accentDark;
+    final hasActions = actions != null && actions!.isNotEmpty;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(6, 6, hasActions ? 8 : 16, 6),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+            icon: Icon(Icons.arrow_back_rounded, color: iconColor),
+            tooltip: 'Volver',
+          ),
+          Container(width: 1, height: 24, color: dividerColor),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  titulo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: p.titleColor,
+                    letterSpacing: -0.3,
+                    height: 1.1,
+                  ),
+                ),
+                if (subtitulo != null && subtitulo!.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(
+                      subtitulo!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: p.subtitleColor,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (hasActions) ...[
+            const SizedBox(width: 6),
+            Container(width: 1, height: 24, color: dividerColor),
+            const SizedBox(width: 4),
+            ...actions!,
+          ] else if (trailingIcon != null) ...[
+            const SizedBox(width: 12),
+            Container(width: 1, height: 24, color: dividerColor),
+            const SizedBox(width: 14),
+            Icon(trailingIcon, color: iconColor, size: 24),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Píldora de filtro redondeada compatible con modo claro (celeste) y oscuro
+/// (ámbar sobre obsidiana), con contraste automático para el texto activo.
+class PadreFilterPill extends StatelessWidget {
+  const PadreFilterPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.activeColor,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? activeColor;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    final effectiveColor = activeColor ?? p.accent;
+    final fgSelected = effectiveColor.computeLuminance() > 0.55
+        ? const Color(0xFF0A0A0A)
+        : Colors.white;
+    final fgUnselected = p.subtitleColor;
+    final borderColor = selected
+        ? effectiveColor
+        : (p.isDark
+            ? Colors.white.withValues(alpha: 0.14)
+            : p.accent.withValues(alpha: 0.18));
+
+    return Material(
+      color: selected ? effectiveColor : p.cardBg,
+      shape: StadiumBorder(
+        side: BorderSide(color: borderColor, width: selected ? 1.2 : 1),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 14,
+                  color: selected ? fgSelected : fgUnselected,
+                ),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? fgSelected : fgUnselected,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Layout visual unificado con olas suaves superiores e inferiores, cabecera
 /// con emblema académico y soporte automático para modo claro/oscuro.
 class SelectorHijosLayout extends StatelessWidget {
@@ -65,31 +266,8 @@ class SelectorHijosLayout extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: p.bgColor,
-      body: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 175,
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _BottomWavePainter(accent: p.accent, isDark: p.isDark),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 165,
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _TopWavePainter(accent: p.accent, isDark: p.isDark),
-              ),
-            ),
-          ),
-          SafeArea(
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
             child: Column(
               children: [
                 // ── Barra superior minimalista ──
@@ -189,7 +367,6 @@ class SelectorHijosLayout extends StatelessWidget {
               ],
             ),
           ),
-        ],
       ),
     );
   }

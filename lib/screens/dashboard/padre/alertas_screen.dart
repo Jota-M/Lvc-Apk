@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../models/notificacion_bandeja.dart';
 import '../../../providers/notificacion_provider.dart';
+import '../../../widgets/selector_hijos_layout.dart';
 import 'aviso_detalle_screen.dart';
 
 const _meses = [
@@ -29,74 +29,176 @@ String _tiempoCorto(DateTime fecha) {
   return '${fecha.day} ${_meses[fecha.month - 1]}';
 }
 
-/// Avisos institucionales del padre (notificacion_institucional / bandeja).
-/// NOTA: el riesgo académico (ML) queda afuera a propósito — está en
-/// reconstrucción. Los archivos ya existen (alerta_rendimiento_*) listos
-/// para reconectarlos acá cuando esté estable: bastaría con volver a
-/// meter el TabBar de dos pestañas que tenía antes.
+/// Avisos institucionales del padre con el estilo visual unificado
+/// (fondo sutil con olas, barra superior minimalista y cards limpias).
 class AlertasScreen extends ConsumerWidget {
   const AlertasScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
     final bandeja = ref.watch(bandejaProvider);
     final notifier = ref.read(bandejaProvider.notifier);
+    final accentText = p.isDark ? p.accent : p.accentDark;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Avisos')),
-      body: RefreshIndicator(
-        onRefresh: notifier.refrescar,
-        child: NotificationListener<ScrollNotification>(
-          onNotification: (n) {
-            if (n.metrics.pixels >= n.metrics.maxScrollExtent - 200) {
-              notifier.cargarMas();
-            }
-            return false;
-          },
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
           child: Column(
             children: [
-              if (bandeja.noLeidas > 0)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: notifier.marcarTodasLeidas,
-                      icon: const Icon(Icons.done_all_rounded, size: 16),
-                      label: Text('Marcar ${bandeja.noLeidas} como leídas'),
+              const PadreModuleTopBar(
+                titulo: 'Avisos',
+                subtitulo: 'Comunicados del colegio',
+                trailingIcon: Icons.notifications_active_rounded,
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: p.accent,
+                  onRefresh: notifier.refrescar,
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      if (n.metrics.pixels >= n.metrics.maxScrollExtent - 200) {
+                        notifier.cargarMas();
+                      }
+                      return false;
+                    },
+                    child: Column(
+                      children: [
+                        if (bandeja.noLeidas > 0)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.accent.withValues(
+                                        alpha: p.isDark ? 0.20 : 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      '${bandeja.noLeidas} sin leer',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: accentText,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Material(
+                                    color: p.cardBg,
+                                    shape: StadiumBorder(
+                                      side: BorderSide(
+                                        color: p.accent.withValues(alpha: 0.30),
+                                      ),
+                                    ),
+                                    child: InkWell(
+                                      customBorder: const StadiumBorder(),
+                                      onTap: notifier.marcarTodasLeidas,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.done_all_rounded,
+                                              size: 15,
+                                              color: accentText,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Flexible(
+                                              child: Text(
+                                                'Marcar leídas',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: accentText,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        Expanded(
+                          child: bandeja.isLoading &&
+                                  bandeja.notificaciones.isEmpty
+                              ? Center(
+                                  child: CircularProgressIndicator(
+                                    color: p.accent,
+                                  ),
+                                )
+                              : bandeja.notificaciones.isEmpty
+                                  ? LayoutBuilder(
+                                      builder: (context, constraints) =>
+                                          SingleChildScrollView(
+                                        physics:
+                                            const AlwaysScrollableScrollPhysics(),
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            minHeight: constraints.maxHeight,
+                                          ),
+                                          child: const SelectorHijosStateCard(
+                                            icon: Icons
+                                                .notifications_none_rounded,
+                                            mensaje:
+                                                'No tienes avisos pendientes por ahora.',
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : ListView.separated(
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(),
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        10,
+                                        16,
+                                        28,
+                                      ),
+                                      itemCount: bandeja.notificaciones.length,
+                                      separatorBuilder: (_, _) =>
+                                          const SizedBox(height: 10),
+                                      itemBuilder: (context, i) => _AvisoTile(
+                                        notif: bandeja.notificaciones[i],
+                                        onTap: () => Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) => AvisoDetalleScreen(
+                                              notificacionId: bandeja
+                                                  .notificaciones[i]
+                                                  .notificacionId,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              Expanded(
-                child: bandeja.isLoading && bandeja.notificaciones.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : bandeja.notificaciones.isEmpty
-                    ? ListView(
-                        children: const [
-                          SizedBox(height: 100),
-                          Center(
-                            child: Text('🔔', style: TextStyle(fontSize: 40)),
-                          ),
-                          SizedBox(height: 8),
-                          Center(child: Text('Sin avisos por ahora')),
-                        ],
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: bandeja.notificaciones.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (context, i) => _AvisoTile(
-                          notif: bandeja.notificaciones[i],
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => AvisoDetalleScreen(
-                                notificacionId:
-                                    bandeja.notificaciones[i].notificacionId,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
               ),
             ],
           ),
@@ -113,76 +215,147 @@ class _AvisoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final marca = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final p = SelectorHijosPalette.of(context);
+    final noLeido = !notif.leido;
+    final iconColor = noLeido
+        ? (p.isDark ? p.accent : p.accentDark)
+        : p.subtitleColor.withValues(alpha: 0.7);
+    final bgColor = noLeido
+        ? Color.alphaBlend(
+            p.accent.withValues(alpha: p.isDark ? 0.10 : 0.045),
+            p.cardBg,
+          )
+        : p.cardBg;
+    final borderColor = noLeido
+        ? p.accent.withValues(alpha: p.isDark ? 0.38 : 0.30)
+        : (p.isDark
+            ? Colors.white.withValues(alpha: 0.12)
+            : p.accent.withValues(alpha: 0.12));
 
-    return Material(
-      color: notif.leido
-          ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3)
-          : marca.withValues(alpha: isDark ? 0.1 : 0.06),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border(
-              left: BorderSide(
-                color: notif.leido ? Colors.transparent : marca,
-                width: 3,
-              ),
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: p.isDark
+                ? Colors.black.withValues(alpha: 0.32)
+                : const Color(0xFF0288D1).withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      child: Material(
+        color: bgColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: borderColor, width: noLeido ? 1.3 : 1.0),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            notif.titulo,
-                            style: TextStyle(
-                              fontWeight: notif.leido
-                                  ? FontWeight.w500
-                                  : FontWeight.w800,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          _tiempoCorto(notif.recibidoEn),
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      notif.mensaje,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.65,
-                        ),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: noLeido
+                            ? p.accent.withValues(alpha: p.isDark ? 0.22 : 0.12)
+                            : (p.isDark
+                                ? Colors.white.withValues(alpha: 0.07)
+                                : const Color(0xFFEBF3FA)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        noLeido
+                            ? Icons.notifications_active_rounded
+                            : Icons.notifications_none_rounded,
+                        size: 20,
+                        color: iconColor,
                       ),
                     ),
+                    if (noLeido)
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: p.accent,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: bgColor, width: 1.8),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              notif.titulo,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight:
+                                    noLeido ? FontWeight.w800 : FontWeight.w600,
+                                fontSize: 13.8,
+                                color: p.titleColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.isDark
+                                  ? Colors.white.withValues(alpha: 0.07)
+                                  : const Color(0xFFF0F5FA),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              _tiempoCorto(notif.recibidoEn),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: p.subtitleColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        notif.mensaje,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.38,
+                          color: p.subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
