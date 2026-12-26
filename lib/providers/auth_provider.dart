@@ -138,7 +138,10 @@ class AuthNotifier extends Notifier<AuthState> {
     ref.invalidate(qrFamiliarFlowProvider);
     ref.invalidate(periodosEvaluacionHijoProvider);
     ref.invalidate(periodoSeleccionadoHijoProvider);
+    ref.invalidate(libretaHijoProvider);
     ref.invalidate(boletinHijoProvider);
+    ref.invalidate(calificacionesDetalleHijoProvider);
+    ref.invalidate(inicialDetalleHijoProvider);
   }
 
   String _mensajeError(Object e) {
