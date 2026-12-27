@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../models/usuario.dart';
 import '../services/auth_service.dart';
 import '../services/api_client.dart';
+import '../services/push_service.dart';
 import 'hijos_provider.dart';
 import 'mensualidades_provider.dart';
 import 'estudiante_provider.dart';
@@ -71,6 +73,7 @@ class AuthNotifier extends Notifier<AuthState> {
         cargando: false,
         inicializando: false,
       );
+      unawaited(PushService.registrar());
     } catch (_) {
       await ApiClient.limpiarTokens();
       state = const AuthState(cargando: false, inicializando: false);
@@ -90,6 +93,7 @@ class AuthNotifier extends Notifier<AuthState> {
         cargando: false,
         inicializando: false,
       );
+      unawaited(PushService.registrar());
     } catch (e) {
       state = AuthState(
         usuario: null,
@@ -108,6 +112,7 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    await PushService.quitar();
     await AuthService.logout();
     _limpiarCachesDeUsuario();
     state = const AuthState(
