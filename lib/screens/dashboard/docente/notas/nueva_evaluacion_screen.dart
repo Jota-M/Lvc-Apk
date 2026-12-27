@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../models/notas_docente.dart';
 import '../../../../providers/notas_docente_provider.dart';
 import '../../../../services/notas_docente_service.dart';
+import '../widgets/docente_module_ui.dart';
 
 class NuevaEvaluacionScreen extends ConsumerStatefulWidget {
   const NuevaEvaluacionScreen({super.key, required this.materia});
@@ -230,9 +231,22 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
     final dimensionesAsync = ref.watch(dimensionesProvider);
     final tiposPermitidos = dimensionesConfig[_dimension]!.tiposPermitidos;
 
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Nueva evaluación')),
-      body: SingleChildScrollView(
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: 'Nueva evaluación',
+                subtitulo:
+                    '${widget.materia.materiaNombre} · ${widget.materia.gradoNombre} "${widget.materia.paraleloNombre}"',
+                trailingIcon: Icons.add_chart_rounded,
+              ),
+              Expanded(
+                child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -538,6 +552,11 @@ class _NuevaEvaluacionScreenState extends ConsumerState<NuevaEvaluacionScreen> {
           ],
         ),
       ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -634,8 +653,9 @@ class _SelectorTema extends ConsumerWidget {
             ],
           ],
           onChanged: (v) {
-            if (v != null && v < 0)
+            if (v != null && v < 0) {
               return; // tap en encabezado de unidad (deshabilitado, no debería disparar)
+            }
             onChanged(v);
           },
         );

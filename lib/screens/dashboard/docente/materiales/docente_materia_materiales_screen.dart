@@ -9,6 +9,7 @@ import 'subir_material_screen.dart';
 import 'docente_material_detalle_screen.dart';
 import '../../estudiante/abrir_material_util.dart';
 import '../temario/temario_detalle_screen.dart';
+import '../widgets/docente_module_ui.dart';
 
 enum _FiltroEstado { todos, publicados, borradores }
 
@@ -151,87 +152,17 @@ class _DocenteMateriaMaterialesScreenState extends ConsumerState<DocenteMateriaM
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
     const materialOrange = Color(0xFFF97316);
 
     final materialesAsync = ref.watch(materialesDocenteProvider(_filtrosActuales));
     final tiposAsync = ref.watch(tiposMaterialProvider);
 
+    final p = SelectorHijosPalette.of(context);
+    final accentText = p.isDark ? p.accent : p.accentDark;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _materiaActiva.materiaNombre,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            Text(
-              '${_materiaActiva.gradoNombre} "${_materiaActiva.paraleloNombre}" · Materiales',
-              style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.65)),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.auto_stories_rounded, color: Color(0xFF7C3AED)),
-            tooltip: 'Ver Temario y Curso IA',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => TemarioDetalleScreen(
-                    gradoMateriaId: _materiaActiva.gradoMateriaId,
-                    materiaNombre: _materiaActiva.materiaNombre,
-                    gradoNombre: _materiaActiva.gradoNombre,
-                    paraleloNombre: _materiaActiva.paraleloNombre,
-                  ),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            icon: Icon(_vistaCuadricula ? Icons.view_list_rounded : Icons.grid_view_rounded),
-            tooltip: _vistaCuadricula ? 'Vista de lista' : 'Vista de cuadrícula',
-            onPressed: () => setState(() => _vistaCuadricula = !_vistaCuadricula),
-          ),
-          const SizedBox(width: 4),
-        ],
-        bottom: widget.trimestres.length > 1
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(46),
-                child: Container(
-                  height: 46,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  alignment: Alignment.centerLeft,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: widget.trimestres.map((trim) {
-                        final activo = trim.periodoEvaluacionId == _materiaActiva.periodoEvaluacionId;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(trim.trimestreNombre ?? trim.periodoNombre),
-                            selected: activo,
-                            selectedColor: primary,
-                            labelStyle: TextStyle(
-                              color: activo ? (isDark ? Colors.black : Colors.white) : theme.colorScheme.onSurface,
-                              fontWeight: activo ? FontWeight.bold : FontWeight.normal,
-                              fontSize: 12,
-                            ),
-                            onSelected: (_) => setState(() => _materiaActiva = trim),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
-              )
-            : null,
-      ),
+      backgroundColor: p.bgColor,
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: materialOrange,
         foregroundColor: Colors.white,
@@ -247,17 +178,78 @@ class _DocenteMateriaMaterialesScreenState extends ConsumerState<DocenteMateriaM
         icon: const Icon(Icons.add_rounded),
         label: const Text('Subir Material', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
-      body: RefreshIndicator(
-        onRefresh: () async => _refrescar(),
-        child: Column(
-          children: [
-            // ── Zona de Búsqueda y Filtros ──────────────────────────────────
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              decoration: BoxDecoration(
-                color: theme.scaffoldBackgroundColor,
-                border: Border(bottom: BorderSide(color: theme.dividerColor.withValues(alpha: 0.15))),
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: _materiaActiva.materiaNombre,
+                subtitulo:
+                    '${_materiaActiva.gradoNombre} "${_materiaActiva.paraleloNombre}" · Materiales',
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.auto_stories_rounded, color: Color(0xFF7C3AED)),
+                    tooltip: 'Ver Temario y Curso IA',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => TemarioDetalleScreen(
+                            gradoMateriaId: _materiaActiva.gradoMateriaId,
+                            materiaNombre: _materiaActiva.materiaNombre,
+                            gradoNombre: _materiaActiva.gradoNombre,
+                            paraleloNombre: _materiaActiva.paraleloNombre,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      _vistaCuadricula ? Icons.view_list_rounded : Icons.grid_view_rounded,
+                      color: accentText,
+                    ),
+                    tooltip: _vistaCuadricula ? 'Vista de lista' : 'Vista de cuadrícula',
+                    onPressed: () => setState(() => _vistaCuadricula = !_vistaCuadricula),
+                  ),
+                ],
               ),
+              if (widget.trimestres.length > 1)
+                SizedBox(
+                  height: 46,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    children: widget.trimestres.map((trim) {
+                      final activo =
+                          trim.periodoEvaluacionId == _materiaActiva.periodoEvaluacionId;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: PadreFilterPill(
+                          label: trim.trimestreNombre ?? trim.periodoNombre,
+                          selected: activo,
+                          onTap: () => setState(() => _materiaActiva = trim),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: p.accent,
+                  onRefresh: () async => _refrescar(),
+                  child: Column(
+                    children: [
+                      // ── Zona de Búsqueda y Filtros ──────────────────────────
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: theme.dividerColor.withValues(alpha: 0.12),
+                            ),
+                          ),
+                        ),
               child: Column(
                 children: [
                   // Input de búsqueda
@@ -471,12 +463,17 @@ class _DocenteMateriaMaterialesScreenState extends ConsumerState<DocenteMateriaM
                       );
                     },
                   );
-                },
-              ),
+                    },
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
+    ),
+  ),
+),
     );
   }
 

@@ -6,6 +6,7 @@ import '../../../../models/notas_docente.dart';
 import '../../../../providers/notas_docente_provider.dart';
 import '../../../../services/notas_docente_service.dart';
 import 'revisar_examen_screen.dart';
+import '../widgets/docente_module_ui.dart';
 
 class CalificacionesScreen extends ConsumerStatefulWidget {
   const CalificacionesScreen({super.key, required this.evaluacion});
@@ -84,37 +85,51 @@ class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
               )
               .toList();
 
+    final p = SelectorHijosPalette.of(context);
+    final esVirtualOExamen = widget.evaluacion.esVirtual ||
+        widget.evaluacion.tipo == TipoEvaluacion.examen;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.evaluacion.nombre, overflow: TextOverflow.ellipsis),
-        actions: [
-          if (widget.evaluacion.esVirtual ||
-              widget.evaluacion.tipo == TipoEvaluacion.examen)
-            IconButton(
-              icon: const Icon(Icons.quiz_rounded, color: Color(0xFFF59E0B)),
-              tooltip: 'Revisar Examen Virtual',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        RevisarExamenScreen(evaluacion: widget.evaluacion),
-                  ),
-                );
-              },
-            ),
-        ],
-      ),
-      body: state.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : state.error != null && state.lista.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(state.error!),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: widget.evaluacion.nombre,
+                subtitulo: 'Calificación de estudiantes',
+                actions: esVirtualOExamen
+                    ? [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.quiz_rounded,
+                            color: Color(0xFFF59E0B),
+                          ),
+                          tooltip: 'Revisar Examen Virtual',
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => RevisarExamenScreen(
+                                  evaluacion: widget.evaluacion,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ]
+                    : null,
+                trailingIcon: esVirtualOExamen ? null : Icons.grading_rounded,
               ),
-            )
-          : Column(
+              Expanded(
+                child: state.isLoading
+                    ? Center(child: CircularProgressIndicator(color: p.accent))
+                    : state.error != null && state.lista.isEmpty
+                    ? SelectorHijosStateCard(
+                        icon: Icons.cloud_off_rounded,
+                        mensaje: state.error!,
+                      )
+                    : Column(
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
@@ -371,6 +386,11 @@ class _CalificacionesScreenState extends ConsumerState<CalificacionesScreen> {
                 ),
               ],
             ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -797,7 +817,7 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF15181F) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -939,7 +959,7 @@ class _ModalEntregaCalificacionState extends State<_ModalEntregaCalificacion> {
                       decoration: BoxDecoration(
                         color: isDark
                             ? Colors.white.withValues(alpha: 0.03)
-                            : const Color(0xFFF8FAFC),
+                            : const Color(0xFFF7FAFD),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: theme.dividerColor.withValues(alpha: 0.2),

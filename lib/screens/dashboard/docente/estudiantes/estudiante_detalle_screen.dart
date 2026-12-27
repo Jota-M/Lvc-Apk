@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../models/mis_estudiantes_docente.dart';
 import '../../../../providers/mis_estudiantes_docente_provider.dart';
+import '../widgets/docente_module_ui.dart';
 
 class EstudianteDetalleScreen extends ConsumerStatefulWidget {
   const EstudianteDetalleScreen({
@@ -103,129 +104,103 @@ class _EstudianteDetalleScreenState
     final detalleAsync =
         ref.watch(estudianteDetalleDocenteProvider(widget.estudianteId));
 
+    final p = SelectorHijosPalette.of(context);
+    final accentText = p.isDark ? p.accent : p.accentDark;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.initialNombre ?? 'Detalle del Estudiante',
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Recargar información',
-            onPressed: () => ref.invalidate(
-                estudianteDetalleDocenteProvider(widget.estudianteId)),
-          ),
-        ],
-      ),
-      body: detalleAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.person_off_rounded,
-                    size: 54, color: theme.colorScheme.error),
-                const SizedBox(height: 12),
-                Text(
-                  'No se pudo cargar la información del estudiante',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.error,
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: widget.initialNombre ?? 'Detalle del Estudiante',
+                subtitulo: 'Perfil y tutores',
+                actions: [
+                  IconButton(
+                    icon: Icon(Icons.refresh_rounded, color: accentText),
+                    tooltip: 'Recargar información',
+                    onPressed: () => ref.invalidate(
+                      estudianteDetalleDocenteProvider(widget.estudianteId),
+                    ),
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '$err',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton.icon(
-                  onPressed: () => ref.invalidate(
-                      estudianteDetalleDocenteProvider(widget.estudianteId)),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Reintentar'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        data: (estudiante) {
-          return NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) => [
-              SliverToBoxAdapter(
-                child: _PerfilHeader(
-                  estudiante: estudiante,
-                  accent: accent,
-                  isDark: isDark,
-                ),
+                ],
               ),
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _SliverAppBarDelegate(
-                  TabBar(
-                    controller: _tabController,
-                    indicatorColor: accent,
-                    indicatorWeight: 3,
-                    labelColor: accent,
-                    unselectedLabelColor: theme.colorScheme.onSurface
-                        .withValues(alpha: 0.6),
-                    labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                    ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                    tabs: [
-                      const Tab(
-                        icon: Icon(Icons.badge_outlined, size: 20),
-                        text: 'Datos Personales',
-                      ),
-                      Tab(
-                        icon: const Icon(Icons.family_restroom_rounded, size: 20),
-                        text: 'Tutores (${estudiante.tutores.length})',
-                      ),
-                    ],
+              Expanded(
+                child: detalleAsync.when(
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: p.accent),
                   ),
-                  theme.scaffoldBackgroundColor,
+                  error: (err, _) => SelectorHijosStateCard(
+                    icon: Icons.person_off_rounded,
+                    mensaje:
+                        'No se pudo cargar la información del estudiante.\n$err',
+                    onRetry: () => ref.invalidate(
+                      estudianteDetalleDocenteProvider(widget.estudianteId),
+                    ),
+                  ),
+                  data: (estudiante) {
+                    return NestedScrollView(
+                      headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                        SliverToBoxAdapter(
+                          child: _PerfilHeader(
+                            estudiante: estudiante,
+                            accent: accent,
+                            isDark: isDark,
+                          ),
+                        ),
+                        SliverPersistentHeader(
+                          pinned: true,
+                          delegate: _SliverAppBarDelegate(
+                            DocenteSegmentedTabBar(
+                              controller: _tabController,
+                              margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                              tabs: [
+                                docenteSegmentedTab(
+                                  icon: Icons.badge_outlined,
+                                  label: 'Datos Personales',
+                                ),
+                                docenteSegmentedTab(
+                                  icon: Icons.family_restroom_rounded,
+                                  label:
+                                      'Tutores (${estudiante.tutores.length})',
+                                ),
+                              ],
+                            ),
+                            p.bgColor,
+                          ),
+                        ),
+                      ],
+                      body: TabBarView(
+                        controller: _tabController,
+                        children: [
+                          // ── TAB 1: Información Personal y Contacto ─────────
+                          _TabInformacionPersonal(
+                            estudiante: estudiante,
+                            accent: accent,
+                            isDark: isDark,
+                            onCall: (phone) => _launchCall(context, phone),
+                            onEmail: (email) => _launchEmail(context, email),
+                          ),
+
+                          // ── TAB 2: Tutores y Familia ───────────────────────
+                          _TabTutores(
+                            tutores: estudiante.tutores,
+                            accent: accent,
+                            isDark: isDark,
+                            onCall: (phone) => _launchCall(context, phone),
+                            onWhatsApp: _launchWhatsApp,
+                            onEmail: (email) => _launchEmail(context, email),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
-            body: TabBarView(
-              controller: _tabController,
-              children: [
-                // ── TAB 1: Información Personal y Contacto ─────────────────
-                _TabInformacionPersonal(
-                  estudiante: estudiante,
-                  accent: accent,
-                  isDark: isDark,
-                  onCall: (phone) => _launchCall(context, phone),
-                  onEmail: (email) => _launchEmail(context, email),
-                ),
-
-                // ── TAB 2: Tutores y Familia ────────────────────────────────
-                _TabTutores(
-                  tutores: estudiante.tutores,
-                  accent: accent,
-                  isDark: isDark,
-                  onCall: (phone) => _launchCall(context, phone),
-                  onWhatsApp: _launchWhatsApp,
-                  onEmail: (email) => _launchEmail(context, email),
-                ),
-              ],
-            ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -244,17 +219,23 @@ class _PerfilHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+        color: p.cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.15)),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.12)
+              : p.accent.withValues(alpha: 0.12),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.32)
+                : const Color(0xFF0288D1).withValues(alpha: 0.05),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -292,7 +273,7 @@ class _PerfilHeader extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isDark
-                              ? const Color(0xFF1E293B)
+                              ? const Color(0xFF15181F)
                               : Colors.white,
                           width: 4,
                         ),
@@ -365,8 +346,9 @@ class _PerfilHeader extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 3.5),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.08),
+                            color: p.isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : const Color(0xFFF0F5FA),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -374,8 +356,7 @@ class _PerfilHeader extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.75),
+                              color: p.subtitleColor,
                             ),
                           ),
                         ),
@@ -1181,27 +1162,28 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
-  _SliverAppBarDelegate(this._tabBar, this._backgroundColor);
+  _SliverAppBarDelegate(this._child, this._backgroundColor);
 
-  final TabBar _tabBar;
+  final Widget _child;
   final Color _backgroundColor;
 
   @override
-  double get minExtent => _tabBar.preferredSize.height;
+  double get minExtent => 58;
   @override
-  double get maxExtent => _tabBar.preferredSize.height;
+  double get maxExtent => 58;
 
   @override
   Widget build(
       BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Container(
       color: _backgroundColor,
-      child: _tabBar,
+      alignment: Alignment.center,
+      child: _child,
     );
   }
 
   @override
   bool shouldRebuild(_SliverAppBarDelegate oldDelegate) {
-    return false;
+    return true;
   }
 }

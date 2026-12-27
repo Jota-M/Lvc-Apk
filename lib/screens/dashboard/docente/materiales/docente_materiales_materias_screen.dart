@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../../models/notas_docente.dart';
 import '../../../../providers/notas_docente_provider.dart';
+import '../widgets/docente_module_ui.dart';
 import 'docente_materia_materiales_screen.dart';
 
 class _CursoMateriaItem {
@@ -14,7 +15,8 @@ class _CursoMateriaItem {
     required this.trimestres,
   });
 
-  String get key => '${materia.materiaNombre}|${materia.gradoNombre}|${materia.paraleloNombre}';
+  String get key =>
+      '${materia.materiaNombre}|${materia.gradoNombre}|${materia.paraleloNombre}';
 }
 
 List<_CursoMateriaItem> _agruparCursos(List<MateriaDocenteNotas> materias) {
@@ -34,300 +36,194 @@ class DocenteMaterialesMateriasScreen extends ConsumerStatefulWidget {
   const DocenteMaterialesMateriasScreen({super.key});
 
   @override
-  ConsumerState<DocenteMaterialesMateriasScreen> createState() => _DocenteMaterialesMateriasScreenState();
+  ConsumerState<DocenteMaterialesMateriasScreen> createState() =>
+      _DocenteMaterialesMateriasScreenState();
 }
 
-class _DocenteMaterialesMateriasScreenState extends ConsumerState<DocenteMaterialesMateriasScreen> {
+class _DocenteMaterialesMateriasScreenState
+    extends ConsumerState<DocenteMaterialesMateriasScreen> {
+  final _searchController = TextEditingController();
   String _busqueda = '';
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primary = theme.colorScheme.primary;
-    const materialOrange = Color(0xFFF97316);
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    final accentText = p.isDark ? p.accent : p.accentDark;
+    const materialOrange = Color(0xFFF97316);
     final materiasAsync = ref.watch(misMateriasNotasProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Materiales Didácticos', style: TextStyle(fontWeight: FontWeight.bold)),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(misMateriasNotasProvider),
-        child: materiasAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => ListView(
-            padding: const EdgeInsets.all(24),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
             children: [
-              Center(child: Text('Error al cargar materias: $e', style: const TextStyle(color: Colors.red))),
-            ],
-          ),
-          data: (materias) {
-            if (materias.isEmpty) {
-              return ListView(
-                padding: const EdgeInsets.all(32),
-                children: const [
-                  Center(
-                    child: Text(
-                      'No tienes materias asignadas en este ciclo.',
-                      style: TextStyle(color: Colors.grey),
-                      textAlign: TextAlign.center,
+              const PadreModuleTopBar(
+                titulo: 'Materiales',
+                subtitulo: 'Recursos y documentos',
+                trailingIcon: Icons.folder_outlined,
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: p.accent,
+                  onRefresh: () async =>
+                      ref.invalidate(misMateriasNotasProvider),
+                  child: materiasAsync.when(
+                    loading: () => Center(
+                      child: CircularProgressIndicator(color: p.accent),
                     ),
-                  ),
-                ],
-              );
-            }
+                    error: (e, _) => DocentePullToRefreshState(
+                      icon: Icons.cloud_off_rounded,
+                      mensaje: 'Error al cargar materias.\n$e',
+                      onRetry: () => ref.invalidate(misMateriasNotasProvider),
+                    ),
+                    data: (materias) {
+                      if (materias.isEmpty) {
+                        return const DocentePullToRefreshState(
+                          icon: Icons.folder_off_outlined,
+                          mensaje:
+                              'No tienes materias asignadas en este ciclo.',
+                        );
+                      }
 
-            final cursos = _agruparCursos(materias);
-            final filtrados = cursos.where((c) {
-              if (_busqueda.isEmpty) return true;
-              final q = _busqueda.toLowerCase();
-              return c.materia.materiaNombre.toLowerCase().contains(q) ||
-                  c.materia.gradoNombre.toLowerCase().contains(q) ||
-                  c.materia.paraleloNombre.toLowerCase().contains(q);
-            }).toList();
+                      final cursos = _agruparCursos(materias);
+                      final filtrados = cursos.where((c) {
+                        if (_busqueda.isEmpty) return true;
+                        final q = _busqueda.toLowerCase();
+                        return c.materia.materiaNombre
+                                .toLowerCase()
+                                .contains(q) ||
+                            c.materia.gradoNombre.toLowerCase().contains(q) ||
+                            c.materia.paraleloNombre.toLowerCase().contains(q);
+                      }).toList();
 
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-              children: [
-                // ── Banner Institucional ───────────────────────────────────────
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? const [Color(0xFFFACC15), Color(0xFFD97706)]
-                          : const [Color(0xFF0288D1), Color(0xFF01579B)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: (isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1)).withValues(alpha: 0.28),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.folder_shared_rounded,
-                          size: 30,
-                          color: isDark ? const Color(0xFF141414) : Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Recursos y Documentos',
-                              style: TextStyle(
-                                color: isDark ? const Color(0xFF141414) : Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 17,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Sube guías, PDFs, videos y enlaces para que tus estudiantes los consulten en la app.',
-                              style: TextStyle(
-                                color: isDark ? const Color(0xFF141414).withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.9),
-                                fontSize: 12,
-                                height: 1.25,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ── Barra de Búsqueda ─────────────────────────────────────────
-                TextField(
-                  onChanged: (v) => setState(() => _busqueda = v.trim()),
-                  decoration: InputDecoration(
-                    hintText: 'Buscar por materia o grado...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: theme.dividerColor.withValues(alpha: 0.2)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: theme.dividerColor.withValues(alpha: 0.2)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: primary, width: 1.5),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ── Título de Sección ─────────────────────────────────────────
-                Row(
-                  children: [
-                    Text(
-                      'TUS MATERIAS ASIGNADAS',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '${filtrados.length}',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primary),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // ── Lista de Cursos ────────────────────────────────────────────
-                if (filtrados.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    child: Center(
-                      child: Column(
+                      return ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                         children: [
-                          Icon(Icons.search_off_rounded, size: 48, color: Colors.grey.withValues(alpha: 0.5)),
-                          const SizedBox(height: 8),
-                          const Text('No se encontraron materias con ese nombre', style: TextStyle(color: Colors.grey)),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  ...filtrados.map((item) {
-                    final mat = item.materia;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => DocenteMateriaMaterialesScreen(
-                                materia: mat,
-                                trimestres: item.trimestres,
-                              ),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(15),
-                          decoration: BoxDecoration(
-                            color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
+                          DocenteSearchField(
+                            controller: _searchController,
+                            hintText: 'Buscar por materia o grado...',
+                            onChanged: (v) =>
+                                setState(() => _busqueda = v.trim()),
+                            onClear: () => setState(() => _busqueda = ''),
                           ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  color: materialOrange.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.menu_book_rounded,
-                                  color: materialOrange,
-                                  size: 24,
-                                ),
+                          const SizedBox(height: 16),
+                          DocenteSectionHeader(
+                            icon: Icons.folder_shared_rounded,
+                            titulo: 'Tus materias',
+                            countLabel: '${filtrados.length}',
+                          ),
+                          const SizedBox(height: 12),
+                          if (filtrados.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 12),
+                              child: SelectorHijosStateCard(
+                                icon: Icons.search_off_rounded,
+                                mensaje:
+                                    'No se encontraron materias con ese nombre.',
                               ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      mat.materiaNombre,
-                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                            )
+                          else
+                            ...filtrados.map((item) {
+                              final mat = item.materia;
+                              return DocenteSurfaceCard(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          DocenteMateriaMaterialesScreen(
+                                        materia: mat,
+                                        trimestres: item.trimestres,
+                                      ),
                                     ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: primary.withValues(alpha: 0.12),
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            '${mat.gradoNombre} "${mat.paraleloNombre}"',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: primary,
-                                            ),
-                                          ),
-                                        ),
-                                        if (mat.turnoNombre.isNotEmpty) ...[
-                                          const SizedBox(width: 6),
+                                  );
+                                },
+                                child: Row(
+                                  children: [
+                                    const DocenteIconBox(
+                                      icon: Icons.menu_book_rounded,
+                                      color: materialOrange,
+                                      size: 46,
+                                      iconSize: 23,
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
                                           Text(
-                                            '· ${mat.turnoNombre}',
+                                            mat.materiaNombre,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 11.5,
-                                              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 15,
+                                              color: p.titleColor,
+                                              letterSpacing: -0.2,
                                             ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 4,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              DocenteBadgePill(
+                                                label:
+                                                    '${mat.gradoNombre} "${mat.paraleloNombre}"',
+                                              ),
+                                              if (mat.turnoNombre.isNotEmpty)
+                                                Text(
+                                                  '· ${mat.turnoNombre}',
+                                                  style: TextStyle(
+                                                    fontSize: 11.8,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: p.subtitleColor,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ],
-                                      ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        color: p.accent.withValues(
+                                          alpha: p.isDark ? 0.16 : 0.12,
+                                        ),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.chevron_right_rounded,
+                                        color: accentText,
+                                        size: 20,
+                                      ),
                                     ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-              ],
-            );
-          },
+                              );
+                            }),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

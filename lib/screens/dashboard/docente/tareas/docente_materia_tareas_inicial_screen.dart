@@ -9,6 +9,7 @@ import '../../../../providers/notas_docente_provider.dart';
 import '../../../../services/inicial_evaluacion_service.dart';
 import '../../../../services/notas_docente_service.dart';
 import 'nueva_tarea_screen.dart';
+import '../widgets/docente_module_ui.dart';
 
 class DocenteMateriaTareasInicialScreen extends ConsumerStatefulWidget {
   const DocenteMateriaTareasInicialScreen({
@@ -342,89 +343,56 @@ class _DocenteMateriaTareasInicialScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     final esModoTareas = widget.soloPracticas;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: Text(
-          esModoTareas
-              ? '${widget.materia.materiaNombre} · Prácticas'
-              : '${widget.materia.materiaNombre} · Calificaciones',
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Column(
-        children: [
-          // 1. BANNER INSTITUCIONAL CABECERA
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: _HeaderBannerInicialTareas(
-              materia: _materiaActiva,
-              trimestres: widget.trimestres,
-              onTrimestreCambiado: (nuevo) {
-                setState(() => _materiaActiva = nuevo);
-                _refrescarTodo();
-              },
-            ),
-          ),
+    final p = SelectorHijosPalette.of(context);
 
-          if (!esModoTareas) ...[
-            // 2. TABS DINÁMICOS DE EVALUACIÓN CUALITATIVA (LISTA COTEJO / INFORMES IA)
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isDark
-                      ? const [Color(0xFFFACC15), Color(0xFFD97706)]
-                      : const [Color(0xFF0288D1), Color(0xFF01579B)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: (isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1)).withValues(alpha: 0.25),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+    return Scaffold(
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: widget.materia.materiaNombre,
+                subtitulo: esModoTareas
+                    ? 'Nivel Inicial · Prácticas'
+                    : 'Nivel Inicial · Calificaciones',
+                trailingIcon: Icons.child_care_rounded,
               ),
-              child: TabBar(
-                controller: _tabController,
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicator: BoxDecoration(
-                  color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(14),
+              // 1. BANNER INSTITUCIONAL CABECERA
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: _HeaderBannerInicialTareas(
+                  materia: _materiaActiva,
+                  trimestres: widget.trimestres,
+                  onTrimestreCambiado: (nuevo) {
+                    setState(() => _materiaActiva = nuevo);
+                    _refrescarTodo();
+                  },
                 ),
-                labelColor: isDark ? const Color(0xFF141414) : Colors.white,
-                unselectedLabelColor: isDark ? const Color(0xFF141414).withValues(alpha: 0.65) : Colors.white70,
-                labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-                tabs: const [
-                  Tab(
-                    icon: Icon(Icons.task_alt_rounded, size: 20),
-                    text: 'Prácticas',
-                  ),
-                  Tab(
-                    icon: Icon(Icons.edit_note_rounded, size: 20),
-                    text: 'Lista Cotejo',
-                  ),
-                  Tab(
-                    icon: Icon(Icons.psychology_rounded, size: 19),
-                    text: 'Informes (IA)',
-                  ),
-                ],
               ),
-            ),
-            const SizedBox(height: 12),
-          ],
+
+              if (!esModoTareas)
+                // 2. TABS DINÁMICOS DE EVALUACIÓN CUALITATIVA
+                DocenteSegmentedTabBar(
+                  controller: _tabController,
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  tabs: [
+                    docenteSegmentedTab(
+                      icon: Icons.task_alt_rounded,
+                      label: 'Prácticas',
+                    ),
+                    docenteSegmentedTab(
+                      icon: Icons.edit_note_rounded,
+                      label: 'Cotejo',
+                    ),
+                    docenteSegmentedTab(
+                      icon: Icons.psychology_rounded,
+                      label: 'Informes',
+                    ),
+                  ],
+                ),
 
           // 3. CONTENIDO
           Expanded(
@@ -515,8 +483,10 @@ class _DocenteMateriaTareasInicialScreenState
                       ),
                     ],
                   ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -600,7 +570,7 @@ class _HeaderBannerInicialTareas extends StatelessWidget {
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<int>(
                       value: materia.periodoEvaluacionId,
-                      dropdownColor: isDark ? const Color(0xFF1E293B) : const Color(0xFF0288D1),
+                      dropdownColor: isDark ? const Color(0xFF15181F) : const Color(0xFF0288D1),
                       icon: Icon(Icons.arrow_drop_down, color: textColor, size: 20),
                       style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 12),
                       items: trimestres.map((t) {
@@ -775,7 +745,7 @@ class _TabPracticasInicial extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                color: isDark ? const Color(0xFF15181F) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: (isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1)).withValues(alpha: 0.25)),
               ),
@@ -1083,7 +1053,7 @@ class _TabListaCotejoInicial extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  color: isDark ? const Color(0xFF15181F) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: theme.dividerColor.withValues(alpha: 0.15)),
                 ),
@@ -1327,7 +1297,7 @@ class _TabInformesInicial extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                color: isDark ? const Color(0xFF15181F) : Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: (isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1)).withValues(alpha: 0.25)),
               ),

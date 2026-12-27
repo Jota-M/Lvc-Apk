@@ -7,6 +7,7 @@ import '../../../../providers/notas_docente_provider.dart';
 import '../../../../services/notas_docente_service.dart';
 import '../notas/calificaciones_screen.dart';
 import 'crear_evaluacion_ia_screen.dart';
+import '../widgets/docente_module_ui.dart';
 
 class DocenteTareaDetalleScreen extends ConsumerStatefulWidget {
   const DocenteTareaDetalleScreen({
@@ -150,38 +151,31 @@ class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleS
       }
     }
 
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detalle de la Tarea', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-        actions: [
-          IconButton(
-            tooltip: _ev.visibleParaPadres ? 'Ocultar a padres' : 'Publicar a padres',
-            icon: _actualizandoVisibilidad
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Icon(
-                    _ev.visibleParaPadres ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                    color: _ev.visibleParaPadres ? const Color(0xFF16A34A) : Colors.grey,
-                  ),
-            onPressed: _actualizandoVisibilidad ? null : _toggleVisibilidad,
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
+      backgroundColor: p.bgColor,
       bottomNavigationBar: SafeArea(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: theme.scaffoldBackgroundColor,
-            border: Border(top: BorderSide(color: theme.dividerColor.withValues(alpha: 0.2))),
+            color: p.cardBg,
+            border: Border(
+              top: BorderSide(
+                color: p.isDark
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : p.accent.withValues(alpha: 0.12),
+              ),
+            ),
           ),
           child: SizedBox(
             height: 50,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
+                backgroundColor: p.accent,
                 foregroundColor: isDark ? const Color(0xFF141414) : Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                elevation: 2,
+                elevation: 0,
               ),
               onPressed: () async {
                 await Navigator.push(
@@ -196,7 +190,39 @@ class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleS
           ),
         ),
       ),
-      body: Builder(
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: 'Detalle de la Tarea',
+                subtitulo: _ev.nombre,
+                actions: [
+                  IconButton(
+                    tooltip: _ev.visibleParaPadres ? 'Ocultar a padres' : 'Publicar a padres',
+                    icon: _actualizandoVisibilidad
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: p.accent,
+                            ),
+                          )
+                        : Icon(
+                            _ev.visibleParaPadres
+                                ? Icons.visibility_rounded
+                                : Icons.visibility_off_rounded,
+                            color: _ev.visibleParaPadres
+                                ? const Color(0xFF16A34A)
+                                : p.subtitleColor,
+                          ),
+                    onPressed: _actualizandoVisibilidad ? null : _toggleVisibilidad,
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Builder(
         builder: (context) {
           final califsAsync = ref.watch(calificacionesEvaluacionProvider(_ev.id));
           final entregasAsync = _ev.permiteEntregaArchivo
@@ -740,6 +766,11 @@ class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleS
             ],
           );
         },
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -914,7 +945,7 @@ class _ModalDetalleEntregaEstudianteState extends State<_ModalDetalleEntregaEstu
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF15181F) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -1035,7 +1066,7 @@ class _ModalDetalleEntregaEstudianteState extends State<_ModalDetalleEntregaEstu
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF8FAFC),
+                        color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF7FAFD),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: theme.dividerColor.withValues(alpha: 0.2)),
                       ),

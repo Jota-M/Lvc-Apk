@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../models/notas_docente.dart';
 import '../../../../providers/notas_docente_provider.dart';
 import '../../../../services/notas_docente_service.dart';
+import '../widgets/docente_module_ui.dart';
 import 'crear_evaluacion_ia_screen.dart';
 
 class NuevaTareaScreen extends ConsumerStatefulWidget {
@@ -242,20 +243,22 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
       });
     });
 
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Nueva Tarea', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-            Text(
-              '${widget.materia.materiaNombre} · ${widget.materia.gradoNombre} "${widget.materia.paraleloNombre}"',
-              style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
-            ),
-          ],
-        ),
-      ),
-      body: Form(
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: 'Nueva Tarea',
+                subtitulo:
+                    '${widget.materia.materiaNombre} · ${widget.materia.gradoNombre} "${widget.materia.paraleloNombre}"',
+                trailingIcon: Icons.add_task_rounded,
+              ),
+              Expanded(
+                child: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(18),
@@ -653,6 +656,11 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
             ),
             const SizedBox(height: 24),
           ],
+        ),
+      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

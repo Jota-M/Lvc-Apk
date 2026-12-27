@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../../models/notas_docente.dart';
 import '../../../../providers/calificar_examen_docente_provider.dart';
 import 'widgets/tarjeta_pregunta_docente.dart';
+import '../widgets/docente_module_ui.dart';
 
 class RevisarExamenScreen extends ConsumerStatefulWidget {
   const RevisarExamenScreen({
@@ -127,67 +128,61 @@ class _RevisarExamenScreenState extends ConsumerState<RevisarExamenScreen> with 
     final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
 
+    final p = SelectorHijosPalette.of(context);
+    final accentText = p.isDark ? p.accent : p.accentDark;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.evaluacion.nombre,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(
-              '${widget.materiaNombre ?? 'Materia'} · ${widget.gradoParalelo ?? 'Curso'} · Máx: ${widget.evaluacion.puntajeMaximo.toStringAsFixed(0)} pts',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: widget.evaluacion.nombre,
+                subtitulo:
+                    '${widget.materiaNombre ?? 'Materia'} · ${widget.gradoParalelo ?? 'Curso'} · Máx: ${widget.evaluacion.puntajeMaximo.toStringAsFixed(0)} pts',
+                actions: [
+                  IconButton(
+                    icon: Icon(Icons.refresh_rounded, color: accentText),
+                    tooltip: 'Actualizar intentos',
+                    onPressed: () => notifier.cargar(),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.delete_sweep_rounded,
+                      color: Colors.redAccent,
+                    ),
+                    tooltip: 'Limpiar todos los envíos',
+                    onPressed:
+                        state.totalEntregados > 0 ? _dialogoLimpiarTodos : null,
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Actualizar intentos',
-            onPressed: () => notifier.cargar(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent),
-            tooltip: 'Limpiar todos los envíos',
-            onPressed: state.totalEntregados > 0 ? _dialogoLimpiarTodos : null,
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: primary,
-          indicatorWeight: 3,
-          labelColor: primary,
-          unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-          tabs: [
-            Tab(
-              icon: const Icon(Icons.people_alt_rounded, size: 18),
-              text: 'Estudiantes (${state.intentos.length})',
-            ),
-            Tab(
-              icon: const Icon(Icons.rate_review_rounded, size: 18),
-              text: state.detalle != null
-                  ? 'Revisión (${state.detalle!.estudianteNombres.split(' ').first})'
-                  : 'Revisión',
-            ),
-          ],
-        ),
-      ),
-      body: state.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : state.error != null && state.intentos.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+              DocenteSegmentedTabBar(
+                controller: _tabController,
+                tabs: [
+                  docenteSegmentedTab(
+                    icon: Icons.people_alt_rounded,
+                    label: 'Estudiantes (${state.intentos.length})',
+                  ),
+                  docenteSegmentedTab(
+                    icon: Icons.rate_review_rounded,
+                    label: state.detalle != null
+                        ? 'Revisión (${state.detalle!.estudianteNombres.split(' ').first})'
+                        : 'Revisión',
+                  ),
+                ],
+              ),
+              Expanded(
+                child: state.isLoading
+                    ? Center(child: CircularProgressIndicator(color: p.accent))
+                    : state.error != null && state.intentos.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                         const Icon(Icons.error_outline_rounded, color: Colors.red, size: 48),
                         const SizedBox(height: 12),
                         Text(state.error!, textAlign: TextAlign.center),
@@ -210,6 +205,11 @@ class _RevisarExamenScreenState extends ConsumerState<RevisarExamenScreen> with 
                     _buildTabRevision(context, state, notifier, theme, isDark, primary),
                   ],
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

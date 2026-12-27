@@ -5,6 +5,7 @@ import '../../../../models/notas_docente.dart';
 import '../../../../providers/notas_docente_provider.dart';
 
 import 'docente_tarea_detalle_screen.dart';
+import '../widgets/docente_module_ui.dart';
 import 'nueva_tarea_screen.dart';
 
 enum _FiltroTareas { todas, vigentes, finalizadas }
@@ -76,68 +77,60 @@ class _DocenteMateriaTareasScreenState extends ConsumerState<DocenteMateriaTarea
       )),
     );
 
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(_materiaActiva.materiaNombre, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(
-              '${_materiaActiva.gradoNombre} "${_materiaActiva.paraleloNombre}" · Tareas Escolares',
-              style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.65)),
-            ),
-          ],
-        ),
-        bottom: widget.trimestres.length > 1
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(46),
-                child: Container(
-                  height: 46,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  alignment: Alignment.centerLeft,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: widget.trimestres.map((trim) {
-                        final activo = trim.periodoEvaluacionId == _materiaActiva.periodoEvaluacionId;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(trim.trimestreNombre ?? trim.periodoNombre),
-                            selected: activo,
-                            selectedColor: primary,
-                            labelStyle: TextStyle(
-                              color: activo ? (isDark ? Colors.black : Colors.white) : theme.colorScheme.onSurface,
-                              fontWeight: activo ? FontWeight.bold : FontWeight.normal,
-                              fontSize: 12,
-                            ),
-                            onSelected: (_) => setState(() => _materiaActiva = trim),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
-              )
-            : null,
-      ),
+      backgroundColor: p.bgColor,
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: primary,
+        backgroundColor: p.accent,
         foregroundColor: isDark ? const Color(0xFF141414) : Colors.white,
         onPressed: _crearTarea,
         icon: const Icon(Icons.add_task_rounded),
         label: const Text('Nueva Tarea', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
-      body: RefreshIndicator(
-        onRefresh: () async => _refrescar(),
-        child: evaluacionesAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => ListView(
-            padding: const EdgeInsets.all(24),
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
             children: [
-              Center(child: Text('Error al cargar tareas: $e', style: const TextStyle(color: Colors.red))),
-            ],
-          ),
+              PadreModuleTopBar(
+                titulo: _materiaActiva.materiaNombre,
+                subtitulo:
+                    '${_materiaActiva.gradoNombre} "${_materiaActiva.paraleloNombre}" · Tareas',
+                trailingIcon: Icons.assignment_rounded,
+              ),
+              if (widget.trimestres.length > 1)
+                SizedBox(
+                  height: 46,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    children: widget.trimestres.map((trim) {
+                      final activo =
+                          trim.periodoEvaluacionId == _materiaActiva.periodoEvaluacionId;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: PadreFilterPill(
+                          label: trim.trimestreNombre ?? trim.periodoNombre,
+                          selected: activo,
+                          onTap: () => setState(() => _materiaActiva = trim),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: p.accent,
+                  onRefresh: () async => _refrescar(),
+                  child: evaluacionesAsync.when(
+                    loading: () => Center(
+                      child: CircularProgressIndicator(color: p.accent),
+                    ),
+                    error: (e, _) => DocentePullToRefreshState(
+                      icon: Icons.cloud_off_rounded,
+                      mensaje: 'Error al cargar tareas.\n$e',
+                      onRetry: _refrescar,
+                    ),
           data: (todasEvaluaciones) {
             // Filtramos evaluaciones que correspondan a tarea o examen virtual
             final tareas = todasEvaluaciones.where((ev) {
@@ -168,27 +161,25 @@ class _DocenteMateriaTareasScreenState extends ConsumerState<DocenteMateriaTarea
             return Column(
               children: [
                 // ── Barra de Filtros: Estado ──────────
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: isDark ? theme.colorScheme.surface : Colors.white,
-                    border: Border(bottom: BorderSide(color: theme.dividerColor.withValues(alpha: 0.12))),
-                  ),
-                  child: Row(
+                SizedBox(
+                  height: 46,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                     children: [
-                      _FiltroChip(
+                      PadreFilterPill(
                         label: 'Todas (${tareas.length})',
                         selected: _filtro == _FiltroTareas.todas,
                         onTap: () => setState(() => _filtro = _FiltroTareas.todas),
                       ),
                       const SizedBox(width: 8),
-                      _FiltroChip(
+                      PadreFilterPill(
                         label: 'Vigentes (${vigentes.length})',
                         selected: _filtro == _FiltroTareas.vigentes,
                         onTap: () => setState(() => _filtro = _FiltroTareas.vigentes),
                       ),
                       const SizedBox(width: 8),
-                      _FiltroChip(
+                      PadreFilterPill(
                         label: 'Finalizadas (${finalizadas.length})',
                         selected: _filtro == _FiltroTareas.finalizadas,
                         onTap: () => setState(() => _filtro = _FiltroTareas.finalizadas),
@@ -284,51 +275,17 @@ class _DocenteMateriaTareasScreenState extends ConsumerState<DocenteMateriaTarea
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-
-class _FiltroChip extends StatelessWidget {
-  const _FiltroChip({required this.label, required this.selected, required this.onTap});
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primary = theme.colorScheme.primary;
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? primary : theme.dividerColor.withValues(alpha: 0.3),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-            color: selected
-                ? (isDark ? Colors.black : Colors.white)
-                : theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 }
+
 
 class _TareaDocenteCard extends StatelessWidget {
   const _TareaDocenteCard({

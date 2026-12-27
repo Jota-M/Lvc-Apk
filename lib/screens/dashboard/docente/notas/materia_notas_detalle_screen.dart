@@ -9,6 +9,7 @@ import 'calificaciones_screen.dart';
 import 'revisar_examen_screen.dart';
 // import 'nueva_evaluacion_screen.dart';
 import '../tareas/docente_materia_tareas_inicial_screen.dart';
+import '../widgets/docente_module_ui.dart';
 
 class MateriaNotasDetalleScreen extends ConsumerStatefulWidget {
   const MateriaNotasDetalleScreen({
@@ -59,99 +60,62 @@ class _MateriaNotasDetalleScreenState extends ConsumerState<MateriaNotasDetalleS
       );
     }
 
-    final theme = Theme.of(context);
-    // final isDark = theme.brightness == Brightness.dark;
-    final primary = theme.colorScheme.primary;
+    final p = SelectorHijosPalette.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _materiaActiva.materiaNombre,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            Text(
-              '${_materiaActiva.gradoNombre} "${_materiaActiva.paraleloNombre}" · Planilla de Calificaciones',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: _materiaActiva.materiaNombre,
+                subtitulo:
+                    '${_materiaActiva.gradoNombre} "${_materiaActiva.paraleloNombre}" · Planilla',
+                trailingIcon: Icons.grade_rounded,
               ),
-            ),
-          ],
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: primary,
-          indicatorWeight: 3,
-          labelColor: primary,
-          unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-          tabs: const [
-            Tab(
-              icon: Icon(Icons.table_chart_rounded, size: 20),
-              text: 'General (3 Trimestres)',
-            ),
-            Tab(
-              icon: Icon(Icons.view_agenda_rounded, size: 20),
-              text: 'Por Dimensiones',
-            ),
-          ],
+              DocenteSegmentedTabBar(
+                controller: _tabController,
+                tabs: [
+                  docenteSegmentedTab(
+                    icon: Icons.table_chart_rounded,
+                    label: 'General (3 Trim.)',
+                  ),
+                  docenteSegmentedTab(
+                    icon: Icons.view_agenda_rounded,
+                    label: 'Por Dimensiones',
+                  ),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    // TAB 1: General (Notas Finales de los 3 trimestres)
+                    _TabGeneral(
+                      materia: _materiaActiva,
+                      trimestres: _listaTrimestres,
+                      busqueda: _busquedaEstudiante,
+                      onBusquedaChanged: (v) =>
+                          setState(() => _busquedaEstudiante = v),
+                      onIrADimensiones: () => _tabController.animateTo(1),
+                    ),
+
+                    // TAB 2: Por Dimensiones (Detallado con selector de trimestre)
+                    _TabDimensiones(
+                      materiaActiva: _materiaActiva,
+                      trimestres: _listaTrimestres,
+                      onTrimestreChanged: (trim) =>
+                          setState(() => _materiaActiva = trim),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      floatingActionButton: null, // Calificaciones es solo para calificar
-      /*
-      floatingActionButton: _tabController.index == 1
-          ? FloatingActionButton.extended(
-              backgroundColor: primary,
-              foregroundColor: isDark ? Colors.black : Colors.white,
-              onPressed: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => NuevaEvaluacionScreen(materia: _materiaActiva)),
-                );
-                ref.invalidate(
-                  evaluacionesProvider((
-                    asignacionId: _materiaActiva.asignacionId,
-                    periodoEvaluacionId: _materiaActiva.periodoEvaluacionId,
-                  )),
-                );
-                ref.invalidate(notasGeneralesDocenteProvider((
-                  paraleloId: _materiaActiva.paraleloId,
-                  materiaId: _materiaActiva.materiaId,
-                  gradoMateriaId: _materiaActiva.gradoMateriaId,
-                  asignacionId: _materiaActiva.asignacionId,
-                  trimestres: _listaTrimestres,
-                )));
-              },
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Nueva Evaluación', style: TextStyle(fontWeight: FontWeight.bold)),
-              )
-            : null,
-      */
-        body: TabBarView(
-          controller: _tabController,
-          children: [
-            // TAB 1: General (Notas Finales de los 3 trimestres)
-            _TabGeneral(
-              materia: _materiaActiva,
-              trimestres: _listaTrimestres,
-              busqueda: _busquedaEstudiante,
-              onBusquedaChanged: (v) => setState(() => _busquedaEstudiante = v),
-              onIrADimensiones: () => _tabController.animateTo(1),
-            ),
-
-            // TAB 2: Por Dimensiones (Detallado con selector de trimestre)
-            _TabDimensiones(
-              materiaActiva: _materiaActiva,
-              trimestres: _listaTrimestres,
-              onTrimestreChanged: (trim) => setState(() => _materiaActiva = trim),
-            ),
-          ],
-        ),
-      );
+    );
     }
   }
 

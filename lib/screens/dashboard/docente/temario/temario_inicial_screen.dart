@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../models/temario_inicial_docente.dart';
 import '../../../../providers/temario_inicial_provider.dart';
 import '../../../../services/temario_inicial_service.dart';
+import '../widgets/docente_module_ui.dart';
 
 class TemarioInicialScreen extends ConsumerStatefulWidget {
   const TemarioInicialScreen({
@@ -222,58 +223,38 @@ class _TemarioInicialScreenState extends ConsumerState<TemarioInicialScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final p = SelectorHijosPalette.of(context);
+    final isDark = p.isDark;
     final actividadesAsync = ref.watch(temarioInicialProvider(_params));
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: Text(widget.materiaNombre, overflow: TextOverflow.ellipsis),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(temarioInicialProvider(_params)),
-        child: actividadesAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => ListView(
-            padding: const EdgeInsets.all(24),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
             children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-                ),
-                child: Column(
-                  children: [
-                    const Icon(Icons.error_outline_rounded, color: Colors.red, size: 40),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Error al cargar actividades de Inicial',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      err.toString(),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface.withValues(alpha: 0.7)),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: () => ref.invalidate(temarioInicialProvider(_params)),
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Reintentar'),
-                    ),
-                  ],
-                ),
+              PadreModuleTopBar(
+                titulo: widget.materiaNombre,
+                subtitulo:
+                    '${widget.gradoNombre} "${widget.paraleloNombre}" · Nivel Inicial',
+                trailingIcon: Icons.child_care_rounded,
               ),
-            ],
-          ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: p.accent,
+                  onRefresh: () async =>
+                      ref.invalidate(temarioInicialProvider(_params)),
+                  child: actividadesAsync.when(
+                    loading: () => Center(
+                      child: CircularProgressIndicator(color: p.accent),
+                    ),
+                    error: (err, _) => DocentePullToRefreshState(
+                      icon: Icons.cloud_off_rounded,
+                      mensaje:
+                          'Error al cargar actividades de Inicial.\n$err',
+                      onRetry: () =>
+                          ref.invalidate(temarioInicialProvider(_params)),
+                    ),
           data: (todasActividades) {
             // Conteo por campo
             final actividadesPorCampo = <String, List<ActividadInicial>>{};
@@ -434,7 +415,7 @@ class _TemarioInicialScreenState extends ConsumerState<TemarioInicialScreen> {
                                 label: const Text('Gemini IA'),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: isDark
-                                      ? const Color(0xFF1E293B)
+                                      ? const Color(0xFF15181F)
                                       : Colors.white,
                                   foregroundColor: isDark ? Colors.amber.shade300 : const Color(0xFFB45309),
                                   side: BorderSide(
@@ -552,6 +533,11 @@ class _TemarioInicialScreenState extends ConsumerState<TemarioInicialScreen> {
               ],
             );
           },
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -736,7 +722,7 @@ class _CampoSelectorCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? campo.color.withValues(alpha: isDark ? 0.25 : 0.15)
-              : (isDark ? const Color(0xFF1E293B) : Colors.white),
+              : (isDark ? const Color(0xFF15181F) : Colors.white),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected ? campo.color : theme.dividerColor.withValues(alpha: 0.15),
@@ -822,7 +808,7 @@ class _ActividadInicialCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF15181F) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: theme.dividerColor.withValues(alpha: isDark ? 0.1 : 0.1),
@@ -1199,7 +1185,7 @@ class _FormularioActividadModalState extends State<_FormularioActividadModal> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF15181F) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SafeArea(
@@ -1528,7 +1514,7 @@ class _GeneradorActividadesIAModalState extends State<_GeneradorActividadesIAMod
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF15181F) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SafeArea(

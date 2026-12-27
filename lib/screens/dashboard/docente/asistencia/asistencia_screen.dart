@@ -3,12 +3,31 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../../models/asistencia_docente.dart';
 import '../../../../providers/asistencia_docente_provider.dart';
+import '../widgets/docente_module_ui.dart';
 import 'asistencia_detalle_screen.dart';
 
-const _diasSemana = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const _diasSemana = [
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+  'domingo',
+];
 const _meses = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 
 String _formatearFecha(String isoFecha) {
@@ -23,11 +42,10 @@ class AsistenciaScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
     final fecha = ref.watch(fechaAsistenciaProvider);
     final soloDelDia = ref.watch(soloDelDiaAsistenciaProvider);
     final asignacionesAsync = ref.watch(misAsignacionesProvider(fecha));
-    final theme = Theme.of(context);
-    final gradient = LinearGradient(colors: [theme.colorScheme.primary, theme.colorScheme.secondary]);
 
     Future<void> elegirFecha() async {
       final hoy = DateTime.now();
@@ -39,132 +57,153 @@ class AsistenciaScreen extends ConsumerWidget {
         locale: const Locale('es', 'BO'),
       );
       if (elegida != null) {
-        ref.read(fechaAsistenciaProvider.notifier).state = elegida.toIso8601String().substring(0, 10);
+        ref.read(fechaAsistenciaProvider.notifier).state =
+            elegida.toIso8601String().substring(0, 10);
       }
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Control de Asistencia')),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(misAsignacionesProvider(fecha)),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _SelectorFecha(fecha: fecha, gradient: gradient, onTap: elegirFecha),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                ChoiceChip(
-                  label: const Text('Clases del día'),
-                  selected: soloDelDia,
-                  onSelected: (_) =>
-                      ref.read(soloDelDiaAsistenciaProvider.notifier).state = true,
-                  selectedColor: theme.colorScheme.primary.withValues(alpha: 0.16),
-                  side: BorderSide(
-                    color: soloDelDia
-                        ? theme.colorScheme.primary
-                        : theme.dividerColor.withValues(alpha: 0.4),
-                  ),
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: soloDelDia ? FontWeight.w800 : FontWeight.w600,
-                    color: soloDelDia ? theme.colorScheme.primary : null,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Todas'),
-                  selected: !soloDelDia,
-                  onSelected: (_) =>
-                      ref.read(soloDelDiaAsistenciaProvider.notifier).state = false,
-                  selectedColor: theme.colorScheme.primary.withValues(alpha: 0.16),
-                  side: BorderSide(
-                    color: !soloDelDia
-                        ? theme.colorScheme.primary
-                        : theme.dividerColor.withValues(alpha: 0.4),
-                  ),
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: !soloDelDia ? FontWeight.w800 : FontWeight.w600,
-                    color: !soloDelDia ? theme.colorScheme.primary : null,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            asignacionesAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(child: CircularProgressIndicator()),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const PadreModuleTopBar(
+                titulo: 'Asistencia',
+                subtitulo: 'Control diario por materia',
+                trailingIcon: Icons.fact_check_rounded,
               ),
-              error: (e, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text('No se pudo cargar tus materias: $e'),
-              ),
-              data: (asignaciones) {
-                if (asignaciones.isEmpty) {
-                  if (soloDelDia) {
-                    return Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: theme.colorScheme.primary.withValues(alpha: 0.2),
+              Expanded(
+                child: RefreshIndicator(
+                  color: p.accent,
+                  onRefresh: () async =>
+                      ref.invalidate(misAsignacionesProvider(fecha)),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                    children: [
+                      _SelectorFecha(fecha: fecha, onTap: elegirFecha),
+                      const SizedBox(height: 12),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            PadreFilterPill(
+                              label: 'Clases del día',
+                              icon: Icons.today_rounded,
+                              selected: soloDelDia,
+                              onTap: () => ref
+                                  .read(soloDelDiaAsistenciaProvider.notifier)
+                                  .state = true,
+                            ),
+                            const SizedBox(width: 8),
+                            PadreFilterPill(
+                              label: 'Todas',
+                              icon: Icons.view_list_rounded,
+                              selected: !soloDelDia,
+                              onTap: () => ref
+                                  .read(soloDelDiaAsistenciaProvider.notifier)
+                                  .state = false,
+                            ),
+                          ],
                         ),
                       ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.event_busy_outlined,
-                            size: 36,
-                            color: theme.colorScheme.primary,
+                      const SizedBox(height: 16),
+                      asignacionesAsync.when(
+                        loading: () => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 48),
+                          child: Center(
+                            child: CircularProgressIndicator(color: p.accent),
                           ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'No tenés clases programadas para esta fecha',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          TextButton(
-                            onPressed: () => ref
-                                .read(soloDelDiaAsistenciaProvider.notifier)
-                                .state = false,
-                            child: const Text('Ver todas mis materias'),
-                          ),
-                        ],
+                        ),
+                        error: (e, _) => SelectorHijosStateCard(
+                          icon: Icons.cloud_off_rounded,
+                          mensaje: 'No se pudo cargar tus materias.\n$e',
+                          onRetry: () =>
+                              ref.invalidate(misAsignacionesProvider(fecha)),
+                        ),
+                        data: (asignaciones) {
+                          if (asignaciones.isEmpty) {
+                            if (soloDelDia) {
+                              final accentText =
+                                  p.isDark ? p.accent : p.accentDark;
+                              return DocenteSurfaceCard(
+                                margin: const EdgeInsets.only(top: 12),
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.event_busy_outlined,
+                                      size: 40,
+                                      color: p.accent,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'No tenés clases programadas para esta fecha',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14.5,
+                                        color: p.titleColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextButton.icon(
+                                      onPressed: () => ref
+                                          .read(
+                                            soloDelDiaAsistenciaProvider
+                                                .notifier,
+                                          )
+                                          .state = false,
+                                      icon: Icon(
+                                        Icons.view_list_rounded,
+                                        size: 18,
+                                        color: accentText,
+                                      ),
+                                      label: Text(
+                                        'Ver todas mis materias',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: accentText,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                            return const SelectorHijosStateCard(
+                              icon: Icons.event_note_rounded,
+                              mensaje:
+                                  'No tenés asignaciones activas para este período académico. Contactá al administrador si esto es un error.',
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              DocenteSectionHeader(
+                                icon: Icons.fact_check_rounded,
+                                titulo: 'Asignaciones',
+                                countLabel: '${asignaciones.length}',
+                              ),
+                              const SizedBox(height: 12),
+                              ...asignaciones.map(
+                                (a) => _AsignacionCard(
+                                  asignacion: a,
+                                  fecha: fecha,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
-                    );
-                  }
-                  return Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'No tenés asignaciones activas para este período académico. '
-                      'Contactá al administrador si esto es un error.',
-                    ),
-                  );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: asignaciones
-                      .map((a) => _AsignacionCard(
-                            asignacion: a,
-                            fecha: fecha,
-                            gradient: gradient,
-                          ))
-                      .toList(),
-                );
-              },
-            ),
-          ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -172,111 +211,138 @@ class AsistenciaScreen extends ConsumerWidget {
 }
 
 class _SelectorFecha extends StatelessWidget {
-  const _SelectorFecha({required this.fecha, required this.gradient, required this.onTap});
+  const _SelectorFecha({required this.fecha, required this.onTap});
   final String fecha;
-  final Gradient gradient;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
+    final accentText = p.isDark ? p.accent : p.accentDark;
     final esHoy = fecha == DateTime.now().toIso8601String().substring(0, 10);
-    return InkWell(
+
+    return DocenteSurfaceCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.dividerColor.withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.calendar_today, size: 18, color: theme.colorScheme.primary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                _formatearFecha(fecha),
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+      child: Row(
+        children: [
+          const DocenteIconBox(
+            icon: Icons.calendar_today_rounded,
+            size: 38,
+            iconSize: 18,
+            borderRadius: 11,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _formatearFecha(fecha),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+                color: p.titleColor,
               ),
             ),
-            if (esHoy)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.3)),
-                ),
-                child: Text(
-                  'HOY',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: theme.colorScheme.primary),
-                ),
-              ),
-            const SizedBox(width: 6),
-            Icon(Icons.edit_calendar_outlined, size: 18, color: theme.colorScheme.primary),
+          ),
+          if (esHoy) ...[
+            const SizedBox(width: 8),
+            const DocenteBadgePill(label: 'HOY'),
           ],
-        ),
+          const SizedBox(width: 8),
+          Icon(
+            Icons.edit_calendar_outlined,
+            size: 19,
+            color: accentText,
+          ),
+        ],
       ),
     );
   }
 }
 
 class _AsignacionCard extends StatelessWidget {
-  const _AsignacionCard({required this.asignacion, required this.fecha, required this.gradient});
+  const _AsignacionCard({required this.asignacion, required this.fecha});
   final AsignacionDocente asignacion;
   final String fecha;
-  final Gradient gradient;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
+    final accentText = p.isDark ? p.accent : p.accentDark;
     final completada = asignacion.asistenciaCompleta;
     final pct = asignacion.porcentajeMarcado.round();
     const verde = Color(0xFF10B981);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+    return DocenteSurfaceCard(
+      highlighted: completada,
+      accentOverride: completada ? verde : null,
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              AsistenciaDetalleScreen(asignacion: asignacion, fecha: fecha),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(gradient: gradient, borderRadius: BorderRadius.circular(9)),
-                child: const Icon(Icons.school_rounded, size: 18, color: Colors.white),
+              DocenteIconBox(
+                icon: Icons.school_rounded,
+                color: completada ? verde : null,
+                size: 40,
+                iconSize: 20,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(asignacion.materiaNombre, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    Text(
+                      asignacion.materiaNombre,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: p.titleColor,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
                     Text(
                       '${asignacion.gradoNombre} "${asignacion.paraleloNombre}" · ${asignacion.turnoNombre}',
-                      style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: p.subtitleColor,
+                      ),
                     ),
                     if (asignacion.horariosDia != null &&
                         asignacion.horariosDia!.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Row(
                         children: [
                           Icon(
                             Icons.schedule_rounded,
-                            size: 12,
-                            color: theme.colorScheme.primary,
+                            size: 12.5,
+                            color: accentText,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               asignacion.horariosDia!,
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 11.2,
                                 fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.primary,
+                                color: accentText,
                               ),
                             ),
                           ),
@@ -286,76 +352,103 @@ class _AsignacionCard extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              _EstadoChip(
+                completada: completada,
+                sinClaseHoy: asignacion.tieneClaseHoy == false,
+              ),
             ],
           ),
+          const SizedBox(height: 12),
+          Divider(
+            height: 1,
+            color: p.isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : p.accent.withValues(alpha: 0.10),
+          ),
           const SizedBox(height: 10),
-          InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AsistenciaDetalleScreen(asignacion: asignacion, fecha: fecha),
-              ),
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: completada ? verde.withValues(alpha: 0.4) : theme.dividerColor.withValues(alpha: 0.2),
-                  width: 1.5,
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _ContadorPill(
+                      label: 'P',
+                      valor: asignacion.presentes,
+                      color: verde,
+                    ),
+                    _ContadorPill(
+                      label: 'A',
+                      valor: asignacion.ausentes,
+                      color: const Color(0xFFEF4444),
+                    ),
+                    _ContadorPill(
+                      label: 'T',
+                      valor: asignacion.tardanzas,
+                      color: const Color(0xFFF59E0B),
+                    ),
+                    _ContadorPill(
+                      label: 'J',
+                      valor: asignacion.justificados,
+                      color: const Color(0xFF3B82F6),
+                    ),
+                  ],
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _EstadoChip(
-                        completada: completada,
-                        sinClaseHoy: asignacion.tieneClaseHoy == false,
-                        gradient: gradient,
-                      ),
-                      Text('${asignacion.totalMarcados} / ${asignacion.totalEstudiantes} marcados',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _ContadorPill(label: 'P', valor: asignacion.presentes, color: verde),
-                      _ContadorPill(label: 'A', valor: asignacion.ausentes, color: const Color(0xFFEF4444)),
-                      _ContadorPill(label: 'T', valor: asignacion.tardanzas, color: const Color(0xFFF59E0B)),
-                      _ContadorPill(label: 'J', valor: asignacion.justificados, color: const Color(0xFF3B82F6)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: pct / 100,
-                      minHeight: 5,
-                      backgroundColor: theme.dividerColor.withValues(alpha: 0.15),
-                      valueColor: AlwaysStoppedAnimation(completada ? verde : theme.colorScheme.primary),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        completada ? 'Ver detalle' : 'Pasar lista',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: theme.colorScheme.primary),
-                      ),
-                      Icon(Icons.chevron_right, size: 18, color: theme.colorScheme.primary),
-                    ],
-                  ),
-                ],
+              const SizedBox(width: 8),
+              Text(
+                '${asignacion.totalMarcados} / ${asignacion.totalEstudiantes} marcados',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.subtitleColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: pct / 100,
+              minHeight: 5,
+              backgroundColor: p.isDark
+                  ? Colors.white.withValues(alpha: 0.09)
+                  : p.accent.withValues(alpha: 0.10),
+              valueColor: AlwaysStoppedAnimation(
+                completada ? verde : p.accent,
               ),
             ),
+          ),
+          const SizedBox(height: 9),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                completada ? 'Ver detalle' : 'Pasar lista',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: completada
+                      ? (p.isDark
+                          ? Color.lerp(verde, Colors.white, 0.25)!
+                          : const Color(0xFF047857))
+                      : accentText,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: completada
+                    ? (p.isDark
+                        ? Color.lerp(verde, Colors.white, 0.25)!
+                        : const Color(0xFF047857))
+                    : accentText,
+              ),
+            ],
           ),
         ],
       ),
@@ -366,76 +459,81 @@ class _AsignacionCard extends StatelessWidget {
 class _EstadoChip extends StatelessWidget {
   const _EstadoChip({
     required this.completada,
-    required this.gradient,
     this.sinClaseHoy = false,
   });
   final bool completada;
   final bool sinClaseHoy;
-  final Gradient gradient;
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     const verde = Color(0xFF10B981);
     const ambar = Color(0xFFD97706);
-    final theme = Theme.of(context);
-    final color = completada
-        ? verde
-        : sinClaseHoy
-            ? ambar
-            : theme.colorScheme.primary;
+
+    final color = completada ? verde : (sinClaseHoy ? ambar : p.accent);
     final icono = completada
-        ? Icons.check_circle
-        : sinClaseHoy
+        ? Icons.check_circle_rounded
+        : (sinClaseHoy
             ? Icons.calendar_today_outlined
-            : Icons.radio_button_unchecked;
+            : Icons.radio_button_unchecked_rounded);
     final texto = completada
         ? 'Lista pasada'
-        : sinClaseHoy
-            ? 'Sin clase hoy'
-            : 'Pendiente';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icono, size: 13, color: color),
-          const SizedBox(width: 4),
-          Text(
-            texto,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
-          ),
-        ],
-      ),
+        : (sinClaseHoy ? 'Sin clase' : 'Pendiente');
+
+    return DocenteBadgePill(
+      label: texto,
+      icon: icono,
+      color: (completada || sinClaseHoy) ? color : null,
     );
   }
 }
 
 class _ContadorPill extends StatelessWidget {
-  const _ContadorPill({required this.label, required this.valor, required this.color});
+  const _ContadorPill({
+    required this.label,
+    required this.valor,
+    required this.color,
+  });
   final String label;
   final int valor;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    final fg = p.isDark
+        ? Color.lerp(color, Colors.white, 0.24)!
+        : Color.lerp(color, Colors.black, 0.14)!;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
+        color: color.withValues(alpha: p.isDark ? 0.14 : 0.10),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: color.withValues(alpha: p.isDark ? 0.28 : 0.22),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('$valor', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: color)),
+          Text(
+            '$valor',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              color: fg,
+            ),
+          ),
           const SizedBox(width: 3),
-          Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.7))),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              color: fg.withValues(alpha: 0.78),
+            ),
+          ),
         ],
       ),
     );

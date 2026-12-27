@@ -6,6 +6,7 @@ import '../../../../models/materiales_docente.dart';
 import '../../../../providers/materiales_docente_provider.dart';
 import '../../../../services/materiales_docente_service.dart';
 import '../../estudiante/abrir_material_util.dart';
+import '../widgets/docente_module_ui.dart';
 
 class DocenteMaterialDetalleScreen extends ConsumerStatefulWidget {
   const DocenteMaterialDetalleScreen({
@@ -99,29 +100,43 @@ class _DocenteMaterialDetalleScreenState extends ConsumerState<DocenteMaterialDe
     final materialAsync = ref.watch(materialDetalleProvider(widget.materialInicial.id));
     final material = materialAsync.value ?? widget.materialInicial;
 
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          material.titulo,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          overflow: TextOverflow.ellipsis,
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: materialOrange,
-          labelColor: isDark ? primary : materialOrange,
-          unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-          tabs: const [
-            Tab(icon: Icon(Icons.description_outlined, size: 18), text: 'Recurso'),
-            Tab(icon: Icon(Icons.question_answer_outlined, size: 18), text: 'Dudas y Chat'),
-            Tab(icon: Icon(Icons.bar_chart_rounded, size: 18), text: 'Estadísticas'),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: material.titulo,
+                subtitulo: material.tipoMaterialNombre ??
+                    (material.esEnlaceExterno ? 'Enlace Web' : 'Documento'),
+                trailingIcon: material.esEnlaceExterno
+                    ? Icons.link_rounded
+                    : Icons.description_outlined,
+              ),
+              DocenteSegmentedTabBar(
+                controller: _tabController,
+                tabs: [
+                  docenteSegmentedTab(
+                    icon: Icons.description_outlined,
+                    label: 'Recurso',
+                  ),
+                  docenteSegmentedTab(
+                    icon: Icons.question_answer_outlined,
+                    label: 'Dudas',
+                  ),
+                  docenteSegmentedTab(
+                    icon: Icons.bar_chart_rounded,
+                    label: 'Estadísticas',
+                  ),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
           // ── PESTAÑA 1: ARCHIVO Y FICHA TÉCNICA ─────────────────────────
           ListView(
             padding: const EdgeInsets.all(18),
@@ -332,7 +347,12 @@ class _DocenteMaterialDetalleScreenState extends ConsumerState<DocenteMaterialDe
 
           // ── PESTAÑA 3: ESTADÍSTICAS DE INTERACCIÓN ──────────────────────
           _EstadisticasTab(materialId: material.id),
-        ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

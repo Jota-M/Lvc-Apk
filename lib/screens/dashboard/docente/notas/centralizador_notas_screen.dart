@@ -7,6 +7,7 @@ import '../../../../providers/notas_docente_provider.dart';
 import '../../../../providers/inicial_evaluacion_provider.dart';
 import '../tareas/docente_materia_tareas_inicial_screen.dart';
 import 'materia_notas_detalle_screen.dart';
+import '../widgets/docente_module_ui.dart';
 
 class CentralizadorNotasScreen extends ConsumerStatefulWidget {
   const CentralizadorNotasScreen({
@@ -66,37 +67,36 @@ class _CentralizadorNotasScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primary = isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1);
+    final p = SelectorHijosPalette.of(context);
+    final isDark = p.isDark;
+    final primary = p.accent;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF0F172A)
-          : const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: const Text(
-          'Centralizador de Informes y Notas',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Column(
-        children: [
-          // Selector de Curso / Paralelo
-          _buildSelectorCurso(isDark, primary),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const PadreModuleTopBar(
+                titulo: 'Centralizador',
+                subtitulo: 'Informes y notas por curso',
+                trailingIcon: Icons.table_chart_rounded,
+              ),
+              // Selector de Curso / Paralelo
+              _buildSelectorCurso(isDark, primary),
 
-          // Selector de Trimestre
-          _buildSelectorTrimestre(isDark, primary),
+              // Selector de Trimestre
+              _buildSelectorTrimestre(isDark, primary),
 
-          // Contenido principal: Inicial vs Primaria/Secundaria
-          Expanded(
-            child: _esInicial
-                ? _buildCentralizadorInicial(isDark, primary)
-                : _buildCentralizadorRegular(isDark, primary),
+              // Contenido principal: Inicial vs Primaria/Secundaria
+              Expanded(
+                child: _esInicial
+                    ? _buildCentralizadorInicial(isDark, primary)
+                    : _buildCentralizadorRegular(isDark, primary),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -108,7 +108,7 @@ class _CentralizadorNotasScreenState
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            color: isDark ? const Color(0xFF15181F) : Colors.white,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
@@ -164,7 +164,7 @@ class _CentralizadorNotasScreenState
                   : (isDark ? Colors.white70 : Colors.black87),
               fontSize: 12.5,
             ),
-            backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+            backgroundColor: isDark ? const Color(0xFF15181F) : Colors.white,
             side: BorderSide(
               color: activo
                   ? primary
@@ -189,7 +189,7 @@ class _CentralizadorNotasScreenState
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.grey.shade100,
+        color: isDark ? const Color(0xFF15181F) : Colors.grey.shade100,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -379,7 +379,7 @@ class _CentralizadorNotasScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF15181F) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
@@ -472,7 +472,7 @@ class _CentralizadorNotasScreenState
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF15181F) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
@@ -550,8 +550,8 @@ class _CentralizadorNotasScreenState
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: isDark
-                    ? const Color(0xFF0F172A)
-                    : const Color(0xFFF8FAFC),
+                    ? const Color(0xFF0A0A0A)
+                    : const Color(0xFFF7FAFD),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: isDark
@@ -749,7 +749,7 @@ class _CentralizadorNotasScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF15181F) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
@@ -830,7 +830,7 @@ class _CentralizadorNotasScreenState
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF15181F) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
@@ -922,7 +922,7 @@ class _CentralizadorNotasScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+        color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF0F5FA),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -985,7 +985,7 @@ class _CentralizadorNotasScreenState
         ),
         prefixIcon: const Icon(Icons.search_rounded, size: 20),
         filled: true,
-        fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        fillColor: isDark ? const Color(0xFF15181F) : Colors.white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 10,

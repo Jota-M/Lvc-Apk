@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../../../models/temario_docente.dart';
 import '../../../../services/temario_docente_service.dart';
+import '../widgets/docente_module_ui.dart';
 
 class DocenteTemaContenidoScreen extends StatefulWidget {
   const DocenteTemaContenidoScreen({
@@ -594,61 +595,65 @@ class _DocenteTemaContenidoScreenState extends State<DocenteTemaContenidoScreen>
 
     final tieneContenido = _tema?.contenido != null && _tema!.contenido!.trim().isNotEmpty;
 
+    final p = SelectorHijosPalette.of(context);
+    final accentText = p.isDark ? p.accent : p.accentDark;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Tema ${widget.numeroTema}: ${widget.temaTitulo}',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(
-              widget.materiaNombre,
-              style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
-            ),
-          ],
-        ),
-        actions: [
-          if (tieneContenido && !_modoEdicion) ...[
-            IconButton(
-              icon: const Icon(Icons.quiz_outlined),
-              tooltip: 'Quiz del tema',
-              onPressed: _mostrarModalQuiz,
-            ),
-            IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Editar contenido',
-              onPressed: () => setState(() {
-                _modoEdicion = true;
-                _vistaPreviaEdicion = false;
-              }),
-            ),
-          ],
-          if (_modoEdicion) ...[
-            IconButton(
-              icon: _guardando
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.save_rounded),
-              tooltip: 'Guardar cambios',
-              onPressed: _guardando ? null : _guardarContenidoManual,
-            ),
-            IconButton(
-              icon: const Icon(Icons.close_rounded),
-              tooltip: 'Cancelar edición',
-              onPressed: () => setState(() {
-                _modoEdicion = false;
-                _vistaPreviaEdicion = false;
-                _contenidoCtrl.text = _tema?.contenido ?? '';
-              }),
-            ),
-          ],
-        ],
-      ),
-      body: _cargando
-          ? const Center(child: CircularProgressIndicator())
-          : _modoEdicion
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: 'Tema ${widget.numeroTema}: ${widget.temaTitulo}',
+                subtitulo: widget.materiaNombre,
+                actions: [
+                  if (tieneContenido && !_modoEdicion) ...[
+                    IconButton(
+                      icon: Icon(Icons.quiz_outlined, color: accentText),
+                      tooltip: 'Quiz del tema',
+                      onPressed: _mostrarModalQuiz,
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.edit_outlined, color: accentText),
+                      tooltip: 'Editar contenido',
+                      onPressed: () => setState(() {
+                        _modoEdicion = true;
+                        _vistaPreviaEdicion = false;
+                      }),
+                    ),
+                  ],
+                  if (_modoEdicion) ...[
+                    IconButton(
+                      icon: _guardando
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: p.accent,
+                              ),
+                            )
+                          : Icon(Icons.save_rounded, color: accentText),
+                      tooltip: 'Guardar cambios',
+                      onPressed: _guardando ? null : _guardarContenidoManual,
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, color: p.subtitleColor),
+                      tooltip: 'Cancelar edición',
+                      onPressed: () => setState(() {
+                        _modoEdicion = false;
+                        _vistaPreviaEdicion = false;
+                        _contenidoCtrl.text = _tema?.contenido ?? '';
+                      }),
+                    ),
+                  ],
+                ],
+              ),
+              Expanded(
+                child: _cargando
+                    ? Center(child: CircularProgressIndicator(color: p.accent))
+                    : _modoEdicion
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   child: Column(
@@ -975,6 +980,11 @@ class _DocenteTemaContenidoScreenState extends State<DocenteTemaContenidoScreen>
                         ),
                       ],
                     ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

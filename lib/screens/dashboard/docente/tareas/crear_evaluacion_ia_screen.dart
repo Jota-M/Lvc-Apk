@@ -6,6 +6,7 @@ import '../../../../models/notas_docente.dart';
 import '../../../../providers/notas_docente_provider.dart';
 import '../../../../services/examen_virtual_service.dart';
 import '../../../../services/notas_docente_service.dart';
+import '../widgets/docente_module_ui.dart';
 
 class CrearEvaluacionIaScreen extends ConsumerStatefulWidget {
   const CrearEvaluacionIaScreen({
@@ -345,26 +346,22 @@ class _CrearEvaluacionIaScreenState extends ConsumerState<CrearEvaluacionIaScree
 
     final temarioAsync = ref.watch(temarioProvider(widget.materia.gradoMateriaId));
 
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Evaluación Virtual con IA',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            Text(
-              '${widget.materia.materiaNombre} · ${widget.materia.gradoNombre} "${widget.materia.paraleloNombre}"',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: 'Evaluación Virtual con IA',
+                subtitulo:
+                    '${widget.materia.materiaNombre} · ${widget.materia.gradoNombre} "${widget.materia.paraleloNombre}"',
+                trailingIcon: Icons.auto_awesome_rounded,
               ),
-            ),
-          ],
-        ),
-      ),
-      body: Form(
+              Expanded(
+                child: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
@@ -981,6 +978,11 @@ class _CrearEvaluacionIaScreenState extends ConsumerState<CrearEvaluacionIaScree
               ),
             ),
           ],
+        ),
+      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

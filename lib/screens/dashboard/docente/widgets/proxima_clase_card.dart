@@ -132,8 +132,6 @@ class _ObsidianCardContainer extends StatelessWidget {
     required this.child,
     this.borderAlphaDark = 0.50,
     this.borderAlphaLight = 0.36,
-    this.glowAlphaDark = 0.20,
-    this.glowAlphaLight = 0.12,
   });
 
   final Color accent;
@@ -142,8 +140,6 @@ class _ObsidianCardContainer extends StatelessWidget {
   final Widget child;
   final double borderAlphaDark;
   final double borderAlphaLight;
-  final double glowAlphaDark;
-  final double glowAlphaLight;
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +186,7 @@ class _ObsidianCardContainer extends StatelessWidget {
                           radius: 1.15,
                           colors: [
                             accent.withValues(
-                              alpha: isDark ? glowAlphaDark : glowAlphaLight,
+                              alpha: isDark ? 0.20 : 0.12,
                             ),
                             accent.withValues(alpha: 0.03),
                             Colors.transparent,

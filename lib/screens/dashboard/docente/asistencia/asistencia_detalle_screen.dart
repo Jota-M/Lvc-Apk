@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../../models/asistencia_docente.dart';
 import '../../../../providers/asistencia_docente_provider.dart';
 import '../../../../services/asistencia_docente_service.dart';
+import '../widgets/docente_module_ui.dart';
 
 const _estadosConfig = [
   (EstadoAsistencia.presente, Color(0xFF10B981)),
@@ -29,28 +30,44 @@ class AsistenciaDetalleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            asignacion.materiaNombre,
-            overflow: TextOverflow.ellipsis,
+        backgroundColor: p.bgColor,
+        body: SubtleWavesBackdrop(
+          child: SafeArea(
+            child: Column(
+              children: [
+                PadreModuleTopBar(
+                  titulo: asignacion.materiaNombre,
+                  subtitulo:
+                      '${asignacion.gradoNombre} "${asignacion.paraleloNombre}" · $fecha',
+                  trailingIcon: Icons.fact_check_rounded,
+                ),
+                DocenteSegmentedTabBar(
+                  tabs: [
+                    docenteSegmentedTab(label: 'Pase de Lista'),
+                    docenteSegmentedTab(label: 'Resumen'),
+                    docenteSegmentedTab(label: 'Permisos'),
+                  ],
+                ),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _PaseListaTab(asignacion: asignacion, fecha: fecha),
+                      _ResumenTab(asignacionId: asignacion.asignacionId),
+                      _PermisosTab(
+                        asignacionId: asignacion.asignacionId,
+                        fecha: fecha,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Pase de Lista'),
-              Tab(text: 'Resumen'),
-              Tab(text: 'Permisos'),
-            ],
-          ),
-        ),
-        body: TabBarView(
-          children: [
-            _PaseListaTab(asignacion: asignacion, fecha: fecha),
-            _ResumenTab(asignacionId: asignacion.asignacionId),
-            _PermisosTab(asignacionId: asignacion.asignacionId, fecha: fecha),
-          ],
         ),
       ),
     );
@@ -226,14 +243,9 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                 ),
               ],
               // Progreso
-              Container(
+              DocenteSurfaceCard(
+                margin: EdgeInsets.zero,
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: theme.dividerColor.withValues(alpha: 0.2),
-                  ),
-                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -280,14 +292,11 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
               ),
               const SizedBox(height: 12),
               // Buscador
-              TextField(
+              DocenteSearchField(
                 controller: _busquedaCtrl,
-                decoration: const InputDecoration(
-                  isDense: true,
-                  hintText: 'Buscar estudiante...',
-                  prefixIcon: Icon(Icons.search, size: 20),
-                ),
+                hintText: 'Buscar estudiante...',
                 onChanged: (v) => setState(() => _busqueda = v),
+                onClear: () => setState(() => _busqueda = ''),
               ),
               const SizedBox(height: 10),
               // Marcar todos
@@ -670,7 +679,6 @@ class _ResumenTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reporteAsync = ref.watch(reporteClaseProvider(asignacionId));
-    final theme = Theme.of(context);
 
     return reporteAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -847,7 +855,6 @@ class _FilaEstudianteResumen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final pct = est.porcentajeAsistencia;
     final color = _colorPct(pct);
     return InkWell(

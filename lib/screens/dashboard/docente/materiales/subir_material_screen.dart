@@ -8,6 +8,7 @@ import '../../../../models/temario_docente.dart';
 import '../../../../providers/materiales_docente_provider.dart';
 import '../../../../services/materiales_docente_service.dart';
 import '../../../../services/temario_docente_service.dart';
+import '../widgets/docente_module_ui.dart';
 
 class SubirMaterialScreen extends ConsumerStatefulWidget {
   const SubirMaterialScreen({
@@ -195,106 +196,128 @@ class _SubirMaterialScreenState extends ConsumerState<SubirMaterialScreen> {
 
     final tiposAsync = ref.watch(tiposMaterialProvider);
 
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Subir Nuevo Material', style: TextStyle(fontWeight: FontWeight.bold)),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 40),
-          children: [
-            // ── Selector de Modalidad (Archivo vs Enlace) ─────────────────
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(14),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: 'Subir Nuevo Material',
+                subtitulo:
+                    '${widget.materia.materiaNombre} · ${widget.materia.gradoNombre} "${widget.materia.paraleloNombre}"',
+                trailingIcon: Icons.upload_file_rounded,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => setState(() => _esEnlaceExterno = false),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+              Expanded(
+                child: Form(
+                  key: _formKey,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
+                    children: [
+                      // ── Selector de Modalidad (Archivo vs Enlace) ──────────
+                      Container(
+                        padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: !_esEnlaceExterno ? theme.colorScheme.surface : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: !_esEnlaceExterno
-                              ? [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.08),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
+                          color: p.cardBg,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: p.accent.withValues(alpha: p.isDark ? 0.18 : 0.12),
+                          ),
                         ),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
-                              Icons.upload_file_rounded,
-                              size: 18,
-                              color: !_esEnlaceExterno ? materialOrange : Colors.grey,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Archivo Físico',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                                color: !_esEnlaceExterno ? theme.colorScheme.onSurface : Colors.grey,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => setState(() => _esEnlaceExterno = true),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: _esEnlaceExterno ? theme.colorScheme.surface : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: _esEnlaceExterno
-                              ? [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.08),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 2),
+                            Expanded(
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => setState(() => _esEnlaceExterno = false),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: !_esEnlaceExterno ? p.accent : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: !_esEnlaceExterno
+                                        ? [
+                                            BoxShadow(
+                                              color: p.accent.withValues(alpha: 0.25),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ]
+                                        : null,
                                   ),
-                                ]
-                              : null,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.link_rounded,
-                              size: 18,
-                              color: _esEnlaceExterno ? materialOrange : Colors.grey,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Enlace Web (URL)',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                                color: _esEnlaceExterno ? theme.colorScheme.onSurface : Colors.grey,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.upload_file_rounded,
+                                        size: 18,
+                                        color: !_esEnlaceExterno
+                                            ? (isDark ? Colors.black : Colors.white)
+                                            : p.subtitleColor,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Archivo Físico',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                          color: !_esEnlaceExterno
+                                              ? (isDark ? Colors.black : Colors.white)
+                                              : p.subtitleColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                            Expanded(
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => setState(() => _esEnlaceExterno = true),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: _esEnlaceExterno ? p.accent : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: _esEnlaceExterno
+                                        ? [
+                                            BoxShadow(
+                                              color: p.accent.withValues(alpha: 0.25),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.link_rounded,
+                                        size: 18,
+                                        color: _esEnlaceExterno
+                                            ? (isDark ? Colors.black : Colors.white)
+                                            : p.subtitleColor,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Enlace Web (URL)',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                          color: _esEnlaceExterno
+                                              ? (isDark ? Colors.black : Colors.white)
+                                              : p.subtitleColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                 ],
               ),
             ),
@@ -595,7 +618,12 @@ class _SubirMaterialScreenState extends ConsumerState<SubirMaterialScreen> {
                 ),
               ),
             ),
-          ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
