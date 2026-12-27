@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../providers/theme_provider.dart';
-import '../../../providers/auth_provider.dart';
 import '../../../providers/hijos_provider.dart';
 import '../../../providers/alertas_badge_provider.dart';
 import '../../../providers/seguimiento_provider.dart';
 import '../../../models/seguimiento.dart';
 import '../../../models/hijo.dart';
 import '../../../widgets/notificacion_campana.dart';
+import '../../../widgets/confirmar_logout_dialog.dart';
 import '../../../widgets/carrusel_colegio.dart';
 import '../../../widgets/institucion_header.dart';
 import '../../../widgets/modulo_card.dart';
@@ -81,7 +81,7 @@ class PadreShell extends ConsumerWidget {
                   const SizedBox(width: 6),
                   _CircleIconButton(
                     icon: Icons.logout_rounded,
-                    onTap: () => ref.read(authProvider.notifier).logout(),
+                    onTap: () => confirmarYCerrarSesion(context, ref),
                   ),
                   const SizedBox(width: 12),
                 ],

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../providers/theme_provider.dart';
-import '../providers/auth_provider.dart';
+import 'confirmar_logout_dialog.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -164,7 +164,7 @@ class AppDrawer extends ConsumerWidget {
                       'Cerrar sesión',
                       style: TextStyle(color: Colors.redAccent),
                     ),
-                    onTap: () => ref.read(authProvider.notifier).logout(),
+                    onTap: () => confirmarYCerrarSesion(context, ref),
                   ),
                 ],
               ),

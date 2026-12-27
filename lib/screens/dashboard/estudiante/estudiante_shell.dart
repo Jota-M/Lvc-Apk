@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../providers/theme_provider.dart';
-import '../../../providers/auth_provider.dart';
 import '../../../providers/estudiante_provider.dart';
 import '../../../widgets/carrusel_colegio.dart';
+import '../../../widgets/confirmar_logout_dialog.dart';
 import '../../../widgets/institucion_header.dart';
 import '../../../widgets/modulo_card.dart';
 import '../configuracion_screen.dart';
@@ -52,7 +52,7 @@ class EstudianteShell extends ConsumerWidget {
                   const SizedBox(width: 6),
                   _CircleIconButton(
                     icon: Icons.logout_rounded,
-                    onTap: () => ref.read(authProvider.notifier).logout(),
+                    onTap: () => confirmarYCerrarSesion(context, ref),
                   ),
                   const SizedBox(width: 12),
                 ],
