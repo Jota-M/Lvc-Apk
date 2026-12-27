@@ -52,7 +52,7 @@ class _NotificacionCampanaState extends ConsumerState<NotificacionCampana> {
 
   @override
   void dispose() {
-    _cerrar();
+    _cerrar(actualizarEstado: false);
     super.dispose();
   }
 
@@ -91,10 +91,16 @@ class _NotificacionCampanaState extends ConsumerState<NotificacionCampana> {
     setState(() => _abierto = true);
   }
 
-  void _cerrar() {
-    _overlayEntry?.remove();
+  void _cerrar({bool actualizarEstado = true}) {
+    final entry = _overlayEntry;
     _overlayEntry = null;
-    if (mounted) setState(() => _abierto = false);
+    if (entry != null && entry.mounted) {
+      entry.remove();
+    }
+    _abierto = false;
+    if (actualizarEstado && mounted) {
+      setState(() {});
+    }
   }
 
   @override

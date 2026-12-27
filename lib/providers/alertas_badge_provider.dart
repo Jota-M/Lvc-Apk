@@ -30,14 +30,17 @@ class AlertasBadgeState {
 class AlertasBadgeNotifier extends Notifier<AlertasBadgeState> with WidgetsBindingObserver {
   Timer? _pollTimer;
   bool _disposed = false;
+  int _generacion = 0;
   static const _intervaloPolling = Duration(minutes: 5);
 
   @override
   AlertasBadgeState build() {
     _disposed = false;
+    _generacion++;
     WidgetsBinding.instance.addObserver(this);
     ref.onDispose(() {
       _disposed = true;
+      _generacion++;
       WidgetsBinding.instance.removeObserver(this);
       _pollTimer?.cancel();
     });
@@ -63,13 +66,14 @@ class AlertasBadgeNotifier extends Notifier<AlertasBadgeState> with WidgetsBindi
 
   Future<void> _cargar() async {
     if (_disposed) return;
+    final gen = _generacion;
     try {
       final noLeidas = await NotificacionService.badge();
-      if (_disposed) return;
+      if (_disposed || gen != _generacion) return;
       state = state.copyWith(noLeidasInstitucional: noLeidas, isLoading: false);
     } catch (_) {
       // fallo puntual de red: no rompemos el badge, se reintenta en el próximo tick
-      if (!_disposed) {
+      if (!_disposed && gen == _generacion) {
         state = state.copyWith(isLoading: false);
       }
     }
