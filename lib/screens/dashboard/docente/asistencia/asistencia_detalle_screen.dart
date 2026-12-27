@@ -5,6 +5,7 @@ import '../../../../models/asistencia_docente.dart';
 import '../../../../providers/asistencia_docente_provider.dart';
 import '../../../../services/asistencia_docente_service.dart';
 import '../widgets/docente_module_ui.dart';
+import 'asistencia_semanal_tab.dart';
 
 const _estadosConfig = [
   (EstadoAsistencia.presente, Color(0xFF10B981)),
@@ -19,7 +20,7 @@ Color _colorEstado(EstadoAsistencia? e) {
   return _estadosConfig.firstWhere((c) => c.$1 == e).$2;
 }
 
-class AsistenciaDetalleScreen extends StatelessWidget {
+class AsistenciaDetalleScreen extends ConsumerStatefulWidget {
   const AsistenciaDetalleScreen({
     super.key,
     required this.asignacion,
@@ -29,44 +30,80 @@ class AsistenciaDetalleScreen extends StatelessWidget {
   final String fecha;
 
   @override
+  ConsumerState<AsistenciaDetalleScreen> createState() =>
+      _AsistenciaDetalleScreenState();
+}
+
+class _AsistenciaDetalleScreenState
+    extends ConsumerState<AsistenciaDetalleScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController = TabController(
+    length: 4,
+    vsync: this,
+  );
+  late String _fechaActual = widget.fecha;
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  void _irAPaseDia(String nuevaFecha) {
+    setState(() => _fechaActual = nuevaFecha);
+    _tabController.animateTo(0);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = SelectorHijosPalette.of(context);
 
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        backgroundColor: p.bgColor,
-        body: SubtleWavesBackdrop(
-          child: SafeArea(
-            child: Column(
-              children: [
-                PadreModuleTopBar(
-                  titulo: asignacion.materiaNombre,
-                  subtitulo:
-                      '${asignacion.gradoNombre} "${asignacion.paraleloNombre}" · $fecha',
-                  trailingIcon: Icons.fact_check_rounded,
-                ),
-                DocenteSegmentedTabBar(
-                  tabs: [
-                    docenteSegmentedTab(label: 'Pase de Lista'),
-                    docenteSegmentedTab(label: 'Resumen'),
-                    docenteSegmentedTab(label: 'Permisos'),
+    return Scaffold(
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: widget.asignacion.materiaNombre,
+                subtitulo:
+                    '${widget.asignacion.gradoNombre} "${widget.asignacion.paraleloNombre}" · $_fechaActual',
+                trailingIcon: Icons.fact_check_rounded,
+              ),
+              DocenteSegmentedTabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabs: [
+                  docenteSegmentedTab(label: 'Pase de Lista'),
+                  docenteSegmentedTab(label: 'Semanal'),
+                  docenteSegmentedTab(label: 'Resumen'),
+                  docenteSegmentedTab(label: 'Permisos'),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _PaseListaTab(
+                      asignacion: widget.asignacion,
+                      fecha: _fechaActual,
+                      onGuardado: () => _tabController.animateTo(2),
+                    ),
+                    AsistenciaSemanalTab(
+                      asignacionId: widget.asignacion.asignacionId,
+                      fechaInicial: _fechaActual,
+                      fechaActualPase: _fechaActual,
+                      onIrAPaseDia: _irAPaseDia,
+                    ),
+                    _ResumenTab(asignacionId: widget.asignacion.asignacionId),
+                    _PermisosTab(
+                      asignacionId: widget.asignacion.asignacionId,
+                      fecha: _fechaActual,
+                    ),
                   ],
                 ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      _PaseListaTab(asignacion: asignacion, fecha: fecha),
-                      _ResumenTab(asignacionId: asignacion.asignacionId),
-                      _PermisosTab(
-                        asignacionId: asignacion.asignacionId,
-                        fecha: fecha,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -77,9 +114,14 @@ class AsistenciaDetalleScreen extends StatelessWidget {
 // ═══════════════════════════════════ PASE DE LISTA ═══════════════════════
 
 class _PaseListaTab extends ConsumerStatefulWidget {
-  const _PaseListaTab({required this.asignacion, required this.fecha});
+  const _PaseListaTab({
+    required this.asignacion,
+    required this.fecha,
+    required this.onGuardado,
+  });
   final AsignacionDocente asignacion;
   final String fecha;
+  final VoidCallback onGuardado;
 
   @override
   ConsumerState<_PaseListaTab> createState() => _PaseListaTabState();
@@ -97,6 +139,19 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
           .read(listaDiaProvider.notifier)
           .cargar(widget.asignacion.asignacionId, widget.fecha),
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant _PaseListaTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.fecha != widget.fecha ||
+        oldWidget.asignacion.asignacionId != widget.asignacion.asignacionId) {
+      Future.microtask(
+        () => ref
+            .read(listaDiaProvider.notifier)
+            .cargar(widget.asignacion.asignacionId, widget.fecha),
+      );
+    }
   }
 
   @override
@@ -385,6 +440,7 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                           ref.invalidate(
                             reporteClaseProvider(widget.asignacion.asignacionId),
                           );
+                          ref.invalidate(asistenciaSemanalProvider);
                           ref.invalidate(
                             misAsignacionesProvider(widget.fecha),
                           );
@@ -397,7 +453,7 @@ class _PaseListaTabState extends ConsumerState<_PaseListaTab> {
                               content: Text('Lista guardada correctamente'),
                             ),
                           );
-                          DefaultTabController.of(context).animateTo(1);
+                          widget.onGuardado();
                         } else if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -788,8 +844,10 @@ class _ResumenTab extends ConsumerWidget {
                 (est) => _FilaEstudianteResumen(
                   est: est,
                   asignacionId: asignacionId,
-                  onCorregido: () =>
-                      ref.invalidate(reporteClaseProvider(asignacionId)),
+                  onCorregido: () {
+                    ref.invalidate(reporteClaseProvider(asignacionId));
+                    ref.invalidate(asistenciaSemanalProvider);
+                  },
                 ),
               ),
             ],
@@ -1202,6 +1260,7 @@ class _PermisosTabState extends ConsumerState<_PermisosTab> {
       );
       ref.invalidate(permisosPendientesProvider(widget.asignacionId));
       ref.invalidate(reporteClaseProvider(widget.asignacionId));
+      ref.invalidate(asistenciaSemanalProvider);
       ref.invalidate(misAsignacionesProvider(widget.fecha));
       await ref
           .read(listaDiaProvider.notifier)

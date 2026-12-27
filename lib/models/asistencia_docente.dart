@@ -357,6 +357,14 @@ class RegistroMasivoItem {
   };
 }
 
+/// Normaliza una fecha devuelta por el backend (ej. "2026-12-21T00:00:00.000Z")
+/// a "YYYY-MM-DD" sin desplazarla por zona horaria.
+String normalizarFechaIso(String raw) {
+  final match = RegExp(r'^(\d{4}-\d{2}-\d{2})').firstMatch(raw.trim());
+  if (match != null) return match.group(1)!;
+  return raw.length >= 10 ? raw.substring(0, 10) : raw;
+}
+
 /// Un registro histórico de asistencia (GET /asistencia?matricula_id=...)
 class AsistenciaRegistro {
   final int id;
@@ -364,6 +372,7 @@ class AsistenciaRegistro {
   final int asignacionDocenteId;
   final String fecha;
   final EstadoAsistencia estado;
+  final int? solicitudPermisoId;
   final String? justificacion;
   final String horaMarcacion;
   final String? observaciones;
@@ -374,6 +383,7 @@ class AsistenciaRegistro {
     required this.asignacionDocenteId,
     required this.fecha,
     required this.estado,
+    this.solicitudPermisoId,
     this.justificacion,
     required this.horaMarcacion,
     this.observaciones,
@@ -385,6 +395,9 @@ class AsistenciaRegistro {
     asignacionDocenteId: _int(j['asignacion_docente_id']),
     fecha: j['fecha'] ?? '',
     estado: EstadoAsistenciaX.fromString(j['estado']) ?? EstadoAsistencia.presente,
+    solicitudPermisoId: j['solicitud_permiso_id'] == null
+        ? null
+        : _int(j['solicitud_permiso_id']),
     justificacion: j['justificacion'],
     horaMarcacion: j['hora_marcacion'] ?? '',
     observaciones: j['observaciones'],

@@ -435,6 +435,9 @@ class DocenteSegmentedTabBar extends StatelessWidget {
         controller: controller,
         isScrollable: isScrollable,
         tabAlignment: isScrollable ? TabAlignment.start : null,
+        labelPadding: isScrollable
+            ? const EdgeInsets.symmetric(horizontal: 14)
+            : const EdgeInsets.symmetric(horizontal: 6),
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
         splashBorderRadius: BorderRadius.circular(12),
@@ -470,22 +473,28 @@ class DocenteSegmentedTabBar extends StatelessWidget {
 Widget docenteSegmentedTab({IconData? icon, required String label}) {
   return Tab(
     height: 38,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (icon != null) ...[
-          Icon(icon, size: 16),
-          const SizedBox(width: 5),
-        ],
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final textWidget = Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 16),
+              const SizedBox(width: 5),
+            ],
+            if (constraints.hasBoundedWidth)
+              Flexible(child: textWidget)
+            else
+              textWidget,
+          ],
+        );
+      },
     ),
   );
 }

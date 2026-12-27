@@ -234,3 +234,92 @@ final permisosPendientesProvider =
     estado: 'pendiente',
   );
 });
+
+/// ── Vista semanal (sábana) ──────────────────────────────────────────────
+/// Clave inmutable con igualdad por valor para evitar bucles de peticiones
+/// en `FutureProvider.family`.
+class AsistenciaSemanalParam {
+  final int asignacionId;
+  final String fechaInicio;
+  final String fechaFin;
+
+  const AsistenciaSemanalParam({
+    required this.asignacionId,
+    required this.fechaInicio,
+    required this.fechaFin,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AsistenciaSemanalParam &&
+          asignacionId == other.asignacionId &&
+          fechaInicio == other.fechaInicio &&
+          fechaFin == other.fechaFin;
+
+  @override
+  int get hashCode => Object.hash(asignacionId, fechaInicio, fechaFin);
+}
+
+class AsistenciaSemanalData {
+  final List<EstudianteDia> estudiantes;
+  final Map<int, Map<String, AsistenciaRegistro>> mapa;
+  final List<String> diasPermitidos;
+
+  const AsistenciaSemanalData({
+    required this.estudiantes,
+    required this.mapa,
+    this.diasPermitidos = const [],
+  });
+}
+
+final asistenciaSemanalProvider = FutureProvider.autoDispose
+    .family<AsistenciaSemanalData, AsistenciaSemanalParam>((ref, param) async {
+  final results = await Future.wait<dynamic>([
+    AsistenciaDocenteService.listaDia(
+      asignacionDocenteId: param.asignacionId,
+      fecha: param.fechaInicio,
+    ),
+    AsistenciaDocenteService.listarRango(
+      asignacionDocenteId: param.asignacionId,
+      fechaInicio: param.fechaInicio,
+      fechaFin: param.fechaFin,
+      limit: 1000,
+    ),
+  ]);
+
+  final resLista = results[0] as ListaDiaResponse;
+  final registros = results[1] as List<AsistenciaRegistro>;
+
+  final mapa = <int, Map<String, AsistenciaRegistro>>{};
+  for (final reg in registros) {
+    final fechaNorm = normalizarFechaIso(reg.fecha);
+    mapa.putIfAbsent(reg.matriculaId, () => {})[fechaNorm] = reg;
+  }
+
+  // Sincroniza por si getListaDia devuelve marcación del lunes no presente en el rango.
+  for (final est in resLista.lista) {
+    if (est.estado != null) {
+      final delEst = mapa.putIfAbsent(est.matriculaId, () => {});
+      if (!delEst.containsKey(param.fechaInicio)) {
+        delEst[param.fechaInicio] = AsistenciaRegistro(
+          id: est.id ?? 0,
+          matriculaId: est.matriculaId,
+          asignacionDocenteId: param.asignacionId,
+          fecha: param.fechaInicio,
+          estado: est.estado!,
+          solicitudPermisoId: est.solicitudPermisoId,
+          justificacion: est.justificacion,
+          horaMarcacion: est.horaMarcacion ?? '',
+          observaciones: est.observaciones,
+        );
+      }
+    }
+  }
+
+  return AsistenciaSemanalData(
+    estudiantes: resLista.lista,
+    mapa: mapa,
+    diasPermitidos: resLista.diasPermitidos,
+  );
+});

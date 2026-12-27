@@ -89,6 +89,51 @@ class AsistenciaDocenteService {
         .toList();
   }
 
+  /// GET /asistencia?asignacion_docente_id=X&fecha_inicio=Y&fecha_fin=Z&limit=1000
+  /// Registros de asistencia de toda la clase en un rango de fechas (vista semanal).
+  static Future<List<AsistenciaRegistro>> listarRango({
+    required int asignacionDocenteId,
+    required String fechaInicio,
+    required String fechaFin,
+    int limit = 1000,
+  }) async {
+    final response = await ApiClient.instance.get(
+      '/asistencia',
+      queryParameters: {
+        'asignacion_docente_id': asignacionDocenteId,
+        'fecha_inicio': fechaInicio,
+        'fecha_fin': fechaFin,
+        'limit': limit,
+      },
+    );
+    final asistencias = (response.data['data']['asistencias'] as List?) ?? [];
+    return asistencias
+        .map((e) => AsistenciaRegistro.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// POST /asistencia
+  /// Registra la asistencia individual de un estudiante (usado desde la sábana semanal).
+  static Future<void> registrarIndividual({
+    required int matriculaId,
+    required int asignacionDocenteId,
+    required String fecha,
+    required EstadoAsistencia estado,
+    String? observaciones,
+  }) async {
+    await ApiClient.instance.post(
+      '/asistencia',
+      data: {
+        'matricula_id': matriculaId,
+        'asignacion_docente_id': asignacionDocenteId,
+        'fecha': fecha,
+        'estado': estado.valor,
+        'dispositivo': 'movil',
+        'observaciones': ?observaciones,
+      },
+    );
+  }
+
   /// PATCH /asistencia/:id/corregir
   /// Corrige un registro de asistencia ya guardado.
   static Future<void> corregir({
