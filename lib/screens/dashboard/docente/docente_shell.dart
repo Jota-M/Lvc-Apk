@@ -18,6 +18,8 @@ import 'temario/temario_materias_screen.dart';
 import 'tareas/docente_tareas_materias_screen.dart';
 import 'materiales/docente_materiales_materias_screen.dart';
 import 'estudiantes/mis_estudiantes_screen.dart';
+import 'pdc/pdc_list_screen.dart';
+import 'seguimiento/seguimiento_docente_screen.dart';
 import 'widgets/proxima_clase_card.dart';
 
 class DocenteShell extends ConsumerWidget {
@@ -206,6 +208,34 @@ class DocenteShell extends ConsumerWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => const MisEstudiantesScreen(),
+                  ),
+                ),
+              ),
+              ModuloCard(
+                icon: Icons.psychology_rounded,
+                label: 'Seguimiento',
+                subtitle: 'Observaciones y conducta',
+                color: const Color(0xFF8B5CF6),
+                badgeText: 'Conducta',
+                style: ModuloCardStyle.obsidian,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SeguimientoDocenteScreen(),
+                  ),
+                ),
+              ),
+              ModuloCard(
+                icon: Icons.auto_awesome_rounded,
+                label: 'PDC',
+                subtitle: 'Plan curricular con IA',
+                color: const Color(0xFFEC4899),
+                badgeText: 'Plan IA',
+                style: ModuloCardStyle.obsidian,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PdcListScreen(),
                   ),
                 ),
               ),
