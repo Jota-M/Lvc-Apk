@@ -56,13 +56,55 @@ FutureProvider.autoDispose.family<Map<String, dynamic>, int>((ref, paraleloId) a
   return NotasDocenteService.notasCurso(paraleloId);
 });
 
-typedef NotasGeneralesParam = ({
-  int paraleloId,
-  int materiaId,
-  int gradoMateriaId,
-  int asignacionId,
-  List<MateriaDocenteNotas> trimestres,
-});
+class NotasGeneralesParam {
+  final int paraleloId;
+  final int materiaId;
+  final int gradoMateriaId;
+  final int asignacionId;
+  final List<MateriaDocenteNotas> trimestres;
+
+  const NotasGeneralesParam({
+    required this.paraleloId,
+    required this.materiaId,
+    required this.gradoMateriaId,
+    required this.asignacionId,
+    required this.trimestres,
+  });
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! NotasGeneralesParam) return false;
+    if (paraleloId != other.paraleloId ||
+        materiaId != other.materiaId ||
+        gradoMateriaId != other.gradoMateriaId ||
+        asignacionId != other.asignacionId ||
+        trimestres.length != other.trimestres.length) {
+      return false;
+    }
+    for (var i = 0; i < trimestres.length; i++) {
+      if (trimestres[i].asignacionId != other.trimestres[i].asignacionId ||
+          trimestres[i].periodoEvaluacionId !=
+              other.trimestres[i].periodoEvaluacionId) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    paraleloId,
+    materiaId,
+    gradoMateriaId,
+    asignacionId,
+    Object.hashAll(
+      trimestres.map(
+        (t) => Object.hash(t.asignacionId, t.periodoEvaluacionId),
+      ),
+    ),
+  );
+}
 
 /// Proveedor robusto y resiliente para la pestaña General (3 Trimestres).
 /// Intenta primero el centralizador del backend. Si el endpoint no está desplegado (404),
@@ -188,7 +230,15 @@ Future<List<EstudianteConsolidadoNota>> _calcularConsolidadoFallback(NotasGenera
 
           for (final ev in evsDim) {
             final lista = califsPorEv[ev.id];
-            final c = lista?.firstWhere((item) => item.matriculaId == matriculaId, orElse: () => null as dynamic);
+            CalificacionEstudiante? c;
+            if (lista != null) {
+              for (final item in lista) {
+                if (item.matriculaId == matriculaId) {
+                  c = item;
+                  break;
+                }
+              }
+            }
             final peso = ev.pesoEnDimension > 0 ? ev.pesoEnDimension : 1.0;
             final max = ev.puntajeMaximo > 0 ? ev.puntajeMaximo : 100.0;
 

@@ -34,10 +34,10 @@ class _CentralizadorNotasScreenState
   @override
   void initState() {
     super.initState();
-    // Agrupar cursos únicos por paralelo
-    final mapa = <int, MateriaDocenteNotas>{};
+    // Agrupar cursos únicos por paralelo y materia
+    final mapa = <String, MateriaDocenteNotas>{};
     for (final m in widget.materias) {
-      mapa.putIfAbsent(m.paraleloId, () => m);
+      mapa.putIfAbsent('${m.paraleloId}|${m.gradoMateriaId}', () => m);
     }
     _cursosUnicos = mapa.values.toList();
     _cursoSeleccionado =
@@ -53,7 +53,11 @@ class _CentralizadorNotasScreenState
       _cursoSeleccionado.nivelNombre.toLowerCase().contains('inicial');
 
   List<MateriaDocenteNotas> get _trimestresDelCurso => widget.materias
-      .where((m) => m.paraleloId == _cursoSeleccionado.paraleloId)
+      .where(
+        (m) =>
+            m.paraleloId == _cursoSeleccionado.paraleloId &&
+            m.gradoMateriaId == _cursoSeleccionado.gradoMateriaId,
+      )
       .toList();
 
   MateriaDocenteNotas get _materiaActualTrimestre {
@@ -120,7 +124,7 @@ class _CentralizadorNotasScreenState
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${_cursoSeleccionado.gradoNombre} "${_cursoSeleccionado.paraleloNombre}" • ${_cursoSeleccionado.nivelNombre}',
+                  '${_cursoSeleccionado.gradoNombre} "${_cursoSeleccionado.paraleloNombre}" • ${_cursoSeleccionado.materiaNombre}',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -134,6 +138,14 @@ class _CentralizadorNotasScreenState
       );
     }
 
+    final hayVariasMateriasEnParalelo = _cursosUnicos.any(
+      (a) => _cursosUnicos.any(
+        (b) =>
+            a.paraleloId == b.paraleloId &&
+            a.gradoMateriaId != b.gradoMateriaId,
+      ),
+    );
+
     return Container(
       height: 48,
       margin: const EdgeInsets.only(top: 4, bottom: 4),
@@ -144,9 +156,14 @@ class _CentralizadorNotasScreenState
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final c = _cursosUnicos[index];
-          final activo = c.paraleloId == _cursoSeleccionado.paraleloId;
+          final activo =
+              c.paraleloId == _cursoSeleccionado.paraleloId &&
+              c.gradoMateriaId == _cursoSeleccionado.gradoMateriaId;
+          final label = hayVariasMateriasEnParalelo
+              ? '${c.gradoNombre} "${c.paraleloNombre}" · ${c.materiaNombre}'
+              : '${c.gradoNombre} "${c.paraleloNombre}"';
           return ChoiceChip(
-            label: Text('${c.gradoNombre} "${c.paraleloNombre}"'),
+            label: Text(label),
             selected: activo,
             onSelected: (val) {
               if (val) {
@@ -612,7 +629,7 @@ class _CentralizadorNotasScreenState
 
   Widget _buildCentralizadorRegular(bool isDark, Color primary) {
     final mat = _materiaActualTrimestre;
-    final param = (
+    final param = NotasGeneralesParam(
       paraleloId: mat.paraleloId,
       materiaId: mat.materiaId,
       gradoMateriaId: mat.gradoMateriaId,

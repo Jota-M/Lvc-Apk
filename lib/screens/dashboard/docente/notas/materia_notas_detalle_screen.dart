@@ -144,7 +144,7 @@ class _MateriaNotasDetalleScreenState extends ConsumerState<MateriaNotasDetalleS
       final isDark = theme.brightness == Brightness.dark;
       final primary = theme.colorScheme.primary;
 
-      final param = (
+      final param = NotasGeneralesParam(
         paraleloId: materia.paraleloId,
         materiaId: materia.materiaId,
         gradoMateriaId: materia.gradoMateriaId,
