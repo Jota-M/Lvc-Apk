@@ -1,12 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import '../../../models/materia_resumen.dart';
 import '../../../models/tarea.dart';
+import '../../../providers/materias_provider.dart';
 import '../../../providers/tareas_provider.dart';
 import 'rendir_examen_screen.dart';
 import 'tarea_detalle_sheet.dart';
 import 'widgets/estudiante_module_ui.dart';
 
-final _filtroEstadoProvider = StateProvider<EstadoTarea?>((ref) => null);
+String _claveMateria(String codigo, String nombre) {
+  final c = codigo.trim().toLowerCase();
+  if (c.isNotEmpty) return c;
+  return nombre.trim().toLowerCase();
+}
+
+Color _colorMateria(String? hex, Color fallback) {
+  if (hex != null) {
+    try {
+      final h = hex.replaceFirst('#', '');
+      return Color(int.parse('FF$h', radix: 16));
+    } catch (_) {}
+  }
+  return fallback;
+}
 
 Color _colorEstado(EstadoTarea estado) {
   switch (estado) {
@@ -60,6 +76,86 @@ IconData _iconoEstado(EstadoTarea estado) {
   }
 }
 
+class _MateriaTareasGrupo {
+  _MateriaTareasGrupo({
+    required this.key,
+    required this.nombre,
+    this.docenteNombre,
+    this.colorHex,
+    required this.tareas,
+  });
+
+  final String key;
+  final String nombre;
+  final String? docenteNombre;
+  final String? colorHex;
+  final List<TareaEstudiante> tareas;
+
+  int get total => tareas.length;
+  int get pendientes =>
+      tareas.where((t) => t.estadoCalculado == EstadoTarea.pendiente).length;
+  int get atrasadas =>
+      tareas.where((t) => t.estadoCalculado == EstadoTarea.atrasado).length;
+  int get entregadas =>
+      tareas.where((t) => t.estadoCalculado == EstadoTarea.entregado).length;
+  int get ausentes =>
+      tareas.where((t) => t.estadoCalculado == EstadoTarea.ausente).length;
+  bool get tieneExamenVirtualPendiente => tareas.any(
+        (t) => t.esVirtual && t.estadoCalculado != EstadoTarea.entregado,
+      );
+}
+
+List<_MateriaTareasGrupo> _agruparPorMateria(
+  List<MateriaResumen> materias,
+  List<TareaEstudiante> tareas,
+) {
+  final mapa = <String, _MateriaTareasGrupo>{};
+
+  for (final m in materias) {
+    final key = _claveMateria(m.materiaCodigo, m.materiaNombre);
+    mapa.putIfAbsent(
+      key,
+      () => _MateriaTareasGrupo(
+        key: key,
+        nombre: m.materiaNombre,
+        docenteNombre: m.docenteNombreCompleto.isNotEmpty
+            ? m.docenteNombreCompleto
+            : null,
+        colorHex: m.materiaColor,
+        tareas: [],
+      ),
+    );
+  }
+
+  for (final t in tareas) {
+    final key = _claveMateria(t.materiaCodigo, t.materiaNombre);
+    final grupo = mapa.putIfAbsent(
+      key,
+      () => _MateriaTareasGrupo(
+        key: key,
+        nombre: t.materiaNombre,
+        colorHex: t.materiaColor,
+        tareas: [],
+      ),
+    );
+    grupo.tareas.add(t);
+  }
+
+  final grupos = mapa.values.toList();
+  grupos.sort((a, b) {
+    final byAtrasadas = b.atrasadas.compareTo(a.atrasadas);
+    if (byAtrasadas != 0) return byAtrasadas;
+    final byPendientes = b.pendientes.compareTo(a.pendientes);
+    if (byPendientes != 0) return byPendientes;
+    final byTotal = b.total.compareTo(a.total);
+    if (byTotal != 0) return byTotal;
+    return a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+  });
+  return grupos;
+}
+
+/// Paso 1 de "Mis Tareas": el estudiante elige primero una materia y luego
+/// navega a [MateriaTareasScreen] para ver únicamente las tareas de esa materia.
 class TareasScreen extends ConsumerWidget {
   const TareasScreen({super.key});
 
@@ -68,7 +164,12 @@ class TareasScreen extends ConsumerWidget {
     final p = SelectorHijosPalette.of(context);
     final accentIcon = p.isDark ? p.accent : p.accentDark;
     final tareasAsync = ref.watch(tareasProvider);
-    final filtro = ref.watch(_filtroEstadoProvider);
+    final misMateriasAsync = ref.watch(misMateriasProvider);
+
+    void refrescar() {
+      ref.invalidate(tareasProvider);
+      ref.invalidate(misMateriasProvider);
+    }
 
     return Scaffold(
       backgroundColor: p.bgColor,
@@ -78,7 +179,277 @@ class TareasScreen extends ConsumerWidget {
             children: [
               PadreModuleTopBar(
                 titulo: 'Mis Tareas',
-                subtitulo: 'Actividades y evaluaciones',
+                subtitulo: 'Selecciona una materia',
+                actions: [
+                  IconButton(
+                    tooltip: 'Actualizar',
+                    icon: Icon(Icons.refresh_rounded, color: accentIcon),
+                    onPressed: refrescar,
+                  ),
+                ],
+              ),
+              Expanded(
+                child: tareasAsync.when(
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: p.accent),
+                  ),
+                  error: (e, _) => RefreshIndicator(
+                    color: p.accent,
+                    onRefresh: () async => refrescar(),
+                    child: EstudiantePullToRefreshState(
+                      icon: Icons.cloud_off_rounded,
+                      mensaje: 'No se pudieron cargar las tareas.\n$e',
+                      onRetry: refrescar,
+                    ),
+                  ),
+                  data: (data) {
+                    final materias =
+                        misMateriasAsync.valueOrNull ?? const <MateriaResumen>[];
+                    final grupos = _agruparPorMateria(materias, data.tareas);
+
+                    if (grupos.isEmpty) {
+                      return RefreshIndicator(
+                        color: p.accent,
+                        onRefresh: () async => refrescar(),
+                        child: const EstudiantePullToRefreshState(
+                          icon: Icons.assignment_outlined,
+                          mensaje:
+                              'No hay materias ni tareas disponibles todavía.',
+                        ),
+                      );
+                    }
+
+                    return RefreshIndicator(
+                      color: p.accent,
+                      onRefresh: () async => refrescar(),
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                        children: [
+                          if (data.resumen.total > 0) ...[
+                            SizedBox(
+                              height: 36,
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                children: [
+                                  EstudianteBadgePill(
+                                    label:
+                                        '${data.resumen.total} ${data.resumen.total == 1 ? 'tarea' : 'tareas'}',
+                                    icon: Icons.assignment_rounded,
+                                  ),
+                                  if (data.resumen.pendientes > 0) ...[
+                                    const SizedBox(width: 8),
+                                    EstudianteBadgePill(
+                                      label:
+                                          '${data.resumen.pendientes} ${data.resumen.pendientes == 1 ? 'pendiente' : 'pendientes'}',
+                                      color: const Color(0xFFF59E0B),
+                                    ),
+                                  ],
+                                  if (data.resumen.atrasados > 0) ...[
+                                    const SizedBox(width: 8),
+                                    EstudianteBadgePill(
+                                      label:
+                                          '${data.resumen.atrasados} ${data.resumen.atrasados == 1 ? 'atrasada' : 'atrasadas'}',
+                                      color: const Color(0xFFEF4444),
+                                    ),
+                                  ],
+                                  if (data.resumen.entregados > 0) ...[
+                                    const SizedBox(width: 8),
+                                    EstudianteBadgePill(
+                                      label:
+                                          '${data.resumen.entregados} ${data.resumen.entregados == 1 ? 'entregada' : 'entregadas'}',
+                                      color: const Color(0xFF10B981),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          EstudianteSectionHeader(
+                            icon: Icons.auto_stories_rounded,
+                            titulo: 'Tus materias',
+                            countLabel: '${grupos.length}',
+                          ),
+                          const SizedBox(height: 12),
+                          ...grupos.map((g) => _MateriaTareasCard(grupo: g)),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MateriaTareasCard extends StatelessWidget {
+  const _MateriaTareasCard({required this.grupo});
+
+  final _MateriaTareasGrupo grupo;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    final color = _colorMateria(grupo.colorHex, p.accent);
+    final hasDocente =
+        grupo.docenteNombre != null && grupo.docenteNombre!.trim().isNotEmpty;
+
+    return EstudianteSurfaceCard(
+      accentOverride: color,
+      borderRadius: 18,
+      padding: const EdgeInsets.all(14),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => MateriaTareasScreen(
+            materiaKey: grupo.key,
+            materiaNombre: grupo.nombre,
+            docenteNombre: grupo.docenteNombre,
+            materiaColorHex: grupo.colorHex,
+          ),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          EstudianteIconBox(
+            icon: Icons.assignment_rounded,
+            color: color,
+            size: 42,
+            iconSize: 21,
+            borderRadius: 13,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  grupo.nombre,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: p.titleColor,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                if (hasDocente) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    grupo.docenteNombre!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: p.subtitleColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (grupo.total == 0)
+                      EstudianteBadgePill(
+                        label: 'Sin tareas',
+                        color: p.subtitleColor,
+                      )
+                    else ...[
+                      if (grupo.atrasadas > 0)
+                        EstudianteBadgePill(
+                          label:
+                              '${grupo.atrasadas} ${grupo.atrasadas == 1 ? 'atrasada' : 'atrasadas'}',
+                          color: const Color(0xFFEF4444),
+                        ),
+                      if (grupo.pendientes > 0)
+                        EstudianteBadgePill(
+                          label:
+                              '${grupo.pendientes} ${grupo.pendientes == 1 ? 'pendiente' : 'pendientes'}',
+                          color: const Color(0xFFF59E0B),
+                        ),
+                      if (grupo.entregadas > 0)
+                        EstudianteBadgePill(
+                          label:
+                              '${grupo.entregadas} ${grupo.entregadas == 1 ? 'entregada' : 'entregadas'}',
+                          color: const Color(0xFF10B981),
+                        ),
+                      if (grupo.ausentes > 0)
+                        EstudianteBadgePill(
+                          label:
+                              '${grupo.ausentes} ${grupo.ausentes == 1 ? 'ausente' : 'ausentes'}',
+                          color: const Color(0xFF6B7280),
+                        ),
+                      if (grupo.tieneExamenVirtualPendiente)
+                        EstudianteBadgePill(
+                          label: 'Examen en línea',
+                          icon: Icons.computer_rounded,
+                          color: p.accent,
+                        ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          EstudianteChevronCircle(color: color),
+        ],
+      ),
+    );
+  }
+}
+
+/// Paso 2 de "Mis Tareas": muestra el resumen 2x2 y las tareas filtradas
+/// exclusivamente para la materia seleccionada.
+class MateriaTareasScreen extends ConsumerStatefulWidget {
+  const MateriaTareasScreen({
+    super.key,
+    required this.materiaKey,
+    required this.materiaNombre,
+    this.docenteNombre,
+    this.materiaColorHex,
+  });
+
+  final String materiaKey;
+  final String materiaNombre;
+  final String? docenteNombre;
+  final String? materiaColorHex;
+
+  @override
+  ConsumerState<MateriaTareasScreen> createState() =>
+      _MateriaTareasScreenState();
+}
+
+class _MateriaTareasScreenState extends ConsumerState<MateriaTareasScreen> {
+  EstadoTarea? _filtro;
+
+  @override
+  Widget build(BuildContext context, ) {
+    final p = SelectorHijosPalette.of(context);
+    final accentIcon = p.isDark ? p.accent : p.accentDark;
+    final tareasAsync = ref.watch(tareasProvider);
+    final subtitulo = (widget.docenteNombre != null &&
+            widget.docenteNombre!.trim().isNotEmpty)
+        ? widget.docenteNombre!.trim()
+        : 'Tareas y evaluaciones';
+
+    return Scaffold(
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: widget.materiaNombre,
+                subtitulo: subtitulo,
                 actions: [
                   IconButton(
                     tooltip: 'Actualizar',
@@ -102,21 +473,54 @@ class TareasScreen extends ConsumerWidget {
                     ),
                   ),
                   data: (data) {
-                    if (data.tareas.isEmpty) {
+                    final tareasMateria = data.tareas
+                        .where(
+                          (t) =>
+                              _claveMateria(t.materiaCodigo, t.materiaNombre) ==
+                              widget.materiaKey,
+                        )
+                        .toList();
+
+                    if (tareasMateria.isEmpty) {
                       return RefreshIndicator(
                         color: p.accent,
                         onRefresh: () async => ref.invalidate(tareasProvider),
                         child: const EstudiantePullToRefreshState(
                           icon: Icons.assignment_outlined,
-                          mensaje: 'No hay tareas publicadas todavía.',
+                          mensaje:
+                              'No hay tareas publicadas en esta materia todavía.',
                         ),
                       );
                     }
 
-                    final visibles = filtro == null
-                        ? data.tareas
-                        : data.tareas
-                            .where((t) => t.estadoCalculado == filtro)
+                    final resumenMateria = ResumenTareas(
+                      total: tareasMateria.length,
+                      entregados: tareasMateria
+                          .where(
+                            (t) => t.estadoCalculado == EstadoTarea.entregado,
+                          )
+                          .length,
+                      pendientes: tareasMateria
+                          .where(
+                            (t) => t.estadoCalculado == EstadoTarea.pendiente,
+                          )
+                          .length,
+                      atrasados: tareasMateria
+                          .where(
+                            (t) => t.estadoCalculado == EstadoTarea.atrasado,
+                          )
+                          .length,
+                      ausentes: tareasMateria
+                          .where(
+                            (t) => t.estadoCalculado == EstadoTarea.ausente,
+                          )
+                          .length,
+                    );
+
+                    final visibles = _filtro == null
+                        ? tareasMateria
+                        : tareasMateria
+                            .where((t) => t.estadoCalculado == _filtro)
                             .toList();
 
                     return RefreshIndicator(
@@ -127,23 +531,22 @@ class TareasScreen extends ConsumerWidget {
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                         children: [
                           _ResumenGrid(
-                            resumen: data.resumen,
-                            filtroActivo: filtro,
+                            resumen: resumenMateria,
+                            filtroActivo: _filtro,
                             onTap: (estado) {
-                              final notifier =
-                                  ref.read(_filtroEstadoProvider.notifier);
-                              notifier.state =
-                                  filtro == estado ? null : estado;
+                              setState(() {
+                                _filtro = _filtro == estado ? null : estado;
+                              });
                             },
                           ),
                           const SizedBox(height: 18),
                           EstudianteSectionHeader(
                             icon: Icons.assignment_rounded,
-                            titulo: filtro == null
+                            titulo: _filtro == null
                                 ? 'Todas las tareas'
-                                : _labelPlural(filtro),
+                                : _labelPlural(_filtro!),
                             countLabel: '${visibles.length}',
-                            trailing: filtro != null
+                            trailing: _filtro != null
                                 ? TextButton.icon(
                                     style: TextButton.styleFrom(
                                       padding: const EdgeInsets.symmetric(
@@ -155,9 +558,8 @@ class TareasScreen extends ConsumerWidget {
                                           MaterialTapTargetSize.shrinkWrap,
                                       foregroundColor: accentIcon,
                                     ),
-                                    onPressed: () => ref
-                                        .read(_filtroEstadoProvider.notifier)
-                                        .state = null,
+                                    onPressed: () =>
+                                        setState(() => _filtro = null),
                                     icon: const Icon(
                                       Icons.close_rounded,
                                       size: 15,
@@ -174,7 +576,7 @@ class TareasScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 12),
                           if (visibles.isEmpty)
-                            SelectorHijosStateCard(
+                            const SelectorHijosStateCard(
                               icon: Icons.filter_list_off_rounded,
                               mensaje: 'No hay tareas en este estado.',
                             )

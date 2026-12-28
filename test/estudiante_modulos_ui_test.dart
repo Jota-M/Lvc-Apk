@@ -295,7 +295,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('TareasScreen renderiza resumen 2x2 y cards en modo $modeName', (
+    testWidgets('TareasScreen selecciona materia antes de listar tareas en modo $modeName', (
       tester,
     ) async {
       await pumpWrapped(
@@ -304,13 +304,24 @@ void main() {
         theme: theme,
         overrides: [
           tareasProvider.overrideWith((_) async => tareasDemo),
+          misMateriasProvider.overrideWith((_) async => materiasDemo),
         ],
       );
 
       expect(find.byType(PadreModuleTopBar), findsOneWidget);
       expect(find.text('Mis Tareas'), findsOneWidget);
+      expect(find.text('Selecciona una materia'), findsOneWidget);
+      expect(find.text('Matemáticas'), findsOneWidget);
+      expect(find.text('Lenguaje'), findsOneWidget);
+      expect(find.text('Práctica de Álgebra'), findsNothing);
+      expect(find.text('Control de Lectura'), findsNothing);
+
+      await tester.tap(find.text('Matemáticas'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Práctica de Álgebra'), findsOneWidget);
       expect(find.text('Rendir Examen Virtual'), findsOneWidget);
+      expect(find.text('Control de Lectura'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
