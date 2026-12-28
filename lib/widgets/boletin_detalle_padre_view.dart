@@ -64,11 +64,13 @@ class BoletinDetallePadreView extends StatelessWidget {
     required this.boletin,
     required this.matriculaId,
     required this.periodoEvaluacionId,
+    this.evaluacionesOverride,
   });
 
   final List<BoletinItem> boletin;
   final int matriculaId;
   final int periodoEvaluacionId;
+  final AsyncValue<List<CalificacionEvaluacionPadre>>? evaluacionesOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -153,6 +155,7 @@ class BoletinDetallePadreView extends StatelessWidget {
             item: item,
             matriculaId: matriculaId,
             periodoEvaluacionId: periodoEvaluacionId,
+            evaluacionesOverride: evaluacionesOverride,
           ),
       ],
     );
@@ -164,11 +167,13 @@ class _TarjetaMateriaExpandible extends ConsumerStatefulWidget {
     required this.item,
     required this.matriculaId,
     required this.periodoEvaluacionId,
+    this.evaluacionesOverride,
   });
 
   final BoletinItem item;
   final int matriculaId;
   final int periodoEvaluacionId;
+  final AsyncValue<List<CalificacionEvaluacionPadre>>? evaluacionesOverride;
 
   @override
   ConsumerState<_TarjetaMateriaExpandible> createState() =>
@@ -408,6 +413,7 @@ class _TarjetaMateriaExpandibleState
                           accentColor: color,
                           vista: _vista,
                           onVistaChanged: (v) => setState(() => _vista = v),
+                          evaluacionesOverride: widget.evaluacionesOverride,
                         ),
                       ),
                     ],
@@ -429,6 +435,7 @@ class _EvaluacionesMateriaPanel extends ConsumerWidget {
     required this.accentColor,
     required this.vista,
     required this.onVistaChanged,
+    this.evaluacionesOverride,
   });
 
   final int matriculaId;
@@ -438,14 +445,19 @@ class _EvaluacionesMateriaPanel extends ConsumerWidget {
   final Color accentColor;
   final int vista;
   final ValueChanged<int> onVistaChanged;
+  final AsyncValue<List<CalificacionEvaluacionPadre>>? evaluacionesOverride;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final asyncCalifs = ref.watch(
-      calificacionesDetalleHijoProvider((matriculaId, periodoEvaluacionId)),
-    );
+    final AsyncValue<List<CalificacionEvaluacionPadre>> asyncCalifs =
+        evaluacionesOverride ??
+            ref.watch(
+              calificacionesDetalleHijoProvider(
+                (matriculaId, periodoEvaluacionId),
+              ),
+            );
 
     return asyncCalifs.when(
       loading: () => const Padding(

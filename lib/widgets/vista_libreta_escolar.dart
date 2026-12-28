@@ -86,13 +86,13 @@ class VistaLibretaEscolar extends StatefulWidget {
     super.key,
     required this.libreta,
     required this.onVerDetalle,
-    required this.onDescargarPdf,
+    this.onDescargarPdf,
     this.descargandoPdf = false,
   });
 
   final LibretaEscolarData libreta;
   final VoidCallback onVerDetalle;
-  final VoidCallback onDescargarPdf;
+  final VoidCallback? onDescargarPdf;
   final bool descargandoPdf;
 
   @override
@@ -339,66 +339,68 @@ class _VistaLibretaEscolarState extends State<VistaLibretaEscolar> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            gradient: LinearGradient(
-                              colors: [primary, primaryEnd],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: primary.withValues(alpha: 0.3),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
+                        if (widget.onDescargarPdf != null) ...[
+                          const SizedBox(height: 10),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
-                              onTap: widget.descargandoPdf
-                                  ? null
-                                  : widget.onDescargarPdf,
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    if (widget.descargandoPdf)
-                                      SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
+                              gradient: LinearGradient(
+                                colors: [primary, primaryEnd],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: primary.withValues(alpha: 0.3),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: widget.descargandoPdf
+                                    ? null
+                                    : widget.onDescargarPdf,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 12),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      if (widget.descargandoPdf)
+                                        SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: onPrimary,
+                                          ),
+                                        )
+                                      else
+                                        Icon(
+                                          Icons.picture_as_pdf_rounded,
+                                          size: 18,
                                           color: onPrimary,
                                         ),
-                                      )
-                                    else
-                                      Icon(
-                                        Icons.picture_as_pdf_rounded,
-                                        size: 18,
-                                        color: onPrimary,
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        widget.descargandoPdf
+                                            ? 'Generando...'
+                                            : 'Descargar PDF',
+                                        style: TextStyle(
+                                          color: onPrimary,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13.5,
+                                        ),
                                       ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      widget.descargandoPdf
-                                          ? 'Generando...'
-                                          : 'Descargar PDF',
-                                      style: TextStyle(
-                                        color: onPrimary,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13.5,
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ],

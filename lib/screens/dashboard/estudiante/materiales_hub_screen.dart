@@ -1,48 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../models/materia_resumen.dart';
+import '../../../providers/materiales_provider.dart';
 import '../../../providers/materias_provider.dart';
 import 'favoritos_tab.dart';
 import 'materiales_list_view.dart';
-import 'temario_tab.dart';
 import 'widgets/estudiante_module_ui.dart';
 
-/// Sección "Materiales" — entrada independiente de "Mis Materias".
-/// Selector de materia arriba + pestañas Materiales / Temario / Favoritos.
-class MaterialesHubScreen extends ConsumerStatefulWidget {
+/// Paso 1 de "Materiales": igual que en "Mis Tareas", el estudiante elige
+/// primero una materia y luego navega a [MateriaMaterialesScreen] para ver
+/// directamente los materiales de esa materia (sin tabs).
+class MaterialesHubScreen extends ConsumerWidget {
   const MaterialesHubScreen({super.key});
 
   @override
-  ConsumerState<MaterialesHubScreen> createState() =>
-      _MaterialesHubScreenState();
-}
-
-class _MaterialesHubScreenState extends ConsumerState<MaterialesHubScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
-  final Set<int> _visitadas = {0};
-  MateriaResumen? _seleccionada;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-    _tabController.addListener(() {
-      if (!_visitadas.contains(_tabController.index)) {
-        setState(() => _visitadas.add(_tabController.index));
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = SelectorHijosPalette.of(context);
+    final accentIcon = p.isDark ? p.accent : p.accentDark;
     final materiasAsync = ref.watch(misMateriasProvider);
 
     return Scaffold(
@@ -51,10 +25,28 @@ class _MaterialesHubScreenState extends ConsumerState<MaterialesHubScreen>
         child: SafeArea(
           child: Column(
             children: [
-              const PadreModuleTopBar(
+              PadreModuleTopBar(
                 titulo: 'Materiales',
-                subtitulo: 'Recursos, temario y favoritos',
-                trailingIcon: Icons.folder_rounded,
+                subtitulo: 'Selecciona una materia',
+                actions: [
+                  IconButton(
+                    tooltip: 'Mis favoritos',
+                    icon: const Icon(
+                      Icons.star_rounded,
+                      color: Color(0xFFF59E0B),
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const _FavoritosMaterialesScreen(),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Actualizar',
+                    icon: Icon(Icons.refresh_rounded, color: accentIcon),
+                    onPressed: () => ref.invalidate(misMateriasProvider),
+                  ),
+                ],
               ),
               Expanded(
                 child: materiasAsync.when(
@@ -82,88 +74,249 @@ class _MaterialesHubScreenState extends ConsumerState<MaterialesHubScreen>
                         ),
                       );
                     }
-                    _seleccionada ??= materias.first;
-                    // Si la seleccionada ya no está en la lista (cambio de trimestre), reseteamos.
-                    if (!materias.any(
-                      (m) =>
-                          m.asignacionDocenteId ==
-                          _seleccionada!.asignacionDocenteId,
-                    )) {
-                      _seleccionada = materias.first;
-                    }
 
-                    return Column(
-                      children: [
-                        SizedBox(
-                          height: 48,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                            itemCount: materias.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (_, i) {
-                              final m = materias[i];
-                              final activo = m.asignacionDocenteId ==
-                                  _seleccionada!.asignacionDocenteId;
-                              return PadreFilterPill(
-                                label: m.materiaNombre,
-                                selected: activo,
-                                onTap: () => setState(() => _seleccionada = m),
-                              );
-                            },
-                          ),
-                        ),
-                        EstudianteSegmentedTabBar(
-                          controller: _tabController,
-                          tabs: [
-                            estudianteSegmentedTab(
-                              icon: Icons.folder_rounded,
-                              label: 'Materiales',
-                            ),
-                            estudianteSegmentedTab(
-                              icon: Icons.auto_stories_rounded,
-                              label: 'Temario',
-                            ),
-                            estudianteSegmentedTab(
-                              icon: Icons.star_rounded,
-                              label: 'Favoritos',
-                            ),
-                          ],
-                        ),
-                        Expanded(
-                          child: TabBarView(
-                            controller: _tabController,
-                            children: [
-                              MaterialesListView(
-                                key: ValueKey(
-                                  'mat-${_seleccionada!.asignacionDocenteId}',
+                    final ordenadas = [...materias]..sort((a, b) {
+                        final byMat =
+                            b.totalMateriales.compareTo(a.totalMateriales);
+                        if (byMat != 0) return byMat;
+                        return a.materiaNombre
+                            .toLowerCase()
+                            .compareTo(b.materiaNombre.toLowerCase());
+                      });
+
+                    final totalMateriales = materias.fold<int>(
+                      0,
+                      (sum, m) => sum + m.totalMateriales,
+                    );
+
+                    return RefreshIndicator(
+                      color: p.accent,
+                      onRefresh: () async =>
+                          ref.invalidate(misMateriasProvider),
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                        children: [
+                          SizedBox(
+                            height: 36,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                EstudianteBadgePill(
+                                  label:
+                                      '$totalMateriales ${totalMateriales == 1 ? 'material' : 'materiales'}',
+                                  icon: Icons.folder_rounded,
                                 ),
-                                asignacionDocenteId:
-                                    _seleccionada!.asignacionDocenteId,
-                              ),
-                              _visitadas.contains(1)
-                                  ? TemarioTab(
-                                      key: ValueKey(
-                                        'tem-${_seleccionada!.gradoMateriaId}',
-                                      ),
-                                      gradoMateriaId:
-                                          _seleccionada!.gradoMateriaId,
-                                      asignacionDocenteId:
-                                          _seleccionada!.asignacionDocenteId,
-                                    )
-                                  : const SizedBox.shrink(),
-                              _visitadas.contains(2)
-                                  ? const FavoritosTab()
-                                  : const SizedBox.shrink(),
-                            ],
+                                const SizedBox(width: 8),
+                                EstudianteBadgePill(
+                                  label:
+                                      '${materias.length} ${materias.length == 1 ? 'materia' : 'materias'}',
+                                  color: p.subtitleColor,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 14),
+                          EstudianteSectionHeader(
+                            icon: Icons.folder_rounded,
+                            titulo: 'Tus materias',
+                            countLabel: '${materias.length}',
+                          ),
+                          const SizedBox(height: 12),
+                          ...ordenadas.map(
+                            (m) => _MateriaMaterialesCard(materia: m),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MateriaMaterialesCard extends StatelessWidget {
+  const _MateriaMaterialesCard({required this.materia});
+
+  final MateriaResumen materia;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    final color = parseHexColor(materia.materiaColor, p.accent);
+    final hasDocente = materia.docenteNombreCompleto.isNotEmpty;
+
+    return EstudianteSurfaceCard(
+      accentOverride: color,
+      borderRadius: 18,
+      padding: const EdgeInsets.all(14),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => MateriaMaterialesScreen(materia: materia),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          EstudianteIconBox(
+            icon: Icons.folder_rounded,
+            color: color,
+            size: 42,
+            iconSize: 21,
+            borderRadius: 13,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  materia.materiaNombre,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: p.titleColor,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                if (hasDocente) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    materia.docenteNombreCompleto,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: p.subtitleColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    EstudianteBadgePill(
+                      label: materia.totalMateriales > 0
+                          ? '${materia.totalMateriales} ${materia.totalMateriales == 1 ? 'material' : 'materiales'}'
+                          : 'Sin materiales',
+                      color: materia.totalMateriales > 0
+                          ? color
+                          : p.subtitleColor,
+                    ),
+                    if (materia.totalTemas > 0)
+                      EstudianteBadgePill(
+                        label:
+                            '${materia.temasCompletados}/${materia.totalTemas} temas',
+                        color: p.subtitleColor,
+                      ),
+                    if (materia.trimestreNombre != null)
+                      EstudianteBadgePill(
+                        label: materia.trimestreNombre!,
+                        color: color,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          EstudianteChevronCircle(color: color),
+        ],
+      ),
+    );
+  }
+}
+
+/// Paso 2 de "Materiales": lista directamente los materiales de la materia
+/// seleccionada, sin tabs.
+class MateriaMaterialesScreen extends ConsumerWidget {
+  const MateriaMaterialesScreen({super.key, required this.materia});
+
+  final MateriaResumen materia;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
+    final accentIcon = p.isDark ? p.accent : p.accentDark;
+    final subtitulo = materia.docenteNombreCompleto.isNotEmpty
+        ? materia.docenteNombreCompleto
+        : 'Recursos y archivos';
+
+    return Scaffold(
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: materia.materiaNombre,
+                subtitulo: subtitulo,
+                actions: [
+                  IconButton(
+                    tooltip: 'Mis favoritos',
+                    icon: const Icon(
+                      Icons.star_rounded,
+                      color: Color(0xFFF59E0B),
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const _FavoritosMaterialesScreen(),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Actualizar',
+                    icon: Icon(Icons.refresh_rounded, color: accentIcon),
+                    onPressed: () => ref.invalidate(
+                      materialesProvider((
+                        asignacionDocenteId: materia.asignacionDocenteId,
+                        temaId: null,
+                      )),
+                    ),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: MaterialesListView(
+                  asignacionDocenteId: materia.asignacionDocenteId,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FavoritosMaterialesScreen extends StatelessWidget {
+  const _FavoritosMaterialesScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+
+    return Scaffold(
+      backgroundColor: p.bgColor,
+      body: const SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: 'Mis Favoritos',
+                subtitulo: 'Materiales guardados',
+                trailingIcon: Icons.star_rounded,
+              ),
+              Expanded(child: FavoritosTab()),
             ],
           ),
         ),

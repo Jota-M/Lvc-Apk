@@ -7,6 +7,7 @@ import 'package:lvc_platform/models/boletin_item.dart';
 import 'package:lvc_platform/models/estudiante_perfil.dart';
 import 'package:lvc_platform/models/galeria.dart';
 import 'package:lvc_platform/models/horario.dart';
+import 'package:lvc_platform/models/libreta_escolar.dart';
 import 'package:lvc_platform/models/materia_resumen.dart';
 import 'package:lvc_platform/models/materiales.dart';
 import 'package:lvc_platform/models/periodo_evaluacion.dart';
@@ -484,22 +485,79 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('NotasScreen y BoletinView renderizan en modo $modeName', (
+    testWidgets('NotasScreen muestra Libreta Escolar y Ver en detalle estilo Padre en modo $modeName', (
       tester,
     ) async {
+      final libretaDemo = LibretaEscolarData(
+        nivelTipo: 'secundaria',
+        gestion: '2026',
+        turno: 'Mañana',
+        codigoRude: 'EST-010',
+        nombreCompleto: 'Mateo Alejandro Quispe Morales',
+        anioEscolaridad: '3ro Secundaria A',
+        camposAgrupados: const [
+          CampoLibretaGrupo(
+            key: 'ciencia',
+            titulo: 'CIENCIA TECNOLOGÍA Y PRODUCCIÓN',
+            orden: 1,
+            materias: [
+              MateriaLibretaItem(
+                nombre: 'Matemáticas',
+                codigo: 'MAT',
+                ordenOficial: 1,
+                t1: 86,
+                t2: 0,
+                t3: 0,
+                tiene1: true,
+                tiene2: false,
+                tiene3: false,
+                tieneTodos: false,
+                notaMinima: 51,
+                promedioNumeral: 86,
+                promedioLiteral: 'OCHENTA Y SEIS',
+              ),
+            ],
+          ),
+        ],
+        resumen: const LibretaResumen(
+          trimestresPublicados: 1,
+          totalMaterias: 1,
+          trimestresConNota: 1,
+          promedioActual: 86,
+          aprobadas: 1,
+          reprobadas: 0,
+          sinNota: 0,
+        ),
+      );
+
       await pumpWrapped(
         tester,
         const NotasScreen(),
         theme: theme,
         overrides: [
+          estudiantePerfilProvider.overrideWith((_) async => perfilDemo),
+          libretaEstudianteProvider.overrideWith((_) async => libretaDemo),
           periodosEvaluacionProvider.overrideWith((_) async => periodosDemo),
           boletinProvider.overrideWith((_) async => boletinDemo),
+          calificacionesDetalleEstudianteProvider(1)
+              .overrideWith((_) async => const <CalificacionEvaluacionPadre>[]),
         ],
       );
 
       expect(find.byType(PadreModuleTopBar), findsOneWidget);
-      expect(find.text('Mis Notas'), findsOneWidget);
-      expect(find.text('Aprobadas'), findsOneWidget);
+      expect(find.text('Notas y Boletín'), findsOneWidget);
+      expect(find.text('Libreta Escolar Electrónica'), findsOneWidget);
+      expect(find.text('Matemáticas'), findsOneWidget);
+      expect(find.text('Descargar PDF'), findsNothing);
+
+      await tester.tap(find.text('Ver en detalle'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('APROBADAS'), findsOneWidget);
+      expect(find.text('REPROBADAS'), findsOneWidget);
+      expect(find.text('SIN NOTA'), findsOneWidget);
+      expect(find.text('PROMEDIO'), findsOneWidget);
+      expect(find.text('1er Trimestre'), findsOneWidget);
       expect(find.text('Matemáticas'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -522,7 +580,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('MaterialesHubScreen renderiza tabs y lista en modo $modeName', (
+    testWidgets('MaterialesHubScreen selecciona materia antes de listar materiales en modo $modeName', (
       tester,
     ) async {
       await pumpWrapped(
@@ -537,7 +595,16 @@ void main() {
       );
 
       expect(find.byType(PadreModuleTopBar), findsOneWidget);
-      expect(find.byType(EstudianteSegmentedTabBar), findsOneWidget);
+      expect(find.text('Materiales'), findsOneWidget);
+      expect(find.text('Selecciona una materia'), findsOneWidget);
+      expect(find.byType(EstudianteSegmentedTabBar), findsNothing);
+      expect(find.text('Matemáticas'), findsOneWidget);
+      expect(find.text('Guía de Ecuaciones Lineales'), findsNothing);
+
+      await tester.tap(find.text('Matemáticas'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EstudianteSegmentedTabBar), findsNothing);
       expect(find.text('Guía de Ecuaciones Lineales'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
