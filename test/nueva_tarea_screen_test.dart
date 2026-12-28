@@ -66,6 +66,7 @@ List<DimensionEvaluacion> _dimensionesPrueba() => [
 
 Widget _wrap({
   CodigoDimension? dimensionInicial,
+  Evaluacion? evaluacionExistente,
   ThemeData? theme,
 }) {
   return ProviderScope(
@@ -78,6 +79,7 @@ Widget _wrap({
       home: NuevaTareaScreen(
         materia: _materiaPrueba(),
         dimensionInicial: dimensionInicial,
+        evaluacionExistente: evaluacionExistente,
       ),
     ),
   );
@@ -162,6 +164,122 @@ void main() {
       find.text('¿Prefieres un Cuestionario Virtual con IA?'),
       findsNothing,
     );
+
+    final dropdown = tester.widget<DropdownButtonFormField<CodigoDimension>>(
+      find.byKey(const ValueKey('nueva_tarea_dimension_dropdown')),
+    );
+    expect(dropdown.onChanged, isNull);
+  });
+
+  testWidgets('permite editar, añadir, usar sugerencia y quitar preguntas AUT',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_wrap(dimensionInicial: CodigoDimension.aut));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('aut_pregunta_field_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('aut_pregunta_field_3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('aut_pregunta_field_4')), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('aut_pregunta_field_0')),
+      '¿Qué tema dominaste mejor?',
+    );
+    await tester.pump();
+    expect(find.text('¿Qué tema dominaste mejor?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('btn_agregar_pregunta_aut')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('aut_pregunta_field_4')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('aut_chip_0')));
+    await tester.pumpAndSettle();
+    final field4 = tester.widget<TextField>(
+      find.byKey(const ValueKey('aut_pregunta_field_4')),
+    );
+    expect(
+      field4.controller?.text,
+      '¿Cumplí puntualmente con mis tareas y prácticas?',
+    );
+
+    await tester.tap(find.byTooltip('Quitar pregunta').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('aut_pregunta_field_4')), findsNothing);
+  });
+
+  testWidgets('modo edición de tarea precarga datos y oculta banners IA',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final existente = Evaluacion(
+      id: 77,
+      asignacionDocenteId: 1,
+      dimensionEvaluacionId: 2,
+      periodoEvaluacionId: 1,
+      nombre: 'Práctica de Fracciones',
+      tipo: TipoEvaluacion.tarea,
+      instrucciones: 'Resolver ejercicios 1 al 10',
+      puntajeMaximo: 35,
+      pesoEnDimension: 1,
+      visibleParaPadres: true,
+      activo: true,
+      dimensionCodigo: CodigoDimension.sab,
+    );
+
+    await tester.pumpWidget(_wrap(evaluacionExistente: existente));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar Tarea'), findsOneWidget);
+    expect(find.text('Práctica de Fracciones'), findsOneWidget);
+    expect(find.text('Resolver ejercicios 1 al 10'), findsOneWidget);
+    expect(_puntajeActual(tester), '35');
+    expect(find.text('Guardar Cambios'), findsOneWidget);
+    expect(
+      find.text('¿Prefieres un Cuestionario Virtual con IA?'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('modo edición de autoevaluación precarga preguntas y bloquea dimensión',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final autoExistente = Evaluacion(
+      id: 88,
+      asignacionDocenteId: 1,
+      dimensionEvaluacionId: 4,
+      periodoEvaluacionId: 1,
+      nombre: 'Autoevaluación Especial',
+      tipo: TipoEvaluacion.tarea,
+      instrucciones: codificarPreguntasAutoevaluacion(const [
+        '¿Fui puntual este trimestre?',
+        '¿Cumplí mis compromisos?',
+      ]),
+      puntajeMaximo: 5,
+      pesoEnDimension: 1,
+      visibleParaPadres: true,
+      activo: true,
+      dimensionCodigo: CodigoDimension.aut,
+    );
+
+    await tester.pumpWidget(_wrap(evaluacionExistente: autoExistente));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar Autoevaluación'), findsOneWidget);
+    expect(find.text('Autoevaluación Especial'), findsOneWidget);
+    expect(find.text('¿Fui puntual este trimestre?'), findsOneWidget);
+    expect(find.text('¿Cumplí mis compromisos?'), findsOneWidget);
+    expect(find.text('Guardar Cambios'), findsOneWidget);
 
     final dropdown = tester.widget<DropdownButtonFormField<CodigoDimension>>(
       find.byKey(const ValueKey('nueva_tarea_dimension_dropdown')),

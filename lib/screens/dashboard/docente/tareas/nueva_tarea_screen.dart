@@ -7,6 +7,7 @@ import '../../../../models/notas_docente.dart';
 import '../../../../providers/notas_docente_provider.dart';
 import '../../../../services/notas_docente_service.dart';
 import '../widgets/docente_module_ui.dart';
+import 'configurar_ser_screen.dart';
 import 'crear_evaluacion_ia_screen.dart';
 
 class NuevaTareaScreen extends ConsumerStatefulWidget {
@@ -15,22 +16,33 @@ class NuevaTareaScreen extends ConsumerStatefulWidget {
     required this.materia,
     this.dimensionInicial,
     this.bloquearDimension = false,
+    this.evaluacionExistente,
   });
 
   final MateriaDocenteNotas materia;
   final CodigoDimension? dimensionInicial;
   final bool bloquearDimension;
+  final Evaluacion? evaluacionExistente;
 
   @override
   ConsumerState<NuevaTareaScreen> createState() => _NuevaTareaScreenState();
 }
 
 class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
+  static const int _maxPreguntasAut = 6;
+  static const List<String> _sugerenciasAut = [
+    '¿Cumplí puntualmente con mis tareas y prácticas?',
+    '¿Participé activamente y con respeto en clase?',
+    '¿Trabajé de forma colaborativa con mis compañeros?',
+    '¿Qué tema me gustó más y por qué?',
+  ];
+
   final _formKey = GlobalKey<FormState>();
   final _tituloCtrl = TextEditingController();
   final _descripcionCtrl = TextEditingController();
   final _instruccionesCtrl = TextEditingController();
   final _puntajeCtrl = TextEditingController();
+  final List<TextEditingController> _autPreguntaCtrls = [];
 
   CodigoDimension _dimension = CodigoDimension.hac; // Por defecto HACER para tareas
   final DateTime _fechaAsignacion = DateTime.now();
@@ -66,11 +78,16 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     }
   }
 
+  bool get _esEdicion => widget.evaluacionExistente != null;
+
   bool get _esAut => _dimension == CodigoDimension.aut;
+
+  bool get _esSer => _dimension == CodigoDimension.ser;
 
   bool get _dimensionBloqueada =>
       widget.bloquearDimension ||
-      widget.dimensionInicial == CodigoDimension.aut;
+      widget.dimensionInicial == CodigoDimension.aut ||
+      widget.evaluacionExistente?.dimensionCodigo == CodigoDimension.aut;
 
   String get _tituloAutPorDefecto =>
       'Autoevaluación · ${widget.materia.trimestreNombre ?? widget.materia.periodoNombre}';
@@ -89,6 +106,12 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         _visibleParaPadres = true;
         _temaId = null;
         _fotoAdjunta = null;
+      } else if (val == CodigoDimension.ser) {
+        if (eraAut && _tituloCtrl.text.trim() == _tituloAutPorDefecto) {
+          _tituloCtrl.clear();
+        }
+        _permiteEntregaArchivo = false;
+        _temaId = null;
       } else if (eraAut) {
         if (_tituloCtrl.text.trim() == _tituloAutPorDefecto) {
           _tituloCtrl.clear();
@@ -115,6 +138,43 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
   @override
   void initState() {
     super.initState();
+    final existente = widget.evaluacionExistente;
+    if (existente != null) {
+      _dimension = existente.dimensionCodigo ??
+          widget.dimensionInicial ??
+          CodigoDimension.hac;
+      _tituloCtrl.text = existente.nombre;
+      _descripcionCtrl.text = existente.descripcion ?? '';
+      _puntajeCtrl.text = existente.puntajeMaximo ==
+              existente.puntajeMaximo.roundToDouble()
+          ? existente.puntajeMaximo.round().toString()
+          : existente.puntajeMaximo.toStringAsFixed(1);
+      _puntajeEditado = true;
+      _temaId = existente.temaId;
+      _visibleParaPadres = existente.visibleParaPadres;
+      _permiteEntregaArchivo =
+          _esAut ? false : existente.permiteEntregaArchivo;
+      _fechaLimite = existente.fechaLimite != null
+          ? DateTime.tryParse(existente.fechaLimite!)
+          : null;
+      _horaLimite = const TimeOfDay(hour: 23, minute: 59);
+      if (_esAut) {
+        for (final q
+            in extraerPreguntasAutoevaluacion(existente.instrucciones)) {
+          _autPreguntaCtrls.add(TextEditingController(text: q));
+        }
+      } else {
+        _instruccionesCtrl.text = existente.instrucciones ?? '';
+        for (final q in preguntasAutoevaluacion) {
+          _autPreguntaCtrls.add(TextEditingController(text: q));
+        }
+      }
+      return;
+    }
+
+    for (final q in preguntasAutoevaluacion) {
+      _autPreguntaCtrls.add(TextEditingController(text: q));
+    }
     if (widget.dimensionInicial != null) {
       _dimension = widget.dimensionInicial!;
     }
@@ -137,7 +197,36 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     _descripcionCtrl.dispose();
     _instruccionesCtrl.dispose();
     _puntajeCtrl.dispose();
+    for (final ctrl in _autPreguntaCtrls) {
+      ctrl.dispose();
+    }
     super.dispose();
+  }
+
+  void _agregarPreguntaAut([String texto = '']) {
+    if (_autPreguntaCtrls.length >= _maxPreguntasAut) return;
+    setState(() => _autPreguntaCtrls.add(TextEditingController(text: texto)));
+  }
+
+  void _eliminarPreguntaAut(int index) {
+    if (_autPreguntaCtrls.length <= 1) return;
+    setState(() {
+      final ctrl = _autPreguntaCtrls.removeAt(index);
+      ctrl.dispose();
+    });
+  }
+
+  void _usarSugerenciaAut(String sugerencia) {
+    final target = sugerencia.toLowerCase();
+    if (_autPreguntaCtrls.any((c) => c.text.trim().toLowerCase() == target)) {
+      return;
+    }
+    final vacioIdx = _autPreguntaCtrls.indexWhere((c) => c.text.trim().isEmpty);
+    if (vacioIdx >= 0) {
+      setState(() => _autPreguntaCtrls[vacioIdx].text = sugerencia);
+    } else {
+      _agregarPreguntaAut(sugerencia);
+    }
   }
 
   Future<void> _elegirFoto() async {
@@ -214,6 +303,23 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     final dimensionMatch = dimensiones.where((d) => d.codigo == _dimension);
     final dimensionId = dimensionMatch.isNotEmpty ? dimensionMatch.first.id : dimensiones.first.id;
 
+    List<String> preguntasAut = const [];
+    if (_esAut) {
+      preguntasAut = _autPreguntaCtrls
+          .map((c) => c.text.trim())
+          .where((t) => t.isNotEmpty)
+          .toList();
+      if (preguntasAut.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Agrega al menos una pregunta de autoevaluación.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+    }
+
     setState(() => _guardando = true);
 
     try {
@@ -228,25 +334,46 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
           : (_descripcionCtrl.text.trim().isEmpty
               ? null
               : _descripcionCtrl.text.trim());
+      final instruccionesFinal = _esAut
+          ? codificarPreguntasAutoevaluacion(preguntasAut)
+          : (_instruccionesCtrl.text.trim().isEmpty
+              ? null
+              : _instruccionesCtrl.text.trim());
 
-      final ev = await NotasDocenteService.crearEvaluacion(
-        asignacionDocenteId: widget.materia.asignacionId,
-        dimensionEvaluacionId: dimensionId,
-        periodoEvaluacionId: widget.materia.periodoEvaluacionId!,
-        nombre: _tituloCtrl.text.trim(),
-        tipo: TipoEvaluacion.tarea, // Especializado como Tarea
-        descripcion: descripcionFinal,
-        instrucciones: _esAut || _instruccionesCtrl.text.trim().isEmpty
-            ? null
-            : _instruccionesCtrl.text.trim(),
-        fecha: _fmtFecha(_fechaAsignacion),
-        fechaLimite: fechaLimiteStr,
-        temaId: _esAut ? null : _temaId,
-        puntajeMaximo: puntaje,
-        pesoEnDimension: 1,
-        visibleParaPadres: _visibleParaPadres,
-        permiteEntregaArchivo: _esAut ? false : _permiteEntregaArchivo,
-      );
+      final Evaluacion ev;
+      if (_esEdicion) {
+        ev = await NotasDocenteService.actualizarEvaluacion(
+          widget.evaluacionExistente!.id,
+          {
+            'dimension_evaluacion_id': dimensionId,
+            'nombre': _tituloCtrl.text.trim(),
+            'descripcion': descripcionFinal,
+            'instrucciones': instruccionesFinal,
+            'fecha_limite': fechaLimiteStr,
+            'tema_id': _esAut ? null : _temaId,
+            'puntaje_maximo': puntaje,
+            'visible_para_padres': _visibleParaPadres,
+            'permite_entrega_archivo': _esAut ? false : _permiteEntregaArchivo,
+          },
+        );
+      } else {
+        ev = await NotasDocenteService.crearEvaluacion(
+          asignacionDocenteId: widget.materia.asignacionId,
+          dimensionEvaluacionId: dimensionId,
+          periodoEvaluacionId: widget.materia.periodoEvaluacionId!,
+          nombre: _tituloCtrl.text.trim(),
+          tipo: TipoEvaluacion.tarea, // Especializado como Tarea
+          descripcion: descripcionFinal,
+          instrucciones: instruccionesFinal,
+          fecha: _fmtFecha(_fechaAsignacion),
+          fechaLimite: fechaLimiteStr,
+          temaId: _esAut ? null : _temaId,
+          puntajeMaximo: puntaje,
+          pesoEnDimension: 1,
+          visibleParaPadres: _visibleParaPadres,
+          permiteEntregaArchivo: _esAut ? false : _permiteEntregaArchivo,
+        );
+      }
 
       if (!_esAut && _fotoAdjunta != null) {
         try {
@@ -262,6 +389,9 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
           periodoEvaluacionId: widget.materia.periodoEvaluacionId,
         )),
       );
+      if (_esEdicion) {
+        ref.invalidate(calificacionesEvaluacionProvider(ev.id));
+      }
       ref.invalidate(misMateriasNotasProvider);
 
       if (mounted) {
@@ -271,7 +401,13 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
               children: [
                 const Icon(Icons.check_circle_rounded, color: Colors.white),
                 const SizedBox(width: 10),
-                Expanded(child: Text('¡Tarea "${ev.nombre}" asignada con éxito!')),
+                Expanded(
+                  child: Text(
+                    _esEdicion
+                        ? '¡Cambios guardados en "${ev.nombre}"!'
+                        : '¡Tarea "${ev.nombre}" asignada con éxito!',
+                  ),
+                ),
               ],
             ),
             backgroundColor: const Color(0xFF16A34A),
@@ -282,7 +418,14 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al asignar tarea: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              _esEdicion
+                  ? 'Error al guardar cambios: $e'
+                  : 'Error al asignar tarea: $e',
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
@@ -318,10 +461,14 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
           child: Column(
             children: [
               PadreModuleTopBar(
-                titulo: 'Nueva Tarea',
+                titulo: _esEdicion
+                    ? (_esAut ? 'Editar Autoevaluación' : 'Editar Tarea')
+                    : 'Nueva Tarea',
                 subtitulo:
                     '${widget.materia.materiaNombre} · ${widget.materia.gradoNombre} "${widget.materia.paraleloNombre}"',
-                trailingIcon: Icons.add_task_rounded,
+                trailingIcon: _esEdicion
+                    ? Icons.edit_note_rounded
+                    : Icons.add_task_rounded,
               ),
               Expanded(
                 child: Form(
@@ -374,7 +521,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
             const SizedBox(height: 14),
 
             // Sugerencia para Cuestionario Virtual con IA
-            if (!_esAut) ...[
+            if (!_esEdicion && !_esAut && !_esSer) ...[
               InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: () async {
@@ -512,12 +659,98 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
             ),
             const SizedBox(height: 14),
 
+            if (!_esEdicion && _esSer) ...[
+              Builder(
+                builder: (context) {
+                  final serColor = Color(
+                    dimensionesConfig[CodigoDimension.ser]!.colorHex,
+                  );
+                  return InkWell(
+                    key: const ValueKey('nueva_tarea_ser_shortcut'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () async {
+                      final cambio = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ConfigurarSerScreen(materia: widget.materia),
+                        ),
+                      );
+                      if (cambio == true && context.mounted) {
+                        Navigator.pop(context, true);
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: serColor.withValues(alpha: isDark ? 0.12 : 0.08),
+                        border: Border.all(
+                          color: serColor.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.verified_user_rounded,
+                            color: serColor,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '¿Evaluar varios aspectos del SER juntos?',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                    color: serColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                const Text(
+                                  'Crea Puntualidad, Respeto y Responsabilidad y califícalos en una sola planilla.',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: serColor,
+                            size: 20,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+
             if (_esAut) ...[
               Builder(
                 builder: (context) {
                   final autColor = Color(
                     dimensionesConfig[CodigoDimension.aut]!.colorHex,
                   );
+                  final usadas = _autPreguntaCtrls
+                      .map((c) => c.text.trim().toLowerCase())
+                      .toSet();
+                  final puedeAgregar =
+                      _autPreguntaCtrls.length < _maxPreguntasAut;
+                  final hayVacia =
+                      _autPreguntaCtrls.any((c) => c.text.trim().isEmpty);
+
                   return Container(
                     key: const ValueKey('nueva_tarea_aut_card'),
                     padding: const EdgeInsets.all(14),
@@ -551,7 +784,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Autoevaluación del Estudiante (5 pts)',
+                                    'Preguntas de Autoevaluación (5 pts)',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 13.5,
@@ -559,7 +792,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                                   ),
                                   SizedBox(height: 2),
                                   Text(
-                                    'El estudiante se autocalifica del 1 al 5 y responde estas preguntas desde su app.',
+                                    'Edita las preguntas o añade otras. El estudiante se autocalifica del 1 al 5 y responde estas preguntas desde su app.',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       color: Colors.grey,
@@ -568,19 +801,192 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: autColor.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${_autPreguntaCtrls.length}/$_maxPreguntasAut',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: autColor,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        for (final entry
-                            in preguntasAutoevaluacion.asMap().entries)
+                        for (var i = 0; i < _autPreguntaCtrls.length; i++)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Text(
-                              '${entry.key + 1}. ${entry.value}',
-                              style: const TextStyle(fontSize: 12.5),
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  margin: const EdgeInsets.only(top: 10),
+                                  width: 24,
+                                  height: 24,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: autColor.withValues(alpha: 0.18),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    '${i + 1}',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: autColor,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: TextField(
+                                    key: ValueKey('aut_pregunta_field_$i'),
+                                    controller: _autPreguntaCtrls[i],
+                                    maxLines: null,
+                                    onChanged: (_) => setState(() {}),
+                                    style: const TextStyle(fontSize: 13),
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      hintText: 'Escribe la pregunta...',
+                                      filled: true,
+                                      fillColor: isDark
+                                          ? Colors.white.withValues(alpha: 0.05)
+                                          : Colors.white,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        borderSide: BorderSide(
+                                          color: autColor.withValues(
+                                            alpha: 0.25,
+                                          ),
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        borderSide: BorderSide(
+                                          color: autColor.withValues(
+                                            alpha: 0.25,
+                                          ),
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        borderSide: BorderSide(
+                                          color: autColor,
+                                          width: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (_autPreguntaCtrls.length > 1)
+                                  IconButton(
+                                    tooltip: 'Quitar pregunta',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                      color: Colors.redAccent,
+                                    ),
+                                    onPressed: () => _eliminarPreguntaAut(i),
+                                  ),
+                              ],
                             ),
                           ),
-                        const SizedBox(height: 4),
+                        if (puedeAgregar) ...[
+                          const SizedBox(height: 2),
+                          OutlinedButton.icon(
+                            key: const ValueKey('btn_agregar_pregunta_aut'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: autColor,
+                              side: BorderSide(color: autColor),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                            ),
+                            onPressed: _agregarPreguntaAut,
+                            icon: const Icon(Icons.add_rounded, size: 17),
+                            label: const Text(
+                              'Agregar pregunta',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Text(
+                          'Sugerencias rápidas',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white70 : Colors.black54,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: _sugerenciasAut
+                              .asMap()
+                              .entries
+                              .map((entry) {
+                            final idx = entry.key;
+                            final s = entry.value;
+                            final usado = usadas.contains(s.toLowerCase());
+                            return ActionChip(
+                              key: ValueKey('aut_chip_$idx'),
+                              avatar: Icon(
+                                usado ? Icons.check_rounded : Icons.add_rounded,
+                                size: 14,
+                                color: usado ? autColor : Colors.grey,
+                              ),
+                              label: Text(
+                                s,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight:
+                                      usado ? FontWeight.w700 : FontWeight.w600,
+                                  color: usado ? autColor : null,
+                                ),
+                              ),
+                              backgroundColor: usado
+                                  ? autColor.withValues(alpha: 0.14)
+                                  : (isDark
+                                      ? Colors.white.withValues(alpha: 0.05)
+                                      : Colors.white),
+                              side: BorderSide(
+                                color: usado
+                                    ? autColor
+                                    : autColor.withValues(alpha: 0.28),
+                              ),
+                              onPressed:
+                                  usado || (!puedeAgregar && !hayVacia)
+                                      ? null
+                                      : () => _usarSugerenciaAut(s),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 10),
                         Text(
                           'No requiere entrega de archivo ni temario. Se califica sobre 5 puntos según Ley 070.',
                           style: TextStyle(
@@ -981,15 +1387,19 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                           strokeWidth: 2,
                         ),
                       )
-                    : const Icon(Icons.send_rounded),
+                    : Icon(
+                        _esEdicion ? Icons.save_rounded : Icons.send_rounded,
+                      ),
                 label: Text(
-                  _esAut
-                      ? (_guardando
-                          ? 'Publicando...'
-                          : 'Publicar Autoevaluación')
-                      : (_guardando
-                          ? 'Asignando tarea...'
-                          : 'Asignar Tarea al Curso'),
+                  _esEdicion
+                      ? (_guardando ? 'Guardando cambios...' : 'Guardar Cambios')
+                      : (_esAut
+                          ? (_guardando
+                              ? 'Publicando...'
+                              : 'Publicar Autoevaluación')
+                          : (_guardando
+                              ? 'Asignando tarea...'
+                              : 'Asignar Tarea al Curso')),
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                 ),
               ),
