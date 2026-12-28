@@ -7,6 +7,7 @@ import '../../../../providers/notas_docente_provider.dart';
 import '../../../../services/notas_docente_service.dart';
 import '../notas/calificaciones_screen.dart';
 import 'crear_evaluacion_ia_screen.dart';
+import 'nueva_tarea_screen.dart';
 import '../widgets/docente_module_ui.dart';
 
 class DocenteTareaDetalleScreen extends ConsumerStatefulWidget {
@@ -26,6 +27,7 @@ class DocenteTareaDetalleScreen extends ConsumerStatefulWidget {
 class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleScreen> {
   late Evaluacion _ev;
   bool _actualizandoVisibilidad = false;
+  bool _eliminando = false;
 
   Future<void> _refrescarEvaluacion() async {
     try {
@@ -79,6 +81,100 @@ class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleS
       }
     } finally {
       if (mounted) setState(() => _actualizandoVisibilidad = false);
+    }
+  }
+
+  Future<void> _editarTarea() async {
+    final bool? modificado;
+    if (_ev.esVirtual || _ev.tipo == TipoEvaluacion.examen) {
+      modificado = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CrearEvaluacionIaScreen(
+            materia: widget.materia,
+            evaluacionExistente: _ev,
+          ),
+        ),
+      );
+    } else {
+      modificado = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => NuevaTareaScreen(
+            materia: widget.materia,
+            evaluacionExistente: _ev,
+            bloquearDimension: _ev.dimensionCodigo == CodigoDimension.aut,
+          ),
+        ),
+      );
+    }
+    if (modificado == true) {
+      await _refrescarEvaluacion();
+      ref.invalidate(
+        evaluacionesProvider((
+          asignacionId: widget.materia.asignacionId,
+          periodoEvaluacionId: widget.materia.periodoEvaluacionId,
+        )),
+      );
+      ref.invalidate(calificacionesEvaluacionProvider(_ev.id));
+    }
+  }
+
+  Future<void> _confirmarYEliminar() async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Eliminar práctica'),
+        content: Text(
+          '¿Seguro que deseas eliminar "${_ev.nombre}"? Se perderán sus calificaciones y entregas asociadas.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted) return;
+
+    setState(() => _eliminando = true);
+    try {
+      await NotasDocenteService.eliminarEvaluacion(_ev.id);
+      ref.invalidate(
+        evaluacionesProvider((
+          asignacionId: widget.materia.asignacionId,
+          periodoEvaluacionId: widget.materia.periodoEvaluacionId,
+        )),
+      );
+      ref.invalidate(misMateriasNotasProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Práctica eliminada'),
+          backgroundColor: Color(0xFF16A34A),
+        ),
+      );
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al eliminar práctica: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _eliminando = false);
     }
   }
 
@@ -217,7 +313,33 @@ class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleS
                                 ? const Color(0xFF16A34A)
                                 : p.subtitleColor,
                           ),
-                    onPressed: _actualizandoVisibilidad ? null : _toggleVisibilidad,
+                    onPressed: _actualizandoVisibilidad || _eliminando
+                        ? null
+                        : _toggleVisibilidad,
+                  ),
+                  IconButton(
+                    key: const ValueKey('btn_editar_tarea'),
+                    tooltip: 'Editar práctica',
+                    icon: Icon(Icons.edit_outlined, color: p.accent),
+                    onPressed: _eliminando ? null : _editarTarea,
+                  ),
+                  IconButton(
+                    key: const ValueKey('btn_eliminar_tarea'),
+                    tooltip: 'Eliminar práctica',
+                    icon: _eliminando
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.redAccent,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.delete_outline_rounded,
+                            color: Colors.redAccent,
+                          ),
+                    onPressed: _eliminando ? null : _confirmarYEliminar,
                   ),
                 ],
               ),
@@ -259,7 +381,10 @@ class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleS
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -291,20 +416,18 @@ class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleS
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: dimColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text(
-                            'Práctica',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0288D1)),
+                          child: Text(
+                            dimCfg.label,
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: dimColor),
                           ),
                         ),
-                        if (_ev.permiteEntregaArchivo) ...[
-                          const SizedBox(width: 8),
+                        if (_ev.permiteEntregaArchivo)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
@@ -324,8 +447,6 @@ class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleS
                               ],
                             ),
                           ),
-                        ],
-                        const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
@@ -480,7 +601,10 @@ class _DocenteTareaDetalleScreenState extends ConsumerState<DocenteTareaDetalleS
               ],
 
               // Tarjeta de Cuestionario Virtual con IA
-              Container(
+              if (_ev.dimensionCodigo != CodigoDimension.ser &&
+                  !(_ev.dimensionCodigo == CodigoDimension.aut &&
+                      _ev.tipo != TipoEvaluacion.examen))
+                Container(
                 margin: const EdgeInsets.only(bottom: 20),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(

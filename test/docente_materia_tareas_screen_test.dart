@@ -286,6 +286,144 @@ void main() {
     );
   });
 
+  testWidgets('muestra tarjeta rápida del SER si está vacío y planilla si tiene aspectos',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final sinSer = [
+      _ev(
+        id: 1,
+        periodoId: 2,
+        nombre: 'Práctica de Hacer',
+        dim: CodigoDimension.hac,
+        puntaje: 45,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          evaluacionesProvider((
+            asignacionId: 1,
+            periodoEvaluacionId: 2,
+          )).overrideWith((ref) async => sinSer),
+        ],
+        child: MaterialApp(
+          theme: ThemeData.light(useMaterial3: true),
+          home: DocenteMateriaTareasScreen(
+            materia: _trimestre(periodoId: 2, nombre: '2do Trimestre'),
+            trimestres: [_trimestre(periodoId: 2, nombre: '2do Trimestre')],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('card_ser_rapida')), findsOneWidget);
+
+    final conSer = [
+      _ev(
+        id: 10,
+        periodoId: 2,
+        nombre: 'Puntualidad',
+        dim: CodigoDimension.ser,
+        tipo: TipoEvaluacion.participacion,
+        puntaje: 10,
+      ),
+      _ev(
+        id: 11,
+        periodoId: 2,
+        nombre: 'Respeto',
+        dim: CodigoDimension.ser,
+        tipo: TipoEvaluacion.participacion,
+        puntaje: 10,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        key: const ValueKey('scope_con_ser'),
+        overrides: [
+          evaluacionesProvider((
+            asignacionId: 1,
+            periodoEvaluacionId: 2,
+          )).overrideWith((ref) async => conSer),
+        ],
+        child: MaterialApp(
+          theme: ThemeData.light(useMaterial3: true),
+          home: DocenteMateriaTareasScreen(
+            materia: _trimestre(periodoId: 2, nombre: '2do Trimestre'),
+            trimestres: [_trimestre(periodoId: 2, nombre: '2do Trimestre')],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('btn_calificar_ser_planilla')),
+      findsOneWidget,
+    );
+    expect(find.text('Puntualidad'), findsOneWidget);
+    expect(find.text('Respeto'), findsOneWidget);
+  });
+
+  testWidgets('menú en tarjeta ofrece Editar y Eliminar con confirmación',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final lista = [
+      _ev(
+        id: 42,
+        periodoId: 2,
+        nombre: 'Práctica Editable',
+        dim: CodigoDimension.hac,
+        puntaje: 45,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          evaluacionesProvider((
+            asignacionId: 1,
+            periodoEvaluacionId: 2,
+          )).overrideWith((ref) async => lista),
+        ],
+        child: MaterialApp(
+          theme: ThemeData.light(useMaterial3: true),
+          home: DocenteMateriaTareasScreen(
+            materia: _trimestre(periodoId: 2, nombre: '2do Trimestre'),
+            trimestres: [_trimestre(periodoId: 2, nombre: '2do Trimestre')],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final menuBtn = find.byKey(const ValueKey('tarea_menu_42'));
+    expect(menuBtn, findsOneWidget);
+    await tester.tap(menuBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar'), findsOneWidget);
+    expect(find.text('Eliminar'), findsOneWidget);
+
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Eliminar práctica'), findsOneWidget);
+    expect(find.text('Cancelar'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('renderiza en tema oscuro sin errores', (tester) async {
     await tester.pumpWidget(
       _wrap(
