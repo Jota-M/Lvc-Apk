@@ -6,15 +6,8 @@ import '../../../services/estudiante_service.dart';
 import 'abrir_material_util.dart';
 import 'widgets/estudiante_module_ui.dart';
 
-Color _colorTipo(String? hex) {
-  if (hex != null) {
-    try {
-      final h = hex.replaceFirst('#', '');
-      return Color(int.parse('FF$h', radix: 16));
-    } catch (_) {}
-  }
-  return const Color(0xFFF59E0B);
-}
+Color _colorTipo(String? hex) =>
+    parseHexColor(hex, const Color(0xFFF59E0B));
 
 class FavoritosTab extends ConsumerWidget {
   const FavoritosTab({super.key});

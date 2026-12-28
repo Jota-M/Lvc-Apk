@@ -86,15 +86,8 @@ class MateriasScreen extends ConsumerWidget {
   }
 }
 
-Color _colorMateria(String? hex, Color fallback) {
-  if (hex != null) {
-    try {
-      final h = hex.replaceFirst('#', '');
-      return Color(int.parse('FF$h', radix: 16));
-    } catch (_) {}
-  }
-  return fallback;
-}
+Color _colorMateria(String? hex, Color fallback) =>
+    parseHexColor(hex, fallback);
 
 Color _colorAsistencia(double pct) {
   if (pct >= 85) return const Color(0xFF10B981);

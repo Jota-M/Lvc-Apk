@@ -160,6 +160,26 @@ class EstudianteService {
     );
   }
 
+  /// POST /estudianted/tareas/:evaluacion_id/entrega (multipart/form-data)
+  /// Sube el archivo de entrega del estudiante (imagen o PDF) con comentario opcional.
+  static Future<Map<String, dynamic>> subirEntregaTarea({
+    required int evaluacionId,
+    required String filePath,
+    required String fileName,
+    String? comentario,
+  }) async {
+    final formMap = <String, dynamic>{
+      'archivo': await MultipartFile.fromFile(filePath, filename: fileName),
+      if (comentario != null && comentario.trim().isNotEmpty)
+        'comentario': comentario.trim(),
+    };
+    final response = await ApiClient.instance.post(
+      '/estudianted/tareas/$evaluacionId/entrega',
+      data: FormData.fromMap(formMap),
+    );
+    return (response.data['data'] as Map<String, dynamic>?) ?? {};
+  }
+
   /// POST /estudianted/autoevaluacion
   /// Registra la autoevaluación del estudiante (escala 1 a 5 pts y reflexiones)
   static Future<Map<String, dynamic>> enviarAutoevaluacion({

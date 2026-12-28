@@ -1,6 +1,11 @@
+import 'dart:io';
+import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../models/tarea.dart';
 import '../../../services/estudiante_service.dart';
+import 'abrir_material_util.dart';
 import 'image_viewer_screen.dart';
 import 'pdf_viewer_screen.dart';
 import 'rendir_examen_screen.dart';
@@ -339,6 +344,18 @@ class _TareaDetalleSheet extends StatelessWidget {
               ],
 
               const SizedBox(height: 16),
+              if (tarea.permiteEntregaArchivo &&
+                  !tarea.esVirtual &&
+                  tarea.dimensionCodigo != 'AUT' &&
+                  tarea.dimensionCodigo != 'AUTO') ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 2),
+                  child: _SeccionTitulo('Entrega por plataforma'),
+                ),
+                const SizedBox(height: 8),
+                _EntregaPlataformaSection(tarea: tarea),
+                const SizedBox(height: 16),
+              ],
               if (tarea.dimensionCodigo == 'AUT' ||
                   tarea.dimensionCodigo == 'AUTO') ...[
                 const Padding(
@@ -583,6 +600,590 @@ class _CalificacionBox extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _EntregaPlataformaSection extends StatefulWidget {
+  const _EntregaPlataformaSection({required this.tarea});
+  final TareaEstudiante tarea;
+
+  @override
+  State<_EntregaPlataformaSection> createState() =>
+      _EntregaPlataformaSectionState();
+}
+
+class _EntregaPlataformaSectionState extends State<_EntregaPlataformaSection> {
+  String? _archivoPath;
+  String? _archivoNombre;
+  int? _archivoTamano;
+  bool _esPdfSeleccionado = false;
+  late final TextEditingController _comentarioCtrl;
+  bool _subiendo = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _comentarioCtrl = TextEditingController(
+      text: widget.tarea.entregaComentario ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _comentarioCtrl.dispose();
+    super.dispose();
+  }
+
+  String _formatTamano(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  Future<void> _seleccionarImagen(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final xFile = await picker.pickImage(source: source, imageQuality: 85);
+      if (xFile == null) return;
+      final size = await File(xFile.path).length();
+      if (!mounted) return;
+      setState(() {
+        _archivoPath = xFile.path;
+        _archivoNombre = xFile.name;
+        _archivoTamano = size;
+        _esPdfSeleccionado = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo seleccionar la imagen: $e'),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
+  Future<void> _seleccionarPdf() async {
+    try {
+      final result = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+      );
+      if (result == null || result.path == null) return;
+      final path = result.path!;
+      final size = await File(path).length();
+      if (!mounted) return;
+      setState(() {
+        _archivoPath = path;
+        _archivoNombre = result.name;
+        _archivoTamano = size;
+        _esPdfSeleccionado = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo seleccionar el archivo PDF: $e'),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
+  void _quitarSeleccion() {
+    setState(() {
+      _archivoPath = null;
+      _archivoNombre = null;
+      _archivoTamano = null;
+      _esPdfSeleccionado = false;
+    });
+  }
+
+  Future<void> _abrirArchivoEntregado(ArchivoEntregaTarea archivo) async {
+    if (archivo.esImagen) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ImageViewerScreen(
+            url: archivo.url,
+            titulo: archivo.nombre ?? widget.tarea.evaluacionNombre,
+          ),
+        ),
+      );
+      return;
+    }
+    if (archivo.esPdf) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PdfViewerScreen(
+            url: archivo.url,
+            titulo: archivo.nombre ?? widget.tarea.evaluacionNombre,
+          ),
+        ),
+      );
+      return;
+    }
+    await abrirMaterial(
+      context,
+      url: archivo.url,
+      titulo: archivo.nombre ?? widget.tarea.evaluacionNombre,
+      tipoMime: archivo.tipo,
+    );
+  }
+
+  Future<void> _subirEntrega() async {
+    if (_archivoPath == null || _archivoNombre == null) return;
+    setState(() => _subiendo = true);
+    try {
+      await EstudianteService.subirEntregaTarea(
+        evaluacionId: widget.tarea.evaluacionId,
+        filePath: _archivoPath!,
+        fileName: _archivoNombre!,
+        comentario: _comentarioCtrl.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('¡Entrega subida correctamente!'),
+          backgroundColor: Color(0xFF10B981),
+        ),
+      );
+      Navigator.of(context).pop(true);
+    } on DioException catch (e) {
+      if (!mounted) return;
+      final data = e.response?.data;
+      final msg = data is Map && data['message'] != null
+          ? data['message'].toString()
+          : (e.message ?? 'Error al subir la entrega');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al subir la entrega: $e'),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _subiendo = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    final tarea = widget.tarea;
+    final puedeSubir = tarea.puntajeObtenido == null && !tarea.estaAusente;
+    final borderColor = p.isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : p.accent.withValues(alpha: 0.16);
+    const successColor = Color(0xFF10B981);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (tarea.tieneEntregaArchivo) ...[
+          EstudianteSurfaceCard(
+            highlighted: true,
+            accentOverride: successColor,
+            margin: EdgeInsets.only(bottom: puedeSubir ? 12 : 0),
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const EstudianteIconBox(
+                      icon: Icons.cloud_done_rounded,
+                      color: successColor,
+                      size: 38,
+                      iconSize: 20,
+                      borderRadius: 11,
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Entrega registrada',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: p.titleColor,
+                            ),
+                          ),
+                          if (tarea.entregaFecha != null &&
+                              tarea.entregaFecha!.trim().isNotEmpty)
+                            Text(
+                              tarea.entregaFecha!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.8,
+                                color: p.subtitleColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (tarea.entregaComentario != null &&
+                    tarea.entregaComentario!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    tarea.entregaComentario!,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: p.subtitleColor,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                ...tarea.archivosEntregados.map((archivo) {
+                  final esPdf = archivo.esPdf;
+                  final esImg = archivo.esImagen;
+                  final iconColor = esPdf
+                      ? const Color(0xFFEF4444)
+                      : (esImg ? p.accent : p.subtitleColor);
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Material(
+                      color: p.bgColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: borderColor),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => _abrirArchivoEntregado(archivo),
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Row(
+                            children: [
+                              EstudianteIconBox(
+                                icon: esPdf
+                                    ? Icons.picture_as_pdf_rounded
+                                    : (esImg
+                                        ? Icons.image_rounded
+                                        : Icons.insert_drive_file_rounded),
+                                color: iconColor,
+                                size: 34,
+                                iconSize: 18,
+                                borderRadius: 9,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      archivo.nombre ??
+                                          (esPdf
+                                              ? 'Documento PDF'
+                                              : 'Archivo adjunto'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                        color: p.titleColor,
+                                      ),
+                                    ),
+                                    if (archivo.tamano != null)
+                                      Text(
+                                        _formatTamano(archivo.tamano!),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: p.subtitleColor,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              EstudianteChevronCircle(
+                                color: iconColor,
+                                size: 28,
+                                iconSize: 17,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ],
+        if (puedeSubir)
+          EstudianteSurfaceCard(
+            margin: EdgeInsets.zero,
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tarea.tieneEntregaArchivo
+                      ? 'Puedes reemplazar tu archivo mientras la tarea no sea calificada.'
+                      : 'Sube una foto o documento PDF con tu tarea resuelta.',
+                  style: TextStyle(
+                    fontSize: 12.6,
+                    height: 1.35,
+                    color: p.subtitleColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _PickOptionButton(
+                        icon: Icons.camera_alt_outlined,
+                        label: 'Cámara',
+                        onTap: _subiendo
+                            ? null
+                            : () => _seleccionarImagen(ImageSource.camera),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _PickOptionButton(
+                        icon: Icons.photo_library_outlined,
+                        label: 'Galería',
+                        onTap: _subiendo
+                            ? null
+                            : () => _seleccionarImagen(ImageSource.gallery),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _PickOptionButton(
+                        icon: Icons.picture_as_pdf_outlined,
+                        label: 'PDF',
+                        color: const Color(0xFFEF4444),
+                        onTap: _subiendo ? null : _seleccionarPdf,
+                      ),
+                    ),
+                  ],
+                ),
+                if (_archivoPath != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: p.bgColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: (_esPdfSeleccionado
+                                ? const Color(0xFFEF4444)
+                                : p.accent)
+                            .withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        if (_esPdfSeleccionado)
+                          const EstudianteIconBox(
+                            icon: Icons.picture_as_pdf_rounded,
+                            color: Color(0xFFEF4444),
+                            size: 46,
+                            iconSize: 24,
+                            borderRadius: 10,
+                          )
+                        else
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.file(
+                              File(_archivoPath!),
+                              width: 46,
+                              height: 46,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _archivoNombre ?? 'Archivo seleccionado',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: p.titleColor,
+                                ),
+                              ),
+                              if (_archivoTamano != null)
+                                Text(
+                                  _formatTamano(_archivoTamano!),
+                                  style: TextStyle(
+                                    fontSize: 11.2,
+                                    color: p.subtitleColor,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Quitar archivo',
+                          onPressed: _subiendo ? null : _quitarSeleccion,
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 19,
+                            color: p.subtitleColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _comentarioCtrl,
+                  maxLines: 2,
+                  minLines: 1,
+                  enabled: !_subiendo,
+                  style: TextStyle(fontSize: 13.2, color: p.titleColor),
+                  decoration: InputDecoration(
+                    hintText: 'Comentario opcional para el docente...',
+                    hintStyle: TextStyle(
+                      fontSize: 12.2,
+                      color: p.subtitleColor.withValues(alpha: 0.7),
+                    ),
+                    filled: true,
+                    fillColor: p.bgColor,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: p.accent, width: 1.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: p.accent,
+                      foregroundColor: p.isDark ? Colors.black : Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: (_archivoPath == null || _subiendo)
+                        ? null
+                        : _subirEntrega,
+                    icon: _subiendo
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: p.isDark ? Colors.black : Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.cloud_upload_rounded, size: 19),
+                    label: Text(
+                      _subiendo
+                          ? 'Subiendo entrega...'
+                          : (tarea.tieneEntregaArchivo
+                              ? 'Actualizar entrega'
+                              : 'Enviar entrega'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PickOptionButton extends StatelessWidget {
+  const _PickOptionButton({
+    required this.icon,
+    required this.label,
+    this.color,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    final effectiveColor = color ?? p.accent;
+    final fg = p.isDark
+        ? Color.lerp(effectiveColor, Colors.white, 0.25)!
+        : (color ?? p.accentDark);
+
+    return Material(
+      color: effectiveColor.withValues(alpha: p.isDark ? 0.14 : 0.08),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: effectiveColor.withValues(alpha: p.isDark ? 0.30 : 0.22),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 21, color: fg),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.8,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -14,15 +14,8 @@ String _claveMateria(String codigo, String nombre) {
   return nombre.trim().toLowerCase();
 }
 
-Color _colorMateria(String? hex, Color fallback) {
-  if (hex != null) {
-    try {
-      final h = hex.replaceFirst('#', '');
-      return Color(int.parse('FF$h', radix: 16));
-    } catch (_) {}
-  }
-  return fallback;
-}
+Color _colorMateria(String? hex, Color fallback) =>
+    parseHexColor(hex, fallback);
 
 Color _colorEstado(EstadoTarea estado) {
   switch (estado) {
@@ -786,6 +779,20 @@ class _TareaCard extends ConsumerWidget {
                             icon: Icons.computer_rounded,
                             color: p.accent,
                           ),
+                        if (tarea.permiteEntregaArchivo && !tarea.esVirtual)
+                          if (tarea.tieneEntregaArchivo)
+                            const EstudianteBadgePill(
+                              label: 'Archivo subido',
+                              icon: Icons.cloud_done_rounded,
+                              color: Color(0xFF10B981),
+                            )
+                          else if (tarea.estadoCalculado !=
+                              EstadoTarea.entregado)
+                            EstudianteBadgePill(
+                              label: 'Entrega en plataforma',
+                              icon: Icons.upload_file_rounded,
+                              color: p.accent,
+                            ),
                       ],
                     ),
                     const SizedBox(height: 8),

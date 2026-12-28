@@ -187,15 +187,7 @@ class _BloqueCard extends StatelessWidget {
 
   Color _colorMateria(Color fallback) {
     if (bloque.esRecreo) return const Color(0xFF9CA3AF);
-    if (bloque.materiaColor != null) {
-      try {
-        final hex = bloque.materiaColor!.replaceFirst('#', '');
-        return Color(int.parse('FF$hex', radix: 16));
-      } catch (_) {
-        // color inválido, seguimos con el fallback
-      }
-    }
-    return fallback;
+    return parseHexColor(bloque.materiaColor, fallback);
   }
 
   @override

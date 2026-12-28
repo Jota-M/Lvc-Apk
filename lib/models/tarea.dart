@@ -32,6 +32,53 @@ EstadoTarea _parseEstado(String? v) {
   }
 }
 
+/// Archivo adjunto dentro de una entrega subida por el estudiante.
+class ArchivoEntregaTarea {
+  final String url;
+  final String? nombre;
+  final int? tamano;
+  final String? tipo;
+
+  const ArchivoEntregaTarea({
+    required this.url,
+    this.nombre,
+    this.tamano,
+    this.tipo,
+  });
+
+  bool get esImagen {
+    final u = url.toLowerCase();
+    final n = (nombre ?? '').toLowerCase();
+    final t = (tipo ?? '').toLowerCase();
+    return t.startsWith('image/') ||
+        u.endsWith('.png') ||
+        u.endsWith('.jpg') ||
+        u.endsWith('.jpeg') ||
+        u.endsWith('.webp') ||
+        n.endsWith('.png') ||
+        n.endsWith('.jpg') ||
+        n.endsWith('.jpeg') ||
+        n.endsWith('.webp');
+  }
+
+  bool get esPdf {
+    final u = url.toLowerCase();
+    final n = (nombre ?? '').toLowerCase();
+    final t = (tipo ?? '').toLowerCase();
+    return t.contains('application/pdf') ||
+        u.endsWith('.pdf') ||
+        n.endsWith('.pdf');
+  }
+
+  factory ArchivoEntregaTarea.fromJson(Map<String, dynamic> j) =>
+      ArchivoEntregaTarea(
+        url: j['url']?.toString() ?? '',
+        nombre: j['nombre']?.toString(),
+        tamano: _toIntN(j['tamano']),
+        tipo: j['tipo']?.toString(),
+      );
+}
+
 /// Una tarea/evaluación con su estado de entrega.
 /// GET /estudianted/tareas
 class TareaEstudiante {
@@ -74,7 +121,33 @@ class TareaEstudiante {
   final String? fechaHoraFin;
   final int? intentosPermitidos;
 
+  final bool permiteEntregaArchivo;
+  final String? entregaArchivoUrl;
+  final String? entregaArchivoNombre;
+  final int? entregaArchivoTamano;
+  final List<ArchivoEntregaTarea> entregaArchivos;
+  final String? entregaComentario;
+  final String? entregaFecha;
+
   bool get esVirtual => modalidad == 'virtual' || tipo == 'examen_virtual';
+
+  bool get tieneEntregaArchivo =>
+      (entregaArchivoUrl != null && entregaArchivoUrl!.trim().isNotEmpty) ||
+      entregaArchivos.isNotEmpty;
+
+  List<ArchivoEntregaTarea> get archivosEntregados {
+    if (entregaArchivos.isNotEmpty) return entregaArchivos;
+    if (entregaArchivoUrl != null && entregaArchivoUrl!.trim().isNotEmpty) {
+      return [
+        ArchivoEntregaTarea(
+          url: entregaArchivoUrl!,
+          nombre: entregaArchivoNombre,
+          tamano: entregaArchivoTamano,
+        ),
+      ];
+    }
+    return const [];
+  }
 
   TareaEstudiante({
     required this.evaluacionId,
@@ -109,42 +182,92 @@ class TareaEstudiante {
     this.fechaHoraInicio,
     this.fechaHoraFin,
     this.intentosPermitidos,
+    this.permiteEntregaArchivo = false,
+    this.entregaArchivoUrl,
+    this.entregaArchivoNombre,
+    this.entregaArchivoTamano,
+    this.entregaArchivos = const [],
+    this.entregaComentario,
+    this.entregaFecha,
   });
 
-  factory TareaEstudiante.fromJson(Map<String, dynamic> json) => TareaEstudiante(
-    evaluacionId: json['evaluacion_id'],
-    evaluacionNombre: json['evaluacion_nombre'] ?? '',
-    tipo: json['tipo'],
-    descripcion: json['descripcion'],
-    instrucciones: json['instrucciones'],
-    fotoUrl: json['foto_url'],
-    pdfUrl: json['pdf_url'],
-    fechaEvaluacion: json['fecha_evaluacion'],
-    fechaLimite: json['fecha_limite'],
-    puntajeMaximo: _toDouble(json['puntaje_maximo']) ?? 0,
-    pesoEnDimension: _toDouble(json['peso_en_dimension']),
-    publicadoEn: json['publicado_en'],
-    dimensionNombre: json['dimension_nombre'] ?? '',
-    dimensionCodigo: json['dimension_codigo'] ?? '',
-    dimensionColor: json['dimension_color'],
-    porcentajePonderacion: _toDouble(json['porcentaje_ponderacion']),
-    materiaNombre: json['materia_nombre'] ?? '',
-    materiaCodigo: json['materia_codigo'] ?? '',
-    materiaColor: json['materia_color'],
-    periodoNombre: json['periodo_nombre'] ?? '',
-    periodoEvaluacionId: json['periodo_evaluacion_id'],
-    puntajeObtenido: _toDouble(json['puntaje_obtenido']),
-    estaAusente: json['esta_ausente'] ?? false,
-    observacionDocente: json['observacion_docente'],
-    notaSobre100: _toDouble(json['nota_sobre_100']),
-    estadoCalculado: _parseEstado(json['estado_calculado']),
-    diasRestantes: _toIntN(json['dias_restantes']),
-    modalidad: json['modalidad'],
-    duracionMinutos: _toIntN(json['duracion_minutos']),
-    fechaHoraInicio: json['fecha_hora_inicio'],
-    fechaHoraFin: json['fecha_hora_fin'],
-    intentosPermitidos: _toIntN(json['intentos_permitidos']),
-  );
+  factory TareaEstudiante.fromJson(Map<String, dynamic> json) {
+    final entregaMap = json['entrega'] is Map<String, dynamic>
+        ? json['entrega'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final archivosRaw =
+        (entregaMap['archivos'] ??
+                json['archivos_entrega'] ??
+                json['archivos'])
+            as List? ??
+        const [];
+
+    return TareaEstudiante(
+      evaluacionId: json['evaluacion_id'],
+      evaluacionNombre: json['evaluacion_nombre'] ?? '',
+      tipo: json['tipo'],
+      descripcion: json['descripcion'],
+      instrucciones: json['instrucciones'],
+      fotoUrl: json['foto_url'],
+      pdfUrl: json['pdf_url'],
+      fechaEvaluacion: json['fecha_evaluacion'],
+      fechaLimite: json['fecha_limite'],
+      puntajeMaximo: _toDouble(json['puntaje_maximo']) ?? 0,
+      pesoEnDimension: _toDouble(json['peso_en_dimension']),
+      publicadoEn: json['publicado_en'],
+      dimensionNombre: json['dimension_nombre'] ?? '',
+      dimensionCodigo: json['dimension_codigo'] ?? '',
+      dimensionColor: json['dimension_color'],
+      porcentajePonderacion: _toDouble(json['porcentaje_ponderacion']),
+      materiaNombre: json['materia_nombre'] ?? '',
+      materiaCodigo: json['materia_codigo'] ?? '',
+      materiaColor: json['materia_color'],
+      periodoNombre: json['periodo_nombre'] ?? '',
+      periodoEvaluacionId: json['periodo_evaluacion_id'],
+      puntajeObtenido: _toDouble(json['puntaje_obtenido']),
+      estaAusente: json['esta_ausente'] ?? false,
+      observacionDocente: json['observacion_docente'],
+      notaSobre100: _toDouble(json['nota_sobre_100']),
+      estadoCalculado: _parseEstado(json['estado_calculado']),
+      diasRestantes: _toIntN(json['dias_restantes']),
+      modalidad: json['modalidad'],
+      duracionMinutos: _toIntN(json['duracion_minutos']),
+      fechaHoraInicio: json['fecha_hora_inicio'],
+      fechaHoraFin: json['fecha_hora_fin'],
+      intentosPermitidos: _toIntN(json['intentos_permitidos']),
+      permiteEntregaArchivo: json['permite_entrega_archivo'] == true ||
+          json['permite_entrega_archivo'] == 1,
+      entregaArchivoUrl: (entregaMap['archivo_url'] ??
+              json['entrega_archivo_url'] ??
+              json['archivo_entrega_url'] ??
+              json['archivo_url'])
+          ?.toString(),
+      entregaArchivoNombre: (entregaMap['archivo_nombre'] ??
+              json['entrega_archivo_nombre'] ??
+              json['archivo_nombre'])
+          ?.toString(),
+      entregaArchivoTamano: _toIntN(
+        entregaMap['archivo_tamano'] ??
+            json['entrega_archivo_tamano'] ??
+            json['archivo_tamano'],
+      ),
+      entregaArchivos: archivosRaw
+          .whereType<Map<String, dynamic>>()
+          .map(ArchivoEntregaTarea.fromJson)
+          .where((a) => a.url.trim().isNotEmpty)
+          .toList(),
+      entregaComentario: (entregaMap['comentario_estudiante'] ??
+              entregaMap['comentario'] ??
+              json['comentario_estudiante'] ??
+              json['entrega_comentario'])
+          ?.toString(),
+      entregaFecha: (entregaMap['fecha_entrega'] ??
+              entregaMap['fecha_envio'] ??
+              json['fecha_entrega'] ??
+              json['entregado_en'])
+          ?.toString(),
+    );
+  }
 }
 
 /// Contadores agregados por estado.

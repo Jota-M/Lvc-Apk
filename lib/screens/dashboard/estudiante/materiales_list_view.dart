@@ -5,15 +5,8 @@ import '../../../providers/materiales_provider.dart';
 import 'material_detalle_sheet.dart';
 import 'widgets/estudiante_module_ui.dart';
 
-Color _colorTipo(String? hex, Color fallback) {
-  if (hex != null) {
-    try {
-      final h = hex.replaceFirst('#', '');
-      return Color(int.parse('FF$h', radix: 16));
-    } catch (_) {}
-  }
-  return fallback;
-}
+Color _colorTipo(String? hex, Color fallback) =>
+    parseHexColor(hex, fallback);
 
 IconData _iconoTipo(String? tipo) {
   final t = (tipo ?? '').toLowerCase();

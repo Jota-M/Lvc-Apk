@@ -2,6 +2,33 @@ import 'package:flutter/material.dart';
 export '../../../../widgets/selector_hijos_layout.dart';
 import '../../../../widgets/selector_hijos_layout.dart';
 
+/// Parsea un color hexadecimal (`#RRGGBB`, `#RGB` o `#AARRGGBB`) de forma segura.
+/// Si llega `null`, vacío (`""`, `"#"`), o inválido, devuelve [fallback].
+Color parseHexColor(String? hex, Color fallback) {
+  if (hex == null) return fallback;
+  final clean = hex
+      .trim()
+      .replaceFirst('#', '')
+      .replaceFirst('0x', '')
+      .replaceFirst('0X', '');
+  if (clean.length == 3) {
+    final expanded = clean.split('').map((c) => '$c$c').join();
+    final val = int.tryParse('FF$expanded', radix: 16);
+    return val != null ? Color(val) : fallback;
+  }
+  if (clean.length == 6) {
+    final val = int.tryParse('FF$clean', radix: 16);
+    return val != null ? Color(val) : fallback;
+  }
+  if (clean.length == 8) {
+    final val = int.tryParse(clean, radix: 16);
+    if (val == null) return fallback;
+    final parsed = Color(val);
+    return parsed.a == 0 ? fallback : parsed;
+  }
+  return fallback;
+}
+
 /// Tarjeta limpia reutilizable alineada con el estilo Obsidian/Light de
 /// Padre (`AlertasScreen` / `HijoSelectorItemCard`) y Docente
 /// (`DocenteSurfaceCard`).
@@ -95,10 +122,14 @@ class EstudianteIconBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = SelectorHijosPalette.of(context);
-    final effectiveColor = color ?? p.accent;
-    final iconColor = color != null
-        ? (p.isDark ? Color.lerp(color!, Colors.white, 0.2)! : color!)
-        : (p.isDark ? p.accent : p.accentDark);
+    final effectiveColor = (color ?? p.accent).withValues(alpha: 1.0);
+    final iconColor = color == null
+        ? (p.isDark ? p.accent : p.accentDark)
+        : (p.isDark
+            ? Color.lerp(effectiveColor, Colors.white, 0.2)!
+            : (effectiveColor.computeLuminance() > 0.72
+                ? Color.lerp(effectiveColor, Colors.black, 0.35)!
+                : effectiveColor));
 
     return Container(
       width: size,
@@ -128,10 +159,14 @@ class EstudianteChevronCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = SelectorHijosPalette.of(context);
-    final effective = color ?? p.accent;
-    final iconColor = color != null
-        ? (p.isDark ? Color.lerp(color!, Colors.white, 0.24)! : color!)
-        : (p.isDark ? p.accent : p.accentDark);
+    final effective = (color ?? p.accent).withValues(alpha: 1.0);
+    final iconColor = color == null
+        ? (p.isDark ? p.accent : p.accentDark)
+        : (p.isDark
+            ? Color.lerp(effective, Colors.white, 0.24)!
+            : (effective.computeLuminance() > 0.72
+                ? Color.lerp(effective, Colors.black, 0.35)!
+                : effective));
 
     return Container(
       width: size,

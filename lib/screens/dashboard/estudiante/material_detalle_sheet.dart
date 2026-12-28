@@ -86,15 +86,8 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
     }
   }
 
-  Color _color(Color fallback) {
-    if (widget.material.tipoMaterialColor != null) {
-      try {
-        final h = widget.material.tipoMaterialColor!.replaceFirst('#', '');
-        return Color(int.parse('FF$h', radix: 16));
-      } catch (_) {}
-    }
-    return fallback;
-  }
+  Color _color(Color fallback) =>
+      parseHexColor(widget.material.tipoMaterialColor, fallback);
 
   bool get _esImagen {
     final tipo = (widget.material.tipoMaterialNombre ?? '').toLowerCase();

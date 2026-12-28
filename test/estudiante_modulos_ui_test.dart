@@ -270,9 +270,130 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  test('parseHexColor maneja vacíos, inválidos, cortos y alfa cero', () {
+    const fallback = Color(0xFF0288D1);
+    expect(parseHexColor('', fallback), fallback);
+    expect(parseHexColor('#', fallback), fallback);
+    expect(parseHexColor('   ', fallback), fallback);
+    expect(parseHexColor(null, fallback), fallback);
+    expect(parseHexColor('#0288D1', fallback), const Color(0xFF0288D1));
+    expect(parseHexColor('#0af', fallback), const Color(0xFF00AAFF));
+    expect(parseHexColor('#000000FF', fallback), fallback);
+  });
+
+  test('TareaEstudiante.fromJson parsea permite_entrega_archivo y entrega (plana y anidada)', () {
+    final plana = TareaEstudiante.fromJson({
+      'evaluacion_id': 7,
+      'evaluacion_nombre': 'Práctica Física',
+      'puntaje_maximo': 100,
+      'dimension_nombre': 'Hacer',
+      'dimension_codigo': 'HAC',
+      'materia_nombre': 'Física',
+      'materia_codigo': 'FIS',
+      'periodo_nombre': '1er Trimestre',
+      'periodo_evaluacion_id': 1,
+      'esta_ausente': false,
+      'estado_calculado': 'pendiente',
+      'permite_entrega_archivo': true,
+      'entrega_archivo_url': 'https://example.com/guia.pdf',
+      'entrega_archivo_nombre': 'guia.pdf',
+      'entrega_archivo_tamano': 2048,
+      'comentario_estudiante': 'Adjunto mi práctica',
+      'fecha_entrega': '2026-12-27',
+    });
+    expect(plana.permiteEntregaArchivo, isTrue);
+    expect(plana.tieneEntregaArchivo, isTrue);
+    expect(plana.archivosEntregados.length, 1);
+    expect(plana.archivosEntregados.first.esPdf, isTrue);
+    expect(plana.entregaComentario, 'Adjunto mi práctica');
+    expect(plana.entregaFecha, '2026-12-27');
+
+    final anidada = TareaEstudiante.fromJson({
+      'evaluacion_id': 8,
+      'evaluacion_nombre': 'Mapa Conceptual',
+      'puntaje_maximo': 100,
+      'dimension_nombre': 'Hacer',
+      'dimension_codigo': 'HAC',
+      'materia_nombre': 'Historia',
+      'materia_codigo': 'HIS',
+      'periodo_nombre': '1er Trimestre',
+      'periodo_evaluacion_id': 1,
+      'esta_ausente': false,
+      'estado_calculado': 'entregado',
+      'permite_entrega_archivo': 1,
+      'entrega': {
+        'comentario': 'Foto tomada',
+        'fecha_envio': '2026-12-26',
+        'archivos': [
+          {'url': 'https://example.com/foto.jpg', 'nombre': 'foto.jpg', 'tamano': 4096},
+        ],
+      },
+    });
+    expect(anidada.permiteEntregaArchivo, isTrue);
+    expect(anidada.tieneEntregaArchivo, isTrue);
+    expect(anidada.archivosEntregados.first.esImagen, isTrue);
+    expect(anidada.entregaComentario, 'Foto tomada');
+    expect(anidada.entregaFecha, '2026-12-26');
+  });
+
   for (final entry in [('claro', AppTheme.light), ('oscuro', AppTheme.dark)]) {
     final modeName = entry.$1;
     final theme = entry.$2;
+
+    testWidgets('Tarea entregable por plataforma muestra controles de subida en modo $modeName', (
+      tester,
+    ) async {
+      final tareaEntrega = TareaEstudiante(
+        evaluacionId: 99,
+        evaluacionNombre: 'Informe de Laboratorio',
+        tipo: 'tarea',
+        fechaLimite: '2026-12-30',
+        puntajeMaximo: 100,
+        dimensionNombre: 'Hacer',
+        dimensionCodigo: 'HAC',
+        materiaNombre: 'Matemáticas',
+        materiaCodigo: 'MAT',
+        periodoNombre: '1er Trimestre',
+        periodoEvaluacionId: 1,
+        estaAusente: false,
+        estadoCalculado: EstadoTarea.pendiente,
+        permiteEntregaArchivo: true,
+      );
+
+      await pumpWrapped(
+        tester,
+        const MateriaTareasScreen(
+          materiaKey: 'mat',
+          materiaNombre: 'Matemáticas',
+        ),
+        theme: theme,
+        overrides: [
+          tareasProvider.overrideWith(
+            (_) async => TareasResponse(
+              resumen: ResumenTareas(
+                total: 1,
+                entregados: 0,
+                pendientes: 1,
+                atrasados: 0,
+                ausentes: 0,
+              ),
+              tareas: [tareaEntrega],
+            ),
+          ),
+        ],
+      );
+
+      expect(find.text('Entrega en plataforma'), findsOneWidget);
+      await tester.tap(find.text('Informe de Laboratorio'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('ENTREGA POR PLATAFORMA'), findsOneWidget);
+      expect(find.text('Cámara'), findsOneWidget);
+      expect(find.text('Galería'), findsOneWidget);
+      expect(find.text('PDF'), findsOneWidget);
+      expect(find.text('Enviar entrega'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('EstudianteShell usa cards obsidian en modo $modeName', (
       tester,
