@@ -57,7 +57,15 @@ extension CodigoDimensionX on CodigoDimension {
 
 /// Tipos de evaluación permitidos — el subset válido depende de la dimensión
 /// (ver [tiposPorDimension]), igual que en TIPOS_POR_DIMENSION de la web.
-enum TipoEvaluacion { examen, practica, tarea, proyecto, participacion, exposicion, trabajoGrupal }
+enum TipoEvaluacion {
+  examen,
+  practica,
+  tarea,
+  proyecto,
+  participacion,
+  exposicion,
+  trabajoGrupal,
+}
 
 extension TipoEvaluacionX on TipoEvaluacion {
   String get valor {
@@ -144,7 +152,10 @@ const Map<CodigoDimension, DimensionConfig> dimensionesConfig = {
     colorHex: 0xFF10B981,
     porcentaje: 10,
     descripcion: 'Valores y actitudes',
-    tiposPermitidos: [TipoEvaluacion.participacion, TipoEvaluacion.trabajoGrupal],
+    tiposPermitidos: [
+      TipoEvaluacion.participacion,
+      TipoEvaluacion.trabajoGrupal,
+    ],
   ),
   CodigoDimension.sab: DimensionConfig(
     label: 'Saber',
@@ -197,13 +208,14 @@ class DimensionEvaluacion {
     required this.orden,
   });
 
-  factory DimensionEvaluacion.fromJson(Map<String, dynamic> j) => DimensionEvaluacion(
-    id: _int(j['id']),
-    nombre: j['nombre'] ?? '',
-    codigo: CodigoDimensionX.fromString(j['codigo']) ?? CodigoDimension.sab,
-    porcentajePonderacion: _int(j['porcentaje_ponderacion']),
-    orden: _int(j['orden']),
-  );
+  factory DimensionEvaluacion.fromJson(Map<String, dynamic> j) =>
+      DimensionEvaluacion(
+        id: _int(j['id']),
+        nombre: j['nombre'] ?? '',
+        codigo: CodigoDimensionX.fromString(j['codigo']) ?? CodigoDimension.sab,
+        porcentajePonderacion: _int(j['porcentaje_ponderacion']),
+        orden: _int(j['orden']),
+      );
 }
 
 /// Item de GET /notas/mis-materias
@@ -270,35 +282,38 @@ class MateriaDocenteNotas {
     this.modalidadEvaluacion,
   });
 
-  factory MateriaDocenteNotas.fromJson(Map<String, dynamic> j) => MateriaDocenteNotas(
-    asignacionId: _int(j['asignacion_id']),
-    esTitular: j['es_titular'] ?? false,
-    materiaId: _int(j['materia_id']),
-    materiaNombre: j['materia_nombre'] ?? '',
-    materiaCodigo: j['materia_codigo'] ?? '',
-    materiaColor: j['materia_color'],
-    gradoId: _int(j['grado_id']),
-    gradoMateriaId: _int(j['grado_materia_id']),
-    gradoNombre: j['grado_nombre'] ?? '',
-    nivelNombre: j['nivel_nombre'] ?? '',
-    paraleloId: _int(j['paralelo_id']),
-    paraleloNombre: j['paralelo_nombre'] ?? '',
-    turnoNombre: j['turno_nombre'] ?? '',
-    periodoAcademicoId: _int(j['periodo_academico_id']),
-    periodoNombre: j['periodo_nombre'] ?? '',
-    periodoEvaluacionId: j['periodo_evaluacion_id'] == null ? null : _int(j['periodo_evaluacion_id']),
-    trimestreNombre: j['trimestre_nombre'],
-    totalEstudiantes: _int(j['total_estudiantes']),
-    totalEvaluaciones: _int(j['total_evaluaciones']),
-    evaluacionesSer: _int(j['evaluaciones_ser']),
-    evaluacionesSaber: _int(j['evaluaciones_saber']),
-    evaluacionesHacer: _int(j['evaluaciones_hacer']),
-    calificacionesRegistradas: _int(j['calificaciones_registradas']),
-    estudiantesConNotaFinal: _int(j['estudiantes_con_nota_final']),
-    aprobados: _int(j['aprobados']),
-    reprobados: _int(j['reprobados']),
-    modalidadEvaluacion: j['modalidad_evaluacion']?.toString(),
-  );
+  factory MateriaDocenteNotas.fromJson(Map<String, dynamic> j) =>
+      MateriaDocenteNotas(
+        asignacionId: _int(j['asignacion_id']),
+        esTitular: j['es_titular'] ?? false,
+        materiaId: _int(j['materia_id']),
+        materiaNombre: j['materia_nombre'] ?? '',
+        materiaCodigo: j['materia_codigo'] ?? '',
+        materiaColor: j['materia_color'],
+        gradoId: _int(j['grado_id']),
+        gradoMateriaId: _int(j['grado_materia_id']),
+        gradoNombre: j['grado_nombre'] ?? '',
+        nivelNombre: j['nivel_nombre'] ?? '',
+        paraleloId: _int(j['paralelo_id']),
+        paraleloNombre: j['paralelo_nombre'] ?? '',
+        turnoNombre: j['turno_nombre'] ?? '',
+        periodoAcademicoId: _int(j['periodo_academico_id']),
+        periodoNombre: j['periodo_nombre'] ?? '',
+        periodoEvaluacionId: j['periodo_evaluacion_id'] == null
+            ? null
+            : _int(j['periodo_evaluacion_id']),
+        trimestreNombre: j['trimestre_nombre'],
+        totalEstudiantes: _int(j['total_estudiantes']),
+        totalEvaluaciones: _int(j['total_evaluaciones']),
+        evaluacionesSer: _int(j['evaluaciones_ser']),
+        evaluacionesSaber: _int(j['evaluaciones_saber']),
+        evaluacionesHacer: _int(j['evaluaciones_hacer']),
+        calificacionesRegistradas: _int(j['calificaciones_registradas']),
+        estudiantesConNotaFinal: _int(j['estudiantes_con_nota_final']),
+        aprobados: _int(j['aprobados']),
+        reprobados: _int(j['reprobados']),
+        modalidadEvaluacion: j['modalidad_evaluacion']?.toString(),
+      );
 }
 
 /// Evaluación (examen, tarea, etc.) — GET/POST /notas/evaluaciones
@@ -372,7 +387,9 @@ class Evaluacion {
     fotoUrl: j['foto_url'],
     pdfUrl: j['pdf_url'],
     esVirtual: j['es_virtual'] == true || j['tipo'] == 'examen',
-    duracionMinutos: j['duracion_minutos'] == null ? null : _int(j['duracion_minutos']),
+    duracionMinutos: j['duracion_minutos'] == null
+        ? null
+        : _int(j['duracion_minutos']),
     permiteEntregaArchivo: j['permite_entrega_archivo'] == true,
   );
 }
@@ -405,17 +422,18 @@ class CalificacionEstudiante {
   String get iniciales =>
       '${estudianteNombres.isNotEmpty ? estudianteNombres[0] : ''}${estudianteApellidos.isNotEmpty ? estudianteApellidos[0] : ''}';
 
-  factory CalificacionEstudiante.fromJson(Map<String, dynamic> j) => CalificacionEstudiante(
-    matriculaId: _int(j['matricula_id']),
-    estudianteCodigo: j['estudiante_codigo'] ?? '',
-    estudianteNombres: j['estudiante_nombres'] ?? '',
-    estudianteApellidos: j['estudiante_apellidos'] ?? '',
-    estudianteFoto: j['estudiante_foto'],
-    id: j['id'] == null ? null : _int(j['id']),
-    puntajeObtenido: _doubleOrNull(j['puntaje_obtenido']),
-    estaAusente: j['esta_ausente'] ?? false,
-    observacion: j['observacion'],
-  );
+  factory CalificacionEstudiante.fromJson(Map<String, dynamic> j) =>
+      CalificacionEstudiante(
+        matriculaId: _int(j['matricula_id']),
+        estudianteCodigo: j['estudiante_codigo'] ?? '',
+        estudianteNombres: j['estudiante_nombres'] ?? '',
+        estudianteApellidos: j['estudiante_apellidos'] ?? '',
+        estudianteFoto: j['estudiante_foto'],
+        id: j['id'] == null ? null : _int(j['id']),
+        puntajeObtenido: _doubleOrNull(j['puntaje_obtenido']),
+        estaAusente: j['esta_ausente'] ?? false,
+        observacion: j['observacion'],
+      );
 }
 
 /// Item que se envía en POST /notas/calificaciones/masivo
@@ -491,18 +509,29 @@ class UnidadConTemas {
   final int numero;
   final List<TemaTemario> temas;
 
-  UnidadConTemas({required this.unidadId, required this.titulo, required this.numero, required this.temas});
+  UnidadConTemas({
+    required this.unidadId,
+    required this.titulo,
+    required this.numero,
+    required this.temas,
+  });
 
   static List<UnidadConTemas> agrupar(List<TemaTemario> temas) {
     final map = <int, UnidadConTemas>{};
     for (final t in temas) {
       map.putIfAbsent(
         t.unidadId,
-            () => UnidadConTemas(unidadId: t.unidadId, titulo: t.unidadTitulo, numero: t.numeroUnidad, temas: []),
+        () => UnidadConTemas(
+          unidadId: t.unidadId,
+          titulo: t.unidadTitulo,
+          numero: t.numeroUnidad,
+          temas: [],
+        ),
       );
       map[t.unidadId]!.temas.add(t);
     }
-    final lista = map.values.toList()..sort((a, b) => a.numero.compareTo(b.numero));
+    final lista = map.values.toList()
+      ..sort((a, b) => a.numero.compareTo(b.numero));
     return lista;
   }
 }
@@ -517,6 +546,50 @@ const List<String> preguntasAutoevaluacion = [
   '¿En qué puedo mejorar?',
   '¿Cómo calificarías tu propio esfuerzo y dedicación?',
 ];
+
+const String autoevaluacionPreguntasHeader = 'Preguntas de autoevaluación:';
+
+const List<String> preguntasAutoevaluacionEstudianteDefault = [
+  '¿Qué aprendí en esta materia durante este trimestre?',
+  '¿Cuáles fueron mis mayores dificultades y cómo logré superarlas?',
+  '¿Qué metas o compromisos asumo para el próximo período?',
+];
+
+String codificarPreguntasAutoevaluacion(List<String> preguntas) {
+  final limpias = preguntas
+      .map((p) => p.trim())
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (limpias.isEmpty) return '';
+  final buffer = StringBuffer(autoevaluacionPreguntasHeader);
+  for (var i = 0; i < limpias.length; i++) {
+    buffer.write('\n${i + 1}. ${limpias[i]}');
+  }
+  return buffer.toString();
+}
+
+bool esInstruccionPreguntasAutoevaluacion(String? instrucciones) {
+  if (instrucciones == null) return false;
+  return instrucciones.trim().startsWith(autoevaluacionPreguntasHeader);
+}
+
+List<String> extraerPreguntasAutoevaluacion(String? instrucciones) {
+  if (!esInstruccionPreguntasAutoevaluacion(instrucciones)) {
+    return preguntasAutoevaluacionEstudianteDefault;
+  }
+  final lineas = instrucciones!.trim().split('\n').skip(1);
+  final prefijo = RegExp(r'^\s*\d+\.\s*');
+  final resultado = <String>[];
+  for (final linea in lineas) {
+    final texto = linea.replaceFirst(prefijo, '').trim();
+    if (texto.isNotEmpty) {
+      resultado.add(texto);
+    }
+  }
+  return resultado.isEmpty
+      ? preguntasAutoevaluacionEstudianteDefault
+      : resultado;
+}
 
 /// Fila consolidada de un estudiante para la pestaña General (3 Trimestres)
 class EstudianteConsolidadoNota {
@@ -586,14 +659,18 @@ class EstudianteEntregaItem {
     final archivosRaw = (j['archivos'] as List?) ?? [];
     return EstudianteEntregaItem(
       matriculaId: _int(j['matricula_id']),
-      estudianteId: j['estudiante_id'] == null ? null : _int(j['estudiante_id']),
+      estudianteId: j['estudiante_id'] == null
+          ? null
+          : _int(j['estudiante_id']),
       nombres: j['nombres'] ?? j['estudiante_nombres'] ?? '',
       apellidos: j['apellidos'] ?? j['estudiante_apellidos'] ?? '',
       codigoEstudiante: j['codigo_estudiante'] ?? j['estudiante_codigo'],
       fotoPerfilUrl: j['foto_perfil_url'] ?? j['estudiante_foto'],
       archivoUrl: j['archivo_url'],
       archivoNombre: j['archivo_nombre'],
-      archivoTamano: j['archivo_tamano'] == null ? null : _int(j['archivo_tamano']),
+      archivoTamano: j['archivo_tamano'] == null
+          ? null
+          : _int(j['archivo_tamano']),
       archivos: archivosRaw
           .map((a) => ArchivoAdjuntoEntrega.fromJson(a as Map<String, dynamic>))
           .toList(),
@@ -640,10 +717,11 @@ class ArchivoAdjuntoEntrega {
     return u.endsWith('.pdf') || n.endsWith('.pdf');
   }
 
-  factory ArchivoAdjuntoEntrega.fromJson(Map<String, dynamic> j) => ArchivoAdjuntoEntrega(
+  factory ArchivoAdjuntoEntrega.fromJson(Map<String, dynamic> j) =>
+      ArchivoAdjuntoEntrega(
         url: j['url'] ?? '',
         nombre: j['nombre'],
         tamano: j['tamano'] == null ? null : _int(j['tamano']),
         tipo: j['tipo'],
       );
-}
+}

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../models/notas_docente.dart';
 import '../../../models/tarea.dart';
 import '../../../services/estudiante_service.dart';
 import 'abrir_material_util.dart';
@@ -240,7 +241,12 @@ class _TareaDetalleSheet extends StatelessWidget {
               ],
 
               if (tarea.instrucciones != null &&
-                  tarea.instrucciones!.trim().isNotEmpty) ...[
+                  tarea.instrucciones!.trim().isNotEmpty &&
+                  !((tarea.dimensionCodigo == 'AUT' ||
+                          tarea.dimensionCodigo == 'AUTO') &&
+                      esInstruccionPreguntasAutoevaluacion(
+                        tarea.instrucciones,
+                      ))) ...[
                 const SizedBox(height: 12),
                 EstudianteSurfaceCard(
                   margin: EdgeInsets.zero,
@@ -1199,9 +1205,8 @@ class _AutoevaluacionForm extends StatefulWidget {
 
 class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
   int? _puntaje;
-  late final TextEditingController _aprendizajesCtrl;
-  late final TextEditingController _dificultadesCtrl;
-  late final TextEditingController _metasCtrl;
+  late final List<String> _preguntas;
+  late final List<TextEditingController> _respuestaCtrls;
   bool _guardando = false;
 
   @override
@@ -1211,31 +1216,47 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
       _puntaje = widget.tarea.puntajeObtenido!.round().clamp(1, 5);
     }
 
-    String q1 = '';
-    String q2 = '';
-    String q3 = '';
+    _preguntas = extraerPreguntasAutoevaluacion(widget.tarea.instrucciones);
+    final previas = List<String>.filled(_preguntas.length, '');
+
     final obs = widget.tarea.observacionDocente;
     if (obs != null && obs.trim().isNotEmpty) {
       final mA = RegExp(r'• Aprendizaje:\s*([^\n]+)').firstMatch(obs);
       final mD = RegExp(r'• Dificultades:\s*([^\n]+)').firstMatch(obs);
       final mM = RegExp(r'• Metas:\s*([^\n]+)').firstMatch(obs);
-      if (mA != null) q1 = mA.group(1)?.trim() ?? '';
-      if (mD != null) q2 = mD.group(1)?.trim() ?? '';
-      if (mM != null) q3 = mM.group(1)?.trim() ?? '';
-      if (mA == null && mD == null && mM == null) {
-        q1 = obs.trim();
+      if (mA != null || mD != null || mM != null) {
+        if (mA != null && previas.isNotEmpty) {
+          previas[0] = mA.group(1)?.trim() ?? '';
+        }
+        if (mD != null && previas.length >= 2) {
+          previas[1] = mD.group(1)?.trim() ?? '';
+        }
+        if (mM != null && previas.length >= 3) {
+          final rawMetas = mM.group(1)?.trim() ?? '';
+          if (previas.length > 3 && rawMetas.contains(' | ')) {
+            final partes = rawMetas.split(' | ');
+            for (var i = 0; i < partes.length && (2 + i) < previas.length; i++) {
+              previas[2 + i] = partes[i].trim();
+            }
+          } else {
+            previas[2] = rawMetas;
+          }
+        }
+      } else if (previas.isNotEmpty) {
+        previas[0] = obs.trim();
       }
     }
-    _aprendizajesCtrl = TextEditingController(text: q1);
-    _dificultadesCtrl = TextEditingController(text: q2);
-    _metasCtrl = TextEditingController(text: q3);
+
+    _respuestaCtrls = previas
+        .map((texto) => TextEditingController(text: texto))
+        .toList();
   }
 
   @override
   void dispose() {
-    _aprendizajesCtrl.dispose();
-    _dificultadesCtrl.dispose();
-    _metasCtrl.dispose();
+    for (final ctrl in _respuestaCtrls) {
+      ctrl.dispose();
+    }
     super.dispose();
   }
 
@@ -1252,12 +1273,10 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
       return;
     }
 
-    if (_aprendizajesCtrl.text.trim().isEmpty ||
-        _dificultadesCtrl.text.trim().isEmpty ||
-        _metasCtrl.text.trim().isEmpty) {
+    if (_respuestaCtrls.any((c) => c.text.trim().isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Por favor, responde las 3 preguntas de reflexión.'),
+          content: Text('Por favor, responde todas las preguntas de reflexión.'),
           backgroundColor: Color(0xFFEF4444),
         ),
       );
@@ -1266,14 +1285,34 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
 
     setState(() => _guardando = true);
     try {
+      final respuestasLimpias =
+          _respuestaCtrls.map((c) => c.text.trim()).toList();
+      final respuestasMap = <String, String>{
+        'aprendizajes':
+            respuestasLimpias.isNotEmpty ? respuestasLimpias[0] : '',
+        'dificultades':
+            respuestasLimpias.length >= 2 ? respuestasLimpias[1] : '',
+        'metas': respuestasLimpias.length == 3
+            ? respuestasLimpias[2]
+            : (respuestasLimpias.length > 3
+                ? respuestasLimpias.sublist(2).join(' | ')
+                : ''),
+      };
+      for (var i = 3; i < respuestasLimpias.length; i++) {
+        respuestasMap['pregunta_${i + 1}'] = respuestasLimpias[i];
+      }
+
+      final reflexionBuffer = StringBuffer();
+      for (var i = 0; i < _preguntas.length; i++) {
+        if (i > 0) reflexionBuffer.writeln();
+        reflexionBuffer.write('${i + 1}. ${_preguntas[i]}: ${respuestasLimpias[i]}');
+      }
+
       await EstudianteService.enviarAutoevaluacion(
         evaluacionId: widget.tarea.evaluacionId,
         puntaje: _puntaje!.toDouble(),
-        respuestas: {
-          'aprendizajes': _aprendizajesCtrl.text.trim(),
-          'dificultades': _dificultadesCtrl.text.trim(),
-          'metas': _metasCtrl.text.trim(),
-        },
+        respuestas: respuestasMap,
+        reflexion: reflexionBuffer.toString(),
       );
 
       if (!mounted) return;
@@ -1500,31 +1539,16 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
         ),
         const SizedBox(height: 10),
 
-        _campoPregunta(
-          numero: '1',
-          pregunta: '¿Qué aprendí en esta materia durante este trimestre?',
-          hint: 'Escribe tus aprendizajes más importantes o temas nuevos...',
-          controller: _aprendizajesCtrl,
-        ),
-        const SizedBox(height: 10),
-
-        _campoPregunta(
-          numero: '2',
-          pregunta:
-              '¿Cuáles fueron mis mayores dificultades y cómo logré superarlas?',
-          hint:
-              'Dificultades con tareas, comprensión, estudio y qué hiciste...',
-          controller: _dificultadesCtrl,
-        ),
-        const SizedBox(height: 10),
-
-        _campoPregunta(
-          numero: '3',
-          pregunta: '¿Qué metas o compromisos asumo para el próximo período?',
-          hint:
-              'Compromisos claros de mejora, hábitos de estudio, participación...',
-          controller: _metasCtrl,
-        ),
+        for (var i = 0; i < _preguntas.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          _campoPregunta(
+            key: ValueKey('est_aut_pregunta_$i'),
+            numero: '${i + 1}',
+            pregunta: _preguntas[i],
+            hint: 'Escribe tu respuesta con sinceridad...',
+            controller: _respuestaCtrls[i],
+          ),
+        ],
 
         const SizedBox(height: 20),
 
@@ -1570,6 +1594,7 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
   }
 
   Widget _campoPregunta({
+    Key? key,
     required String numero,
     required String pregunta,
     required String hint,
@@ -1582,6 +1607,7 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
         : p.accent.withValues(alpha: 0.16);
 
     return Column(
+      key: key,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
