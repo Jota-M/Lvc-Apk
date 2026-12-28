@@ -14,10 +14,12 @@ class NuevaTareaScreen extends ConsumerStatefulWidget {
     super.key,
     required this.materia,
     this.dimensionInicial,
+    this.bloquearDimension = false,
   });
 
   final MateriaDocenteNotas materia;
   final CodigoDimension? dimensionInicial;
+  final bool bloquearDimension;
 
   @override
   ConsumerState<NuevaTareaScreen> createState() => _NuevaTareaScreenState();
@@ -38,6 +40,7 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
   bool _visibleParaPadres = true; // Por defecto visible para los alumnos y padres
   bool _permiteEntregaArchivo = true; // Práctica entregable por plataforma
   bool _guardando = false;
+  bool _puntajeEditado = false;
   File? _fotoAdjunta;
 
   double _puntajePorDefecto(CodigoDimension dim, [List<DimensionEvaluacion>? dimsList]) {
@@ -63,6 +66,52 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     }
   }
 
+  bool get _esAut => _dimension == CodigoDimension.aut;
+
+  bool get _dimensionBloqueada =>
+      widget.bloquearDimension ||
+      widget.dimensionInicial == CodigoDimension.aut;
+
+  String get _tituloAutPorDefecto =>
+      'Autoevaluación · ${widget.materia.trimestreNombre ?? widget.materia.periodoNombre}';
+
+  void _cambiarDimension(CodigoDimension val) {
+    setState(() {
+      final eraAut = _dimension == CodigoDimension.aut;
+      _dimension = val;
+      _puntajeEditado = false;
+      _puntajeCtrl.text = _puntajePorDefecto(val).toInt().toString();
+      if (val == CodigoDimension.aut) {
+        if (_tituloCtrl.text.trim().isEmpty) {
+          _tituloCtrl.text = _tituloAutPorDefecto;
+        }
+        _permiteEntregaArchivo = false;
+        _visibleParaPadres = true;
+        _temaId = null;
+        _fotoAdjunta = null;
+      } else if (eraAut) {
+        if (_tituloCtrl.text.trim() == _tituloAutPorDefecto) {
+          _tituloCtrl.clear();
+        }
+        _permiteEntregaArchivo = true;
+      }
+    });
+  }
+
+  String _labelDimension(CodigoDimension dim, List<DimensionEvaluacion>? dims) {
+    final pct = _puntajePorDefecto(dim, dims).toInt();
+    switch (dim) {
+      case CodigoDimension.sab:
+        return 'SABER ($pct%) - Teoría';
+      case CodigoDimension.hac:
+        return 'HACER ($pct%) - Práctica';
+      case CodigoDimension.ser:
+        return 'SER ($pct%) - Valores';
+      case CodigoDimension.aut:
+        return 'AUTO ($pct%) - Autoevaluación';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +120,11 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     }
     final p = _puntajePorDefecto(_dimension);
     _puntajeCtrl.text = p.toInt().toString();
+    if (_esAut) {
+      _tituloCtrl.text = _tituloAutPorDefecto;
+      _permiteEntregaArchivo = false;
+      _visibleParaPadres = true;
+    }
 
     // Por defecto fecha límite en 3 días a las 23:59
     _fechaLimite = DateTime.now().add(const Duration(days: 3));
@@ -163,8 +217,17 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     setState(() => _guardando = true);
 
     try {
-      final puntaje = double.tryParse(_puntajeCtrl.text.trim()) ?? 100;
+      final puntaje = _esAut
+          ? _puntajePorDefecto(CodigoDimension.aut)
+          : (double.tryParse(_puntajeCtrl.text.trim()) ?? 100);
       final fechaLimiteStr = _fechaLimite != null ? _fmtFecha(_fechaLimite!) : null;
+      final descripcionFinal = _esAut
+          ? (_descripcionCtrl.text.trim().isEmpty
+              ? 'Autoevaluación del estudiante (5% de la nota trimestral)'
+              : _descripcionCtrl.text.trim())
+          : (_descripcionCtrl.text.trim().isEmpty
+              ? null
+              : _descripcionCtrl.text.trim());
 
       final ev = await NotasDocenteService.crearEvaluacion(
         asignacionDocenteId: widget.materia.asignacionId,
@@ -172,18 +235,20 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
         periodoEvaluacionId: widget.materia.periodoEvaluacionId!,
         nombre: _tituloCtrl.text.trim(),
         tipo: TipoEvaluacion.tarea, // Especializado como Tarea
-        descripcion: _descripcionCtrl.text.trim().isEmpty ? null : _descripcionCtrl.text.trim(),
-        instrucciones: _instruccionesCtrl.text.trim().isEmpty ? null : _instruccionesCtrl.text.trim(),
+        descripcion: descripcionFinal,
+        instrucciones: _esAut || _instruccionesCtrl.text.trim().isEmpty
+            ? null
+            : _instruccionesCtrl.text.trim(),
         fecha: _fmtFecha(_fechaAsignacion),
         fechaLimite: fechaLimiteStr,
-        temaId: _temaId,
+        temaId: _esAut ? null : _temaId,
         puntajeMaximo: puntaje,
         pesoEnDimension: 1,
         visibleParaPadres: _visibleParaPadres,
-        permiteEntregaArchivo: _permiteEntregaArchivo,
+        permiteEntregaArchivo: _esAut ? false : _permiteEntregaArchivo,
       );
 
-      if (_fotoAdjunta != null) {
+      if (!_esAut && _fotoAdjunta != null) {
         try {
           await NotasDocenteService.subirFoto(ev.id, _fotoAdjunta!);
         } catch (errFoto) {
@@ -231,12 +296,13 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final accent = isDark ? const Color(0xFFFACC15) : const Color(0xFF0288D1);
     final temarioAsync = ref.watch(temarioProvider(widget.materia.gradoMateriaId));
-    // final dimensionesAsync = ref.watch(dimensionesProvider);
+    final dimensionesAsync = ref.watch(dimensionesProvider);
+    final dims = dimensionesAsync.valueOrNull;
 
     // Sincronizar automáticamente el puntaje con la BD cuando termine de cargar
     ref.listen(dimensionesProvider, (prev, next) {
       next.whenData((dims) {
-        if (_puntajeCtrl.text.isEmpty || _puntajeCtrl.text == '35') {
+        if (!_puntajeEditado) {
           final p = _puntajePorDefecto(_dimension, dims);
           _puntajeCtrl.text = p.toInt().toString();
         }
@@ -308,50 +374,71 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
             const SizedBox(height: 14),
 
             // Sugerencia para Cuestionario Virtual con IA
-            InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () async {
-                final creada = await Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute(builder: (_) => CrearEvaluacionIaScreen(materia: widget.materia)),
-                );
-                if (creada == true && context.mounted) {
-                  Navigator.pop(context, true);
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  color: accent.withValues(alpha: 0.08),
-                  border: Border.all(color: accent.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.auto_awesome_rounded, color: accent, size: 22),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '¿Prefieres un Cuestionario Virtual con IA?',
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: accent),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Genera preguntas interactivas y autocorregibles con Gemini.',
-                            style: TextStyle(fontSize: 11, color: Colors.grey),
-                          ),
-                        ],
+            if (!_esAut) ...[
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () async {
+                  final dimVirtual = (_dimension == CodigoDimension.sab ||
+                          _dimension == CodigoDimension.hac)
+                      ? _dimension
+                      : CodigoDimension.sab;
+                  final creada = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CrearEvaluacionIaScreen(
+                        materia: widget.materia,
+                        dimensionInicial: dimVirtual,
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: accent, size: 20),
-                  ],
+                  );
+                  if (creada == true && context.mounted) {
+                    Navigator.pop(context, true);
+                  }
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    color: accent.withValues(alpha: 0.08),
+                    border: Border.all(color: accent.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.auto_awesome_rounded, color: accent, size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '¿Prefieres un Cuestionario Virtual con IA?',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                                color: accent,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              'Genera preguntas interactivas y autocorregibles con Gemini.',
+                              style:
+                                  TextStyle(fontSize: 11, color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: accent,
+                        size: 20,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
 
             // Título
             TextFormField(
@@ -366,35 +453,211 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Instrucciones detalladas
-            TextFormField(
-              controller: _instruccionesCtrl,
-              maxLines: 4,
+            // Dimensión
+            DropdownButtonFormField<CodigoDimension>(
+              key: const ValueKey('nueva_tarea_dimension_dropdown'),
+              isExpanded: true,
+              initialValue: _dimension,
               decoration: InputDecoration(
-                labelText: 'Instrucciones y consigna para el estudiante',
-                hintText: 'Describe claramente los pasos, ejercicios a resolver, formato de entrega y criterios...',
-                alignLabelWithHint: true,
-                prefixIcon: const Padding(
-                  padding: EdgeInsets.only(bottom: 54),
-                  child: Icon(Icons.format_list_bulleted_rounded),
+                labelText: 'Dimensión *',
+                prefixIcon: Icon(
+                  Icons.category_rounded,
+                  color: Color(dimensionesConfig[_dimension]!.colorHex),
                 ),
+                suffixIcon: _dimensionBloqueada
+                    ? const Icon(Icons.lock_outline_rounded, size: 18)
+                    : null,
+                helperText: _dimensionBloqueada
+                    ? 'Dimensión fijada para esta autoevaluación'
+                    : null,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
+              items: [
+                CodigoDimension.sab,
+                CodigoDimension.hac,
+                CodigoDimension.ser,
+                CodigoDimension.aut,
+              ].map((dim) {
+                final color = Color(dimensionesConfig[dim]!.colorHex);
+                return DropdownMenuItem<CodigoDimension>(
+                  value: dim,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _labelDimension(dim, dims),
+                          style: const TextStyle(fontSize: 13.5),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+              onChanged: _dimensionBloqueada
+                  ? null
+                  : (val) {
+                      if (val != null) _cambiarDimension(val);
+                    },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // Descripción breve / notas adicionales
-            TextFormField(
-              controller: _descripcionCtrl,
-              maxLines: 2,
-              decoration: InputDecoration(
-                labelText: 'Descripción corta u observación adicional (opcional)',
-                hintText: 'Ej: Traer resuelto en el cuaderno de prácticas',
-                prefixIcon: const Icon(Icons.notes_rounded),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            if (_esAut) ...[
+              Builder(
+                builder: (context) {
+                  final autColor = Color(
+                    dimensionesConfig[CodigoDimension.aut]!.colorHex,
+                  );
+                  return Container(
+                    key: const ValueKey('nueva_tarea_aut_card'),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: autColor.withValues(alpha: isDark ? 0.10 : 0.06),
+                      border: Border.all(
+                        color: autColor.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: autColor.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                Icons.psychology_rounded,
+                                color: autColor,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Autoevaluación del Estudiante (5 pts)',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'El estudiante se autocalifica del 1 al 5 y responde estas preguntas desde su app.',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        for (final entry
+                            in preguntasAutoevaluacion.asMap().entries)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text(
+                              '${entry.key + 1}. ${entry.value}',
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'No requiere entrega de archivo ni temario. Se califica sobre 5 puntos según Ley 070.',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: autColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
-            ),
-            const SizedBox(height: 20),
+              const SizedBox(height: 20),
+            ] else ...[
+              // Puntaje máximo
+              TextFormField(
+                key: const ValueKey('nueva_tarea_puntaje_field'),
+                controller: _puntajeCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Puntaje máximo *',
+                  hintText: 'Ej: 45',
+                  suffixText: 'pts',
+                  prefixIcon: const Icon(Icons.grade_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onChanged: (_) => _puntajeEditado = true,
+                validator: (v) {
+                  final parsed = double.tryParse(v?.trim() ?? '');
+                  if (parsed == null || parsed <= 0 || parsed > 100) {
+                    return 'Ingresa un puntaje válido (1 a 100)';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Instrucciones detalladas
+              TextFormField(
+                controller: _instruccionesCtrl,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: 'Instrucciones y consigna para el estudiante',
+                  hintText:
+                      'Describe claramente los pasos, ejercicios a resolver, formato de entrega y criterios...',
+                  alignLabelWithHint: true,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.only(bottom: 54),
+                    child: Icon(Icons.format_list_bulleted_rounded),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Descripción breve / notas adicionales
+              TextFormField(
+                controller: _descripcionCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText:
+                      'Descripción corta u observación adicional (opcional)',
+                  hintText: 'Ej: Traer resuelto en el cuaderno de prácticas',
+                  prefixIcon: const Icon(Icons.notes_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
 
             // Sección de Fechas
             Text('Plazo y Entrega', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: theme.colorScheme.primary)),
@@ -472,140 +735,206 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
             const SizedBox(height: 20),
 
 
-            // Tema del Temario (opcional)
-            temarioAsync.when(
-              loading: () => const LinearProgressIndicator(),
-              error: (_, _) => const SizedBox.shrink(),
-              data: (temas) {
-                if (temas.isEmpty) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: DropdownButtonFormField<int?>(
-                    initialValue: _temaId,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'Vincular a un tema del temario (opcional)',
-                      prefixIcon: const Icon(Icons.bookmark_outline_rounded),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('Ninguno (Tarea independiente)')),
-                      ...temas.map(
-                        (t) => DropdownMenuItem(
-                          value: t.temaId,
-                          child: Text(t.temaTitulo, overflow: TextOverflow.ellipsis),
+            if (!_esAut) ...[
+              // Tema del Temario (opcional)
+              temarioAsync.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (_, _) => const SizedBox.shrink(),
+                data: (temas) {
+                  if (temas.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: DropdownButtonFormField<int?>(
+                      initialValue: _temaId,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Vincular a un tema del temario (opcional)',
+                        prefixIcon: const Icon(Icons.bookmark_outline_rounded),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                    ],
-                    onChanged: (v) => setState(() => _temaId = v),
-                  ),
-                );
-              },
-            ),
-
-            // Foto / Guía de trabajo adjunta
-            Text('Material de Apoyo Adjunto', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: theme.colorScheme.primary)),
-            const SizedBox(height: 8),
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: _elegirFoto,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: theme.dividerColor.withValues(alpha: 0.3), style: BorderStyle.solid),
-                  color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.grey.shade50,
-                ),
-                child: _fotoAdjunta == null
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.add_photo_alternate_outlined, color: theme.colorScheme.primary),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Adjuntar foto o imagen de la guía',
-                            style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.file(_fotoAdjunta!, width: 50, height: 50, fit: BoxFit.cover),
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Imagen adjuntada', style: TextStyle(fontWeight: FontWeight.w700)),
-                                Text('Toca para cambiar de archivo', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                              ],
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('Ninguno (Tarea independiente)'),
+                        ),
+                        ...temas.map(
+                          (t) => DropdownMenuItem(
+                            value: t.temaId,
+                            child: Text(
+                              t.temaTitulo,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.close_rounded, color: Colors.red),
-                            onPressed: () => setState(() => _fotoAdjunta = null),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Modalidad de Entrega por Plataforma
-            Container(
-              decoration: BoxDecoration(
-                color: _permiteEntregaArchivo
-                    ? (isDark ? const Color(0xFF0288D1).withValues(alpha: 0.12) : const Color(0xFFE0F2FE))
-                    : (isDark ? Colors.white.withValues(alpha: 0.03) : Colors.grey.shade50),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _permiteEntregaArchivo
-                      ? const Color(0xFF0288D1).withValues(alpha: 0.5)
-                      : theme.dividerColor.withValues(alpha: 0.25),
-                  width: _permiteEntregaArchivo ? 1.5 : 1,
-                ),
-              ),
-              child: SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                secondary: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: _permiteEntregaArchivo ? const Color(0xFF0288D1) : Colors.grey.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.cloud_upload_rounded,
-                    color: _permiteEntregaArchivo ? Colors.white : Colors.grey,
-                    size: 20,
-                  ),
-                ),
-                title: const Text(
-                  'Práctica entregable por plataforma',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
-                ),
-                subtitle: Text(
-                  _permiteEntregaArchivo
-                      ? 'Los estudiantes podrán subir fotos, documentos o PDFs de su práctica desde la plataforma.'
-                      : 'Entrega física / presencial en clase.',
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
-                ),
-                value: _permiteEntregaArchivo,
-                activeThumbColor: accent,
-                onChanged: (v) {
-                  setState(() {
-                    _permiteEntregaArchivo = v;
-                    if (v && _fechaLimite == null) {
-                      _fechaLimite = DateTime.now().add(const Duration(days: 3));
-                      _horaLimite = const TimeOfDay(hour: 23, minute: 59);
-                    }
-                  });
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _temaId = v),
+                    ),
+                  );
                 },
               ),
-            ),
-            const SizedBox(height: 14),
+
+              // Foto / Guía de trabajo adjunta
+              Text(
+                'Material de Apoyo Adjunto',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: _elegirFoto,
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: theme.dividerColor.withValues(alpha: 0.3),
+                      style: BorderStyle.solid,
+                    ),
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.03)
+                        : Colors.grey.shade50,
+                  ),
+                  child: _fotoAdjunta == null
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_photo_alternate_outlined,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Adjuntar foto o imagen de la guía',
+                              style: TextStyle(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                _fotoAdjunta!,
+                                width: 50,
+                                height: 50,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Imagen adjuntada',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                  Text(
+                                    'Toca para cambiar de archivo',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                color: Colors.red,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _fotoAdjunta = null),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              // Modalidad de Entrega por Plataforma
+              Container(
+                decoration: BoxDecoration(
+                  color: _permiteEntregaArchivo
+                      ? (isDark
+                          ? const Color(0xFF0288D1).withValues(alpha: 0.12)
+                          : const Color(0xFFE0F2FE))
+                      : (isDark
+                          ? Colors.white.withValues(alpha: 0.03)
+                          : Colors.grey.shade50),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _permiteEntregaArchivo
+                        ? const Color(0xFF0288D1).withValues(alpha: 0.5)
+                        : theme.dividerColor.withValues(alpha: 0.25),
+                    width: _permiteEntregaArchivo ? 1.5 : 1,
+                  ),
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    secondary: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _permiteEntregaArchivo
+                            ? const Color(0xFF0288D1)
+                            : Colors.grey.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.cloud_upload_rounded,
+                        color:
+                            _permiteEntregaArchivo ? Colors.white : Colors.grey,
+                        size: 20,
+                      ),
+                    ),
+                    title: const Text(
+                      'Práctica entregable por plataforma',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    subtitle: Text(
+                      _permiteEntregaArchivo
+                          ? 'Los estudiantes podrán subir fotos, documentos o PDFs de su práctica desde la plataforma.'
+                          : 'Entrega física / presencial en clase.',
+                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                    value: _permiteEntregaArchivo,
+                    activeThumbColor: accent,
+                    onChanged: (v) {
+                      setState(() {
+                        _permiteEntregaArchivo = v;
+                        if (v && _fechaLimite == null) {
+                          _fechaLimite =
+                              DateTime.now().add(const Duration(days: 3));
+                          _horaLimite = const TimeOfDay(hour: 23, minute: 59);
+                        }
+                      });
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
 
             // Visibilidad para padres
             Container(
@@ -613,16 +942,21 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: theme.dividerColor.withValues(alpha: 0.25)),
               ),
-              child: SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                title: const Text('Publicar para padres y estudiantes', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                subtitle: const Text(
-                  'Aparecerá en su calendario de tareas y recibirán notificación.',
-                  style: TextStyle(fontSize: 11, color: Colors.grey),
+              child: Material(
+                type: MaterialType.transparency,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  title: const Text('Publicar para padres y estudiantes', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  subtitle: const Text(
+                    'Aparecerá en su calendario de tareas y recibirán notificación.',
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                  ),
+                  value: _visibleParaPadres,
+                  activeThumbColor: accent,
+                  onChanged: (v) => setState(() => _visibleParaPadres = v),
                 ),
-                value: _visibleParaPadres,
-                activeThumbColor: accent,
-                onChanged: (v) => setState(() => _visibleParaPadres = v),
               ),
             ),
             const SizedBox(height: 30),
@@ -649,7 +983,13 @@ class _NuevaTareaScreenState extends ConsumerState<NuevaTareaScreen> {
                       )
                     : const Icon(Icons.send_rounded),
                 label: Text(
-                  _guardando ? 'Asignando tarea...' : 'Asignar Tarea al Curso',
+                  _esAut
+                      ? (_guardando
+                          ? 'Publicando...'
+                          : 'Publicar Autoevaluación')
+                      : (_guardando
+                          ? 'Asignando tarea...'
+                          : 'Asignar Tarea al Curso'),
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                 ),
               ),
