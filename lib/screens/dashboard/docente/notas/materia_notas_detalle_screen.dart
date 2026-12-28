@@ -979,6 +979,7 @@ class _CardAutoevaluacionAccionesState extends State<_CardAutoevaluacionAcciones
                       builder: (_) => CrearEvaluacionIaScreen(
                         materia: widget.materiaActiva,
                         dimensionInicial: CodigoDimension.aut,
+                        bloquearDimension: true,
                       ),
                     ),
                   ),

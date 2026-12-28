@@ -14,11 +14,13 @@ class CrearEvaluacionIaScreen extends ConsumerStatefulWidget {
     required this.materia,
     this.evaluacionExistente,
     this.dimensionInicial,
+    this.bloquearDimension = false,
   });
 
   final MateriaDocenteNotas materia;
   final Evaluacion? evaluacionExistente;
   final CodigoDimension? dimensionInicial;
+  final bool bloquearDimension;
 
   @override
   ConsumerState<CrearEvaluacionIaScreen> createState() => _CrearEvaluacionIaScreenState();
@@ -53,6 +55,35 @@ class _CrearEvaluacionIaScreenState extends ConsumerState<CrearEvaluacionIaScree
   // Lista de preguntas
   List<PreguntaExamen> _preguntas = [];
 
+  static const List<CodigoDimension> _dimensionesVirtuales = [
+    CodigoDimension.sab,
+    CodigoDimension.hac,
+  ];
+
+  bool get _esModoAutoevaluacion =>
+      widget.dimensionInicial == CodigoDimension.aut ||
+      widget.evaluacionExistente?.dimensionCodigo == CodigoDimension.aut;
+
+  bool get _dimensionBloqueada =>
+      widget.bloquearDimension || _esModoAutoevaluacion;
+
+  List<CodigoDimension> get _dimensionesDisponibles => _esModoAutoevaluacion
+      ? const [CodigoDimension.aut]
+      : _dimensionesVirtuales;
+
+  String _labelDimensionIa(CodigoDimension dim) {
+    switch (dim) {
+      case CodigoDimension.sab:
+        return 'SABER (40%) - Teoría';
+      case CodigoDimension.hac:
+        return 'HACER (45%) - Práctica';
+      case CodigoDimension.ser:
+        return 'SER (10%) - Valores';
+      case CodigoDimension.aut:
+        return 'AUTO (5%) - Autoevaluación';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -63,11 +94,9 @@ class _CrearEvaluacionIaScreenState extends ConsumerState<CrearEvaluacionIaScree
     _duracionMinCtrl = TextEditingController(text: '45');
     _temaId = ev?.temaId;
 
-    if (widget.dimensionInicial != null) {
-      _dimension = widget.dimensionInicial!;
-      final permitidos = dimensionesConfig[_dimension]?.tiposPermitidos ?? [];
-      if (permitidos.isNotEmpty) _tipoEvaluacion = permitidos.first;
-      if (widget.dimensionInicial == CodigoDimension.aut) {
+    if (_esModoAutoevaluacion) {
+      _dimension = CodigoDimension.aut;
+      if (ev == null) {
         _nombreCtrl.text = 'Autoevaluación Trimestral';
         _contenidoExtraCtrl.text =
             'Preguntas reflexivas sobre responsabilidad, puntualidad en tareas, atención en clase, respeto a compañeros y compromiso de superación.';
@@ -76,13 +105,21 @@ class _CrearEvaluacionIaScreenState extends ConsumerState<CrearEvaluacionIaScree
         _cantVerdaderoFalso = 1;
         _cantDesarrollo = 1;
       }
+    } else if (ev?.dimensionCodigo != null &&
+        _dimensionesVirtuales.contains(ev!.dimensionCodigo)) {
+      _dimension = ev.dimensionCodigo!;
+    } else if (widget.dimensionInicial != null &&
+        _dimensionesVirtuales.contains(widget.dimensionInicial)) {
+      _dimension = widget.dimensionInicial!;
+    } else {
+      _dimension = CodigoDimension.sab;
     }
 
-    if (ev?.dimensionCodigo != null) {
-      _dimension = ev!.dimensionCodigo!;
-    }
-    if (ev?.tipo != null) {
-      _tipoEvaluacion = ev!.tipo!;
+    final permitidos = dimensionesConfig[_dimension]?.tiposPermitidos ?? [];
+    if (ev?.tipo != null && permitidos.contains(ev!.tipo)) {
+      _tipoEvaluacion = ev.tipo!;
+    } else if (permitidos.isNotEmpty) {
+      _tipoEvaluacion = permitidos.first;
     }
 
     _fechaLimite = DateTime.now().add(const Duration(days: 3));
@@ -451,72 +488,53 @@ class _CrearEvaluacionIaScreenState extends ConsumerState<CrearEvaluacionIaScree
                 Expanded(
                   flex: 3,
                   child: DropdownButtonFormField<CodigoDimension>(
+                    key: const ValueKey('ia_dimension_dropdown'),
                     isExpanded: true,
                     initialValue: _dimension,
                     decoration: InputDecoration(
                       labelText: 'Dimensión *',
+                      suffixIcon: _dimensionBloqueada
+                          ? const Icon(Icons.lock_outline_rounded, size: 16)
+                          : null,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                     ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: CodigoDimension.sab,
-                        child: Text(
-                          'SABER (40%) - Teoría',
-                          style: TextStyle(fontSize: 12.5),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                      DropdownMenuItem(
-                        value: CodigoDimension.hac,
-                        child: Text(
-                          'HACER (45%) - Práctica',
-                          style: TextStyle(fontSize: 12.5),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                      DropdownMenuItem(
-                        value: CodigoDimension.ser,
-                        child: Text(
-                          'SER (10%) - Valores',
-                          style: TextStyle(fontSize: 12.5),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                      DropdownMenuItem(
-                        value: CodigoDimension.aut,
-                        child: Text(
-                          'AUTO (5%) - Autoevaluación',
-                          style: TextStyle(fontSize: 12.5),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() {
-                          _dimension = val;
-                          final permitidos = dimensionesConfig[val]?.tiposPermitidos ?? [];
-                          if (permitidos.isNotEmpty && !permitidos.contains(_tipoEvaluacion)) {
-                            _tipoEvaluacion = permitidos.first;
-                          }
-                          if (val == CodigoDimension.aut) {
-                            if (_nombreCtrl.text.isEmpty || _nombreCtrl.text == 'Evaluación Virtual') {
-                              _nombreCtrl.text = 'Autoevaluación Trimestral';
+                    items: _dimensionesDisponibles
+                        .map(
+                          (dim) => DropdownMenuItem(
+                            value: dim,
+                            child: Text(
+                              _labelDimensionIa(dim),
+                              style: const TextStyle(fontSize: 12.5),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: _dimensionBloqueada
+                        ? null
+                        : (val) {
+                            if (val != null) {
+                              setState(() {
+                                _dimension = val;
+                                final permitidos = dimensionesConfig[val]?.tiposPermitidos ?? [];
+                                if (permitidos.isNotEmpty && !permitidos.contains(_tipoEvaluacion)) {
+                                  _tipoEvaluacion = permitidos.first;
+                                }
+                                if (val == CodigoDimension.aut) {
+                                  if (_nombreCtrl.text.isEmpty || _nombreCtrl.text == 'Evaluación Virtual') {
+                                    _nombreCtrl.text = 'Autoevaluación Trimestral';
+                                  }
+                                  if (_contenidoExtraCtrl.text.isEmpty) {
+                                    _contenidoExtraCtrl.text =
+                                        'Preguntas reflexivas sobre responsabilidad, puntualidad en tareas, atención en clase, respeto a compañeros y compromiso de superación.';
+                                  }
+                                  _dificultad = 'fácil';
+                                }
+                              });
                             }
-                            if (_contenidoExtraCtrl.text.isEmpty) {
-                              _contenidoExtraCtrl.text =
-                                  'Preguntas reflexivas sobre responsabilidad, puntualidad en tareas, atención en clase, respeto a compañeros y compromiso de superación.';
-                            }
-                            _dificultad = 'fácil';
-                          }
-                        });
-                      }
-                    },
+                          },
                   ),
                 ),
                 const SizedBox(width: 10),
