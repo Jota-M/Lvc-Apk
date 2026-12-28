@@ -1,12 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/boletin_item.dart';
+import 'selector_hijos_layout.dart';
 
 /// Vista del boletín de un trimestre (resumen + card por materia).
-/// Extraída de la pantalla de notas del estudiante para que padre y
-/// estudiante compartan exactamente el mismo diseño — el padre solo
-/// cambia de dónde saca los datos (matrícula del hijo en vez de la
-/// propia), la presentación es la misma.
+/// Alineada con el estilo visual Obsidian/Light de Padre y Docente.
 const Map<String, Map<String, dynamic>> dimensionesNotas = {
   'SER': {'label': 'Ser', 'color': Color(0xFF10B981), 'pct': 10},
   'SAB': {'label': 'Saber', 'color': Color(0xFF3B82F6), 'pct': 40},
@@ -15,7 +13,9 @@ const Map<String, Map<String, dynamic>> dimensionesNotas = {
 };
 
 Color colorPorNota(double? nota, bool isDark) {
-  if (nota == null) return isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+  if (nota == null) {
+    return isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+  }
   if (nota >= 70) return const Color(0xFF10B981);
   if (nota >= 51) return const Color(0xFFF59E0B);
   return const Color(0xFFEF4444);
@@ -29,20 +29,30 @@ class BoletinView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (boletin.isEmpty) {
-      return const Center(child: Text('No hay notas registradas para este trimestre.'));
+      return const SelectorHijosStateCard(
+        icon: Icons.grade_outlined,
+        mensaje: 'No hay notas registradas para este trimestre.',
+      );
     }
 
     final aprobadas = boletin.where((b) => b.aprobado).length;
-    final reprobadas = boletin.where((b) => !b.aprobado && b.notaFinal != null).length;
+    final reprobadas =
+        boletin.where((b) => !b.aprobado && b.notaFinal != null).length;
     final conNota = boletin.where((b) => b.notaFinal != null).toList();
     final promedio = conNota.isEmpty
         ? null
-        : conNota.map((b) => b.notaFinal!).reduce((a, b) => a + b) / conNota.length;
+        : conNota.map((b) => b.notaFinal!).reduce((a, b) => a + b) /
+            conNota.length;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
       children: [
-        _ResumenStats(aprobadas: aprobadas, reprobadas: reprobadas, promedio: promedio),
+        _ResumenStats(
+          aprobadas: aprobadas,
+          reprobadas: reprobadas,
+          promedio: promedio,
+        ),
         const SizedBox(height: 16),
         ...boletin.map((item) => _MateriaCard(item: item)),
       ],
@@ -51,47 +61,85 @@ class BoletinView extends StatelessWidget {
 }
 
 class _ResumenStats extends StatelessWidget {
-  const _ResumenStats({required this.aprobadas, required this.reprobadas, required this.promedio});
+  const _ResumenStats({
+    required this.aprobadas,
+    required this.reprobadas,
+    required this.promedio,
+  });
+
   final int aprobadas;
   final int reprobadas;
   final double? promedio;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = SelectorHijosPalette.of(context);
     final stats = [
       (label: 'Aprobadas', value: '$aprobadas', color: const Color(0xFF10B981)),
-      (label: 'Reprobadas', value: '$reprobadas', color: const Color(0xFFEF4444)),
-      (label: 'Promedio', value: promedio != null ? promedio!.toStringAsFixed(1) : '—', color: const Color(0xFF3B82F6)),
+      (
+        label: 'Reprobadas',
+        value: '$reprobadas',
+        color: const Color(0xFFEF4444),
+      ),
+      (
+        label: 'Promedio',
+        value: promedio != null ? promedio!.toStringAsFixed(1) : '—',
+        color: const Color(0xFF3B82F6),
+      ),
     ];
 
     return Row(
-      children: stats.map((s) {
-        return Expanded(
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              color: s.color.withValues(alpha: isDark ? 0.14 : 0.08),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: s.color.withValues(alpha: 0.25)),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  s.value,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: s.color),
+      children: [
+        for (var i = 0; i < stats.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+              decoration: BoxDecoration(
+                color: p.cardBg,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: stats[i].color.withValues(
+                        alpha: p.isDark ? 0.28 : 0.20,
+                      ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  s.label,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.grey.shade600),
-                ),
-              ],
+                boxShadow: [
+                  BoxShadow(
+                    color: p.isDark
+                        ? Colors.black.withValues(alpha: 0.30)
+                        : stats[i].color.withValues(alpha: 0.06),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    stats[i].value,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      color: stats[i].color,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    stats[i].label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: p.subtitleColor,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        );
-      }).toList(),
+        ],
+      ],
     );
   }
 }
@@ -102,60 +150,91 @@ class _MateriaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final color = colorPorNota(item.notaFinal, isDark);
+    final p = SelectorHijosPalette.of(context);
+    final color = colorPorNota(item.notaFinal, p.isDark);
+    final estadoLabel = item.notaFinal == null
+        ? 'Sin nota'
+        : (item.aprobado ? 'Aprobado' : 'Reprobado');
+    final pillTextColor = p.isDark
+        ? Color.lerp(color, Colors.white, 0.28)!
+        : Color.lerp(color, Colors.black, 0.18)!;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: theme.cardColor,
+        color: p.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
+        border: Border.all(
+          color: color.withValues(alpha: p.isDark ? 0.25 : 0.16),
+        ),
         boxShadow: [
           BoxShadow(
-            color: color.withValues(alpha: isDark ? 0.12 : 0.08),
+            color: p.isDark
+                ? Colors.black.withValues(alpha: 0.35)
+                : color.withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _AnilloNota(nota: item.notaFinal, color: color),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Text(
                           item.materiaNombre,
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15.5,
+                            color: p.titleColor,
+                            letterSpacing: -0.2,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
-                          color: color.withValues(alpha: isDark ? 0.2 : 0.12),
+                          color: color.withValues(alpha: p.isDark ? 0.18 : 0.12),
                           borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color:
+                                color.withValues(alpha: p.isDark ? 0.32 : 0.22),
+                          ),
                         ),
                         child: Text(
-                          item.aprobado ? 'Aprobado' : 'Reprobado',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
+                          estadoLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: pillTextColor,
+                          ),
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     'Mínimo aprobación: ${item.notaMinima.toStringAsFixed(0)} pts',
-                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: p.subtitleColor,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   _BarraDimension(codigo: 'SER', nota: item.notaSer),
@@ -180,28 +259,40 @@ class _AnilloNota extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     final valor = (nota ?? 0) / 100;
     return SizedBox(
-      width: 68,
-      height: 68,
+      width: 66,
+      height: 66,
       child: Stack(
         alignment: Alignment.center,
         children: [
           CustomPaint(
-            size: const Size(68, 68),
+            size: const Size(66, 66),
             painter: _AnilloPainter(progreso: valor, color: color),
           ),
           nota != null
               ? Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                nota!.toStringAsFixed(1),
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color),
-              ),
-              Text('/100', style: TextStyle(fontSize: 8, color: Colors.grey.shade500, fontWeight: FontWeight.w700)),
-            ],
-          )
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      nota!.toStringAsFixed(1),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15.5,
+                        color: color,
+                      ),
+                    ),
+                    Text(
+                      '/100',
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        color: p.subtitleColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                )
               : Icon(Icons.hourglass_empty_rounded, color: color, size: 22),
         ],
       ),
@@ -221,7 +312,7 @@ class _AnilloPainter extends CustomPainter {
     final radius = (size.width - strokeWidth) / 2;
 
     final trackPaint = Paint()
-      ..color = color.withValues(alpha: 0.12)
+      ..color = color.withValues(alpha: 0.14)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius, trackPaint);
@@ -233,7 +324,13 @@ class _AnilloPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     final rect = Rect.fromCircle(center: center, radius: radius);
-    canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * progreso, false, progressPaint);
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      2 * math.pi * progreso.clamp(0, 1),
+      false,
+      progressPaint,
+    );
   }
 
   @override
@@ -248,6 +345,7 @@ class _BarraDimension extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     final cfg = dimensionesNotas[codigo]!;
     final Color color = cfg['color'] as Color;
     final double valor = nota ?? 0;
@@ -259,18 +357,37 @@ class _BarraDimension extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
               const SizedBox(width: 6),
-              Text('${cfg['label']}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey.shade600)),
+              Text(
+                '${cfg['label']}',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.subtitleColor,
+                ),
+              ),
               const SizedBox(width: 4),
-              Text('${cfg['pct']}%', style: TextStyle(fontSize: 10, color: Colors.grey.shade400)),
+              Text(
+                '${cfg['pct']}%',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: p.subtitleColor.withValues(alpha: 0.72),
+                ),
+              ),
               const Spacer(),
               Text(
                 nota != null ? nota!.toStringAsFixed(1) : 'Sin datos',
                 style: TextStyle(
                   fontSize: nota != null ? 12.5 : 10.5,
                   fontWeight: FontWeight.w900,
-                  color: nota != null ? color : Colors.grey.shade400,
+                  color: nota != null
+                      ? color
+                      : p.subtitleColor.withValues(alpha: 0.72),
                 ),
               ),
             ],
@@ -279,9 +396,9 @@ class _BarraDimension extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: valor / 100,
+              value: (valor / 100).clamp(0, 1),
               minHeight: 6,
-              backgroundColor: color.withValues(alpha: 0.1),
+              backgroundColor: color.withValues(alpha: p.isDark ? 0.16 : 0.10),
               valueColor: AlwaysStoppedAnimation(color),
             ),
           ),

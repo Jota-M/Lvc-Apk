@@ -2,14 +2,10 @@ import 'package:flutter/material.dart';
 import 'materiales_list_view.dart';
 import 'notas_materia_tab.dart';
 import 'temario_tab.dart';
+import 'widgets/estudiante_module_ui.dart';
 
 /// Pantalla principal al tocar una materia: 3 pestañas — Temario,
-/// Materiales y Notas — igual que CursoEstudiante.tsx en la web.
-///
-/// Las pestañas se cargan de forma "lazy": TabBarView monta los 3
-/// widgets hijos al abrir la pantalla (dispararía 3 requests al mismo
-/// tiempo), así que solo pedimos datos de una pestaña la primera vez
-/// que el usuario realmente entra a ella.
+/// Materiales y Notas — con carga lazy para no disparar 3 requests simultáneos.
 class MateriaHubScreen extends StatefulWidget {
   const MateriaHubScreen({
     super.key,
@@ -28,7 +24,8 @@ class MateriaHubScreen extends StatefulWidget {
   State<MateriaHubScreen> createState() => _MateriaHubScreenState();
 }
 
-class _MateriaHubScreenState extends State<MateriaHubScreen> with SingleTickerProviderStateMixin {
+class _MateriaHubScreenState extends State<MateriaHubScreen>
+    with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   final Set<int> _visitadas = {0};
 
@@ -51,29 +48,61 @@ class _MateriaHubScreenState extends State<MateriaHubScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.materiaNombre),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(text: 'Temario'),
-            Tab(text: 'Materiales'),
-            Tab(text: 'Notas'),
-          ],
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: widget.materiaNombre,
+                subtitulo: 'Temario, materiales y notas',
+                trailingIcon: Icons.auto_stories_rounded,
+              ),
+              EstudianteSegmentedTabBar(
+                controller: _tabController,
+                tabs: [
+                  estudianteSegmentedTab(
+                    icon: Icons.auto_stories_rounded,
+                    label: 'Temario',
+                  ),
+                  estudianteSegmentedTab(
+                    icon: Icons.folder_rounded,
+                    label: 'Materiales',
+                  ),
+                  estudianteSegmentedTab(
+                    icon: Icons.grade_rounded,
+                    label: 'Notas',
+                  ),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    TemarioTab(
+                      gradoMateriaId: widget.gradoMateriaId,
+                      asignacionDocenteId: widget.asignacionDocenteId,
+                    ),
+                    _visitadas.contains(1)
+                        ? MaterialesListView(
+                            asignacionDocenteId: widget.asignacionDocenteId,
+                          )
+                        : const _PestanaNoVisitada(),
+                    _visitadas.contains(2)
+                        ? NotasMateriaTab(
+                            gradoMateriaId: widget.gradoMateriaId,
+                            periodoEvaluacionId: widget.periodoEvaluacionId,
+                          )
+                        : const _PestanaNoVisitada(),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          TemarioTab(gradoMateriaId: widget.gradoMateriaId, asignacionDocenteId: widget.asignacionDocenteId),
-          _visitadas.contains(1)
-              ? MaterialesListView(asignacionDocenteId: widget.asignacionDocenteId)
-              : const _PestanaNoVisitada(),
-          _visitadas.contains(2)
-              ? NotasMateriaTab(gradoMateriaId: widget.gradoMateriaId, periodoEvaluacionId: widget.periodoEvaluacionId)
-              : const _PestanaNoVisitada(),
-        ],
       ),
     );
   }

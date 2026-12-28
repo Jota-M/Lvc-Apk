@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import 'widgets/estudiante_module_ui.dart';
 
 /// Visor de PDF 100% dentro de la app. El WebView del sistema (Android
 /// System WebView / Chrome Custom Tabs) NO renderiza PDFs nativamente —
@@ -22,36 +23,45 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.titulo, overflow: TextOverflow.ellipsis),
-        actions: [
-          if (_totalPaginas > 0)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Center(child: Text('$_paginaActual/$_totalPaginas', style: const TextStyle(fontSize: 13))),
+      backgroundColor: p.bgColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            PadreModuleTopBar(
+              titulo: widget.titulo,
+              subtitulo: 'Visor PDF',
+              actions: [
+                if (_totalPaginas > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: EstudianteBadgePill(
+                      label: '$_paginaActual/$_totalPaginas',
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
-      body: _error
-          ? Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.picture_as_pdf_outlined, size: 44, color: Colors.grey),
-              const SizedBox(height: 12),
-              const Text('No se pudo cargar este PDF.', textAlign: TextAlign.center),
-            ],
-          ),
+            Expanded(
+              child: _error
+                  ? const SelectorHijosStateCard(
+                      icon: Icons.picture_as_pdf_outlined,
+                      mensaje: 'No se pudo cargar este PDF.',
+                    )
+                  : SfPdfViewer.network(
+                      widget.url,
+                      onDocumentLoadFailed: (details) =>
+                          setState(() => _error = true),
+                      onDocumentLoaded: (details) => setState(
+                        () => _totalPaginas = details.document.pages.count,
+                      ),
+                      onPageChanged: (details) =>
+                          setState(() => _paginaActual = details.newPageNumber),
+                    ),
+            ),
+          ],
         ),
-      )
-          : SfPdfViewer.network(
-        widget.url,
-        onDocumentLoadFailed: (details) => setState(() => _error = true),
-        onDocumentLoaded: (details) => setState(() => _totalPaginas = details.document.pages.count),
-        onPageChanged: (details) => setState(() => _paginaActual = details.newPageNumber),
       ),
     );
   }

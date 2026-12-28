@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../models/tarea.dart';
 import '../../../providers/tareas_provider.dart';
-import 'tarea_detalle_sheet.dart';
 import 'rendir_examen_screen.dart';
+import 'tarea_detalle_sheet.dart';
+import 'widgets/estudiante_module_ui.dart';
 
 final _filtroEstadoProvider = StateProvider<EstadoTarea?>((ref) => null);
 
@@ -33,16 +34,29 @@ String _labelEstado(EstadoTarea estado) {
   }
 }
 
+String _labelPlural(EstadoTarea estado) {
+  switch (estado) {
+    case EstadoTarea.entregado:
+      return 'Entregadas';
+    case EstadoTarea.atrasado:
+      return 'Atrasadas';
+    case EstadoTarea.ausente:
+      return 'Ausentes';
+    case EstadoTarea.pendiente:
+      return 'Pendientes';
+  }
+}
+
 IconData _iconoEstado(EstadoTarea estado) {
   switch (estado) {
     case EstadoTarea.entregado:
-      return Icons.check_circle_outline;
+      return Icons.check_circle_rounded;
     case EstadoTarea.atrasado:
       return Icons.warning_amber_rounded;
     case EstadoTarea.ausente:
-      return Icons.person_off_outlined;
+      return Icons.person_off_rounded;
     case EstadoTarea.pendiente:
-      return Icons.hourglass_empty_rounded;
+      return Icons.schedule_rounded;
   }
 }
 
@@ -51,84 +65,246 @@ class TareasScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
+    final accentIcon = p.isDark ? p.accent : p.accentDark;
     final tareasAsync = ref.watch(tareasProvider);
     final filtro = ref.watch(_filtroEstadoProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mis Tareas')),
-      body: tareasAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error al cargar tareas: $e')),
-        data: (data) {
-          if (data.tareas.isEmpty) {
-            return const Center(child: Text('No hay tareas publicadas todavía.'));
-          }
-
-          final visibles =
-          filtro == null ? data.tareas : data.tareas.where((t) => t.estadoCalculado == filtro).toList();
-
-          return Column(
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: _ResumenChips(resumen: data.resumen, filtro: filtro),
+              PadreModuleTopBar(
+                titulo: 'Mis Tareas',
+                subtitulo: 'Actividades y evaluaciones',
+                actions: [
+                  IconButton(
+                    tooltip: 'Actualizar',
+                    icon: Icon(Icons.refresh_rounded, color: accentIcon),
+                    onPressed: () => ref.invalidate(tareasProvider),
+                  ),
+                ],
               ),
-              const Divider(height: 1),
               Expanded(
-                child: visibles.isEmpty
-                    ? const Center(child: Text('No hay tareas en este estado.'))
-                    : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: visibles.length,
-                  itemBuilder: (context, i) => _TareaCard(tarea: visibles[i]),
+                child: tareasAsync.when(
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: p.accent),
+                  ),
+                  error: (e, _) => RefreshIndicator(
+                    color: p.accent,
+                    onRefresh: () async => ref.invalidate(tareasProvider),
+                    child: EstudiantePullToRefreshState(
+                      icon: Icons.cloud_off_rounded,
+                      mensaje: 'No se pudieron cargar las tareas.\n$e',
+                      onRetry: () => ref.invalidate(tareasProvider),
+                    ),
+                  ),
+                  data: (data) {
+                    if (data.tareas.isEmpty) {
+                      return RefreshIndicator(
+                        color: p.accent,
+                        onRefresh: () async => ref.invalidate(tareasProvider),
+                        child: const EstudiantePullToRefreshState(
+                          icon: Icons.assignment_outlined,
+                          mensaje: 'No hay tareas publicadas todavía.',
+                        ),
+                      );
+                    }
+
+                    final visibles = filtro == null
+                        ? data.tareas
+                        : data.tareas
+                            .where((t) => t.estadoCalculado == filtro)
+                            .toList();
+
+                    return RefreshIndicator(
+                      color: p.accent,
+                      onRefresh: () async => ref.invalidate(tareasProvider),
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                        children: [
+                          _ResumenGrid(
+                            resumen: data.resumen,
+                            filtroActivo: filtro,
+                            onTap: (estado) {
+                              final notifier =
+                                  ref.read(_filtroEstadoProvider.notifier);
+                              notifier.state =
+                                  filtro == estado ? null : estado;
+                            },
+                          ),
+                          const SizedBox(height: 18),
+                          EstudianteSectionHeader(
+                            icon: Icons.assignment_rounded,
+                            titulo: filtro == null
+                                ? 'Todas las tareas'
+                                : _labelPlural(filtro),
+                            countLabel: '${visibles.length}',
+                            trailing: filtro != null
+                                ? TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      foregroundColor: accentIcon,
+                                    ),
+                                    onPressed: () => ref
+                                        .read(_filtroEstadoProvider.notifier)
+                                        .state = null,
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 15,
+                                    ),
+                                    label: const Text(
+                                      'Ver todas',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(height: 12),
+                          if (visibles.isEmpty)
+                            SelectorHijosStateCard(
+                              icon: Icons.filter_list_off_rounded,
+                              mensaje: 'No hay tareas en este estado.',
+                            )
+                          else
+                            ...visibles.map((t) => _TareaCard(tarea: t)),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
 }
 
-class _ResumenChips extends ConsumerWidget {
-  const _ResumenChips({required this.resumen, required this.filtro});
+class _ResumenGrid extends StatelessWidget {
+  const _ResumenGrid({
+    required this.resumen,
+    required this.filtroActivo,
+    required this.onTap,
+  });
+
   final ResumenTareas resumen;
-  final EstadoTarea? filtro;
+  final EstadoTarea? filtroActivo;
+  final void Function(EstadoTarea) onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final opciones = <(String, EstadoTarea?, int, Color)>[
-      ('Todas', null, resumen.total, Colors.grey),
-      ('Atrasadas', EstadoTarea.atrasado, resumen.atrasados, const Color(0xFFEF4444)),
-      ('Pendientes', EstadoTarea.pendiente, resumen.pendientes, const Color(0xFFF59E0B)),
-      ('Entregadas', EstadoTarea.entregado, resumen.entregados, const Color(0xFF10B981)),
-      if (resumen.ausentes > 0) ('Ausentes', EstadoTarea.ausente, resumen.ausentes, const Color(0xFF6B7280)),
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    final stats = [
+      (EstadoTarea.pendiente, resumen.pendientes),
+      (EstadoTarea.atrasado, resumen.atrasados),
+      (EstadoTarea.entregado, resumen.entregados),
+      (EstadoTarea.ausente, resumen.ausentes),
     ];
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: opciones.map((o) {
-          final (label, estado, count, color) = o;
-          final activo = filtro == estado;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text('$label ($count)'),
-              selected: activo,
-              selectedColor: color.withValues(alpha: 0.18),
-              side: BorderSide(color: activo ? color : Theme.of(context).dividerColor),
-              labelStyle: TextStyle(
-                color: activo ? color : null,
-                fontWeight: activo ? FontWeight.w800 : FontWeight.w500,
-                fontSize: 12.5,
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 2.05,
+      children: stats.map((s) {
+        final (estado, valor) = s;
+        final color = _colorEstado(estado);
+        final seleccionado = filtroActivo == estado;
+        final borderColor = color.withValues(
+          alpha: seleccionado ? 0.72 : (p.isDark ? 0.25 : 0.18),
+        );
+
+        return Material(
+          color: seleccionado
+              ? Color.alphaBlend(
+                  color.withValues(alpha: p.isDark ? 0.16 : 0.08),
+                  p.cardBg,
+                )
+              : p.cardBg,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => onTap(estado),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: borderColor,
+                  width: seleccionado ? 1.8 : 1.0,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: p.isDark
+                        ? Colors.black.withValues(alpha: 0.30)
+                        : color.withValues(alpha: 0.06),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              onSelected: (_) => ref.read(_filtroEstadoProvider.notifier).state = estado,
+              child: Row(
+                children: [
+                  EstudianteIconBox(
+                    icon: _iconoEstado(estado),
+                    color: color,
+                    size: 36,
+                    iconSize: 19,
+                    borderRadius: 11,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$valor',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 21,
+                            height: 1.05,
+                            color: color,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _labelPlural(estado),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: p.subtitleColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          );
-        }).toList(),
-      ),
+          ),
+        );
+      }).toList(),
     );
   }
 }
@@ -139,144 +315,157 @@ class _TareaCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
     final color = _colorEstado(tarea.estadoCalculado);
+    final iconColor = tarea.esVirtual ? p.accent : color;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
-        boxShadow: [
-          BoxShadow(color: color.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () async {
-          final actualizado = await mostrarDetalleTarea(context, tarea);
-          if (actualizado == true) {
-            ref.invalidate(tareasProvider);
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
+    return EstudianteSurfaceCard(
+      accentOverride: color,
+      padding: const EdgeInsets.all(14),
+      onTap: () async {
+        final actualizado = await mostrarDetalleTarea(context, tarea);
+        if (actualizado == true) {
+          ref.invalidate(tareasProvider);
+        }
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      tarea.esVirtual ? Icons.quiz_outlined : _iconoEstado(tarea.estadoCalculado),
-                      color: tarea.esVirtual ? const Color(0xFF0288D1) : color,
-                      size: 20,
+              EstudianteIconBox(
+                icon: tarea.esVirtual
+                    ? Icons.quiz_rounded
+                    : _iconoEstado(tarea.estadoCalculado),
+                color: iconColor,
+                size: 40,
+                iconSize: 20,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tarea.evaluacionNombre,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.5,
+                        color: p.titleColor,
+                        height: 1.2,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 3),
+                    Text(
+                      '${tarea.materiaNombre} · ${tarea.dimensionNombre}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: p.subtitleColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(tarea.evaluacionNombre, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
-                            ),
-                            if (tarea.esVirtual) ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                margin: const EdgeInsets.only(right: 6),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0288D1).withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.computer_rounded, size: 11, color: Color(0xFF0288D1)),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'En Línea',
-                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF0288D1)),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
-                              child: Text(_labelEstado(tarea.estadoCalculado), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color)),
-                            ),
-                          ],
+                        EstudianteBadgePill(
+                          label: _labelEstado(tarea.estadoCalculado),
+                          color: color,
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${tarea.materiaNombre} · ${tarea.dimensionNombre}',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            if (tarea.fechaLimite != null) ...[
-                              Icon(Icons.event_outlined, size: 13, color: Colors.grey.shade500),
-                              const SizedBox(width: 4),
-                              Text(_fechaLimiteLabel(tarea), style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600)),
-                            ],
-                            if (tarea.puntajeObtenido != null) ...[
-                              const Spacer(),
-                              Text(
-                                '${tarea.puntajeObtenido!.toStringAsFixed(1)}/${tarea.puntajeMaximo.toStringAsFixed(0)}',
-                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: color),
-                              ),
-                            ],
-                          ],
-                        ),
+                        if (tarea.esVirtual)
+                          EstudianteBadgePill(
+                            label: 'En Línea',
+                            icon: Icons.computer_rounded,
+                            color: p.accent,
+                          ),
                       ],
                     ),
-                  ),
-                  Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 20),
-                ],
-              ),
-              if (tarea.esVirtual && tarea.estadoCalculado != EstadoTarea.entregado) ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF0288D1),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      visualDensity: VisualDensity.compact,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => RendirExamenScreen(
-                            evaluacionId: tarea.evaluacionId,
-                            evaluacionNombre: tarea.evaluacionNombre,
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (tarea.fechaLimite != null) ...[
+                          Icon(
+                            Icons.event_outlined,
+                            size: 13.5,
+                            color: p.subtitleColor,
                           ),
-                        ),
-                      ).then((_) {
-                        ref.invalidate(tareasProvider);
-                      });
-                    },
-                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                    label: const Text('Rendir Examen Virtual', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
-                  ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              _fechaLimiteLabel(tarea),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: p.subtitleColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (tarea.puntajeObtenido != null) ...[
+                          const Spacer(),
+                          Text(
+                            '${tarea.puntajeObtenido!.toStringAsFixed(1)}/${tarea.puntajeMaximo.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                              color: color,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(width: 8),
+              EstudianteChevronCircle(color: color),
             ],
           ),
-        ),
+          if (tarea.esVirtual &&
+              tarea.estadoCalculado != EstadoTarea.entregado) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.accent,
+                  foregroundColor: p.isDark ? Colors.black : Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.of(context)
+                      .push(
+                    MaterialPageRoute(
+                      builder: (_) => RendirExamenScreen(
+                        evaluacionId: tarea.evaluacionId,
+                        evaluacionNombre: tarea.evaluacionNombre,
+                      ),
+                    ),
+                  )
+                      .then((_) {
+                    ref.invalidate(tareasProvider);
+                  });
+                },
+                icon: const Icon(Icons.play_arrow_rounded, size: 19),
+                label: const Text(
+                  'Rendir Examen Virtual',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -285,7 +474,9 @@ class _TareaCard extends ConsumerWidget {
     final dias = t.diasRestantes;
     if (t.estadoCalculado == EstadoTarea.entregado) return 'Entregado';
     if (dias == null) return _fmtFecha(t.fechaLimite!);
-    if (dias < 0) return 'Venció hace ${dias.abs()} día${dias.abs() == 1 ? '' : 's'}';
+    if (dias < 0) {
+      return 'Venció hace ${dias.abs()} día${dias.abs() == 1 ? '' : 's'}';
+    }
     if (dias == 0) return 'Vence hoy';
     if (dias == 1) return 'Vence mañana';
     return 'Vence en $dias días';

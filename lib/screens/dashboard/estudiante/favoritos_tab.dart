@@ -4,6 +4,7 @@ import '../../../models/favorito.dart';
 import '../../../providers/favoritos_provider.dart';
 import '../../../services/estudiante_service.dart';
 import 'abrir_material_util.dart';
+import 'widgets/estudiante_module_ui.dart';
 
 Color _colorTipo(String? hex) {
   if (hex != null) {
@@ -20,33 +21,34 @@ class FavoritosTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
     final favoritosAsync = ref.watch(favoritosProvider);
 
-    return favoritosAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error al cargar favoritos: $e')),
-      data: (favoritos) {
-        if (favoritos.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.star_border_rounded, size: 48, color: Colors.grey),
-                  SizedBox(height: 12),
-                  Text('Todavía no marcaste materiales como favoritos.', textAlign: TextAlign.center),
-                ],
-              ),
-            ),
+    return RefreshIndicator(
+      color: p.accent,
+      onRefresh: () async => ref.invalidate(favoritosProvider),
+      child: favoritosAsync.when(
+        loading: () => Center(child: CircularProgressIndicator(color: p.accent)),
+        error: (e, _) => EstudiantePullToRefreshState(
+          icon: Icons.cloud_off_rounded,
+          mensaje: 'No se pudieron cargar los favoritos.\n$e',
+          onRetry: () => ref.invalidate(favoritosProvider),
+        ),
+        data: (favoritos) {
+          if (favoritos.isEmpty) {
+            return const EstudiantePullToRefreshState(
+              icon: Icons.star_border_rounded,
+              mensaje: 'Todavía no marcaste materiales como favoritos.',
+            );
+          }
+          return ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+            itemCount: favoritos.length,
+            itemBuilder: (context, i) => _FavoritoCard(item: favoritos[i]),
           );
-        }
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: favoritos.length,
-          itemBuilder: (context, i) => _FavoritoCard(item: favoritos[i]),
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -81,11 +83,14 @@ class _FavoritoCardState extends ConsumerState<_FavoritoCard> {
     final url = widget.item.urlAbrir;
     if (url == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Este material no tiene un archivo o enlace asociado.')),
+        const SnackBar(
+          content: Text('Este material no tiene un archivo o enlace asociado.'),
+        ),
       );
       return;
     }
-    EstudianteService.registrarAcceso(widget.item.materialAcademicoId).catchError((_) {});
+    EstudianteService.registrarAcceso(widget.item.materialAcademicoId)
+        .catchError((_) {});
     await abrirMaterial(
       context,
       url: url,
@@ -96,56 +101,71 @@ class _FavoritoCardState extends ConsumerState<_FavoritoCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
     final color = _colorTipo(widget.item.tipoMaterialColor);
 
-    return Container(
+    return EstudianteSurfaceCard(
+      accentOverride: color,
+      padding: const EdgeInsets.all(13),
       margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.3)),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: _abrir,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(11)),
-                alignment: Alignment.center,
-                child: Icon(Icons.insert_drive_file_outlined, color: color, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.item.materialTitulo,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (widget.item.tipoMaterialNombre != null)
-                      Text(widget.item.tipoMaterialNombre!, style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
-                  ],
-                ),
-              ),
-              _quitando
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : IconButton(
-                onPressed: _quitarFavorito,
-                icon: const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 22),
-                tooltip: 'Quitar de favoritos',
-              ),
-            ],
+      borderRadius: 16,
+      onTap: _abrir,
+      child: Row(
+        children: [
+          EstudianteIconBox(
+            icon: Icons.insert_drive_file_outlined,
+            color: color,
+            size: 42,
+            iconSize: 21,
+            borderRadius: 12,
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.item.materialTitulo,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    color: p.titleColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (widget.item.tipoMaterialNombre != null) ...[
+                  const SizedBox(height: 5),
+                  EstudianteBadgePill(
+                    label: widget.item.tipoMaterialNombre!,
+                    color: color,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          _quitando
+              ? Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: p.accent,
+                    ),
+                  ),
+                )
+              : IconButton(
+                  onPressed: _quitarFavorito,
+                  icon: const Icon(
+                    Icons.star_rounded,
+                    color: Color(0xFFF59E0B),
+                    size: 22,
+                  ),
+                  tooltip: 'Quitar de favoritos',
+                ),
+        ],
       ),
     );
   }

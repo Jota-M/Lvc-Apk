@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../models/examen_virtual.dart';
 import '../../../services/examen_virtual_service.dart';
+import 'widgets/estudiante_module_ui.dart';
 
 class RendirExamenScreen extends StatefulWidget {
   const RendirExamenScreen({
@@ -203,28 +204,71 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
     final resp = _obtenerRespuesta(preguntaId);
     if (resp == null || resp.id == 0) return;
 
+    final p = SelectorHijosPalette.of(context);
     final opcion = await showModalBottomSheet<String>(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      backgroundColor: p.cardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('Tomar foto con cámara'),
-              onTap: () => Navigator.pop(ctx, 'camara'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Elegir de galería'),
-              onTap: () => Navigator.pop(ctx, 'galeria'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.attach_file_outlined),
-              title: const Text('Seleccionar archivo PDF'),
-              onTap: () => Navigator.pop(ctx, 'pdf'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Wrap(
+            children: [
+              ListTile(
+                leading: EstudianteIconBox(
+                  icon: Icons.camera_alt_outlined,
+                  color: p.accent,
+                  size: 38,
+                  iconSize: 20,
+                  borderRadius: 11,
+                ),
+                title: Text(
+                  'Tomar foto con cámara',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: p.titleColor,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, 'camara'),
+              ),
+              ListTile(
+                leading: EstudianteIconBox(
+                  icon: Icons.photo_library_outlined,
+                  color: p.accent,
+                  size: 38,
+                  iconSize: 20,
+                  borderRadius: 11,
+                ),
+                title: Text(
+                  'Elegir de galería',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: p.titleColor,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, 'galeria'),
+              ),
+              ListTile(
+                leading: const EstudianteIconBox(
+                  icon: Icons.attach_file_outlined,
+                  color: Color(0xFFF97316),
+                  size: 38,
+                  iconSize: 20,
+                  borderRadius: 11,
+                ),
+                title: Text(
+                  'Seleccionar archivo PDF',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: p.titleColor,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, 'pdf'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -327,55 +371,90 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
     final sinResponder = total - respondidas;
     final enRevision = _marcadasParaRevisar.values.where((v) => v).length;
 
+    final p = SelectorHijosPalette.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        backgroundColor: p.cardBg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Row(
           children: [
-            Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF0288D1)),
-            SizedBox(width: 8),
-            Text('¿Entregar Examen?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            EstudianteIconBox(
+              icon: Icons.assignment_turned_in_outlined,
+              color: p.accent,
+              size: 36,
+              iconSize: 19,
+              borderRadius: 10,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '¿Entregar Examen?',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                  color: p.titleColor,
+                ),
+              ),
+            ),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Has respondido $respondidas de $total preguntas.'),
+            Text(
+              'Has respondido $respondidas de $total preguntas.',
+              style: TextStyle(color: p.titleColor, fontWeight: FontWeight.w600),
+            ),
             if (sinResponder > 0) ...[
               const SizedBox(height: 8),
               Text(
                 '⚠️ Tienes $sinResponder pregunta(s) sin responder.',
-                style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Color(0xFFF59E0B),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
             if (enRevision > 0) ...[
               const SizedBox(height: 6),
               Text(
                 '📌 Tienes $enRevision pregunta(s) marcadas para revisar.',
-                style: TextStyle(color: Colors.amber.shade800),
+                style: TextStyle(color: p.subtitleColor),
               ),
             ],
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Una vez entregado, no podrás modificar tus respuestas. ¿Deseas finalizar?',
-              style: TextStyle(fontSize: 13, color: Colors.grey),
+              style: TextStyle(fontSize: 13, color: p.subtitleColor),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Seguir respondiendo'),
+            child: Text(
+              'Seguir respondiendo',
+              style: TextStyle(color: p.subtitleColor),
+            ),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF10B981)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF10B981),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
             onPressed: () {
               Navigator.pop(ctx);
               _entregarExamen();
             },
-            child: const Text('Sí, Entregar Examen', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Sí, Entregar Examen',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -402,7 +481,7 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
 
     // Protección de salida accidental
     return PopScope(
@@ -412,115 +491,120 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('¿Salir del examen?'),
-            content: const Text(
+            backgroundColor: p.cardBg,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            title: Text(
+              '¿Salir del examen?',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: p.titleColor,
+              ),
+            ),
+            content: Text(
               'Tu examen sigue en curso y el tiempo continuará corriendo. Podrás volver a entrar mientras no expire el plazo.',
+              style: TextStyle(color: p.subtitleColor),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Quedarme'),
+                child: Text(
+                  'Quedarme',
+                  style: TextStyle(color: p.isDark ? p.accent : p.accentDark),
+                ),
               ),
               TextButton(
-                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFEF4444),
+                ),
                 onPressed: () {
                   Navigator.pop(ctx);
                   Navigator.pop(context);
                 },
-                child: const Text('Salir'),
+                child: const Text(
+                  'Salir',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
         );
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.evaluacionNombre, overflow: TextOverflow.ellipsis),
-          actions: [
-            if (!_cargando && !_examenFinalizado && _segundosRestantes != null) ...[
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: (_segundosRestantes! < 300)
-                      ? Colors.red.withValues(alpha: 0.15)
-                      : theme.colorScheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: (_segundosRestantes! < 300) ? Colors.red : theme.colorScheme.primary,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.timer_outlined,
-                      size: 16,
-                      color: (_segundosRestantes! < 300) ? Colors.red : theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      _formatearTiempo(_segundosRestantes!),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13,
-                        color: (_segundosRestantes! < 300) ? Colors.red : theme.colorScheme.primary,
+        backgroundColor: p.bgColor,
+        body: SubtleWavesBackdrop(
+          child: SafeArea(
+            child: Column(
+              children: [
+                PadreModuleTopBar(
+                  titulo: widget.evaluacionNombre,
+                  subtitulo: _examenFinalizado
+                      ? 'Resultado del examen'
+                      : 'Examen virtual en línea',
+                  onBack: () => Navigator.of(context).maybePop(),
+                  actions: [
+                    if (!_cargando &&
+                        !_examenFinalizado &&
+                        _segundosRestantes != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: EstudianteBadgePill(
+                          label: _formatearTiempo(_segundosRestantes!),
+                          icon: Icons.timer_outlined,
+                          color: _segundosRestantes! < 300
+                              ? const Color(0xFFEF4444)
+                              : p.accent,
+                          monospace: true,
+                        ),
                       ),
-                    ),
+                    if (!_cargando && !_examenFinalizado)
+                      IconButton(
+                        tooltip: 'Entregar examen',
+                        icon: const Icon(
+                          Icons.send_rounded,
+                          color: Color(0xFF10B981),
+                        ),
+                        onPressed: _enviandoEntrega ? null : _confirmarEntrega,
+                      ),
                   ],
                 ),
-              ),
-            ],
-            if (!_cargando && !_examenFinalizado)
-              IconButton(
-                tooltip: 'Entregar examen',
-                icon: const Icon(Icons.send_rounded, color: Color(0xFF10B981)),
-                onPressed: _enviandoEntrega ? null : _confirmarEntrega,
-              ),
-          ],
+                Expanded(child: _buildContenido(context)),
+              ],
+            ),
+          ),
         ),
-        body: _buildContenido(context),
       ),
     );
   }
 
   Widget _buildContenido(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+
     if (_cargando) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Cargando examen virtual...', style: TextStyle(fontWeight: FontWeight.w600)),
+            CircularProgressIndicator(color: p.accent),
+            const SizedBox(height: 16),
+            Text(
+              'Cargando examen virtual...',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: p.titleColor,
+              ),
+            ),
           ],
         ),
       );
     }
 
     if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline_rounded, color: Colors.red, size: 52),
-              const SizedBox(height: 16),
-              Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton.icon(
-                onPressed: _iniciarExamen,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Intentar de nuevo'),
-              ),
-            ],
-          ),
-        ),
+      return SelectorHijosStateCard(
+        icon: Icons.error_outline_rounded,
+        mensaje: _error!,
+        onRetry: _iniciarExamen,
       );
     }
 
@@ -530,7 +614,10 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
 
     final preguntas = _datosExamen?.preguntas ?? [];
     if (preguntas.isEmpty) {
-      return const Center(child: Text('No hay preguntas configuradas en este examen.'));
+      return const SelectorHijosStateCard(
+        icon: Icons.quiz_outlined,
+        mensaje: 'No hay preguntas configuradas en este examen.',
+      );
     }
 
     final preguntaActual = preguntas[_indicePregunta];
@@ -539,149 +626,217 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
     return Column(
       children: [
         // ── BARRA SUPERIOR: Autosave + Preguntas chips ──
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-          color: Theme.of(context).cardColor,
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Pregunta ${_indicePregunta + 1} de ${preguntas.length}',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                  ),
-                  Row(
-                    children: [
-                      if (_guardandoAutosave) ...[
-                        const SizedBox(
-                          width: 12,
-                          height: 12,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        const SizedBox(width: 6),
-                        const Text('Guardando...', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                      ] else ...[
-                        const Icon(Icons.check_circle, size: 14, color: Colors.green),
-                        const SizedBox(width: 4),
-                        const Text('Guardado', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                      ],
-                    ],
-                  ),
-                ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            decoration: BoxDecoration(
+              color: p.cardBg,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: p.isDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : p.accent.withValues(alpha: 0.14),
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 38,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: preguntas.length,
-                  itemBuilder: (context, i) {
-                    final p = preguntas[i];
-                    final activa = i == _indicePregunta;
-                    final respondida = _estaRespondida(p.id);
-                    final marcada = _marcadasParaRevisar[p.id] ?? false;
-
-                    Color bg = Theme.of(context).colorScheme.surfaceContainerHighest;
-                    Color fg = Theme.of(context).colorScheme.onSurface;
-
-                    if (activa) {
-                      bg = const Color(0xFF0288D1);
-                      fg = Colors.white;
-                    } else if (marcada) {
-                      bg = Colors.amber.shade200;
-                      fg = Colors.amber.shade900;
-                    } else if (respondida) {
-                      bg = const Color(0xFF10B981).withValues(alpha: 0.2);
-                      fg = const Color(0xFF10B981);
-                    }
-
-                    return GestureDetector(
-                      onTap: () => setState(() => _indicePregunta = i),
-                      child: Container(
-                        width: 38,
-                        margin: const EdgeInsets.only(right: 8),
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(10),
-                          border: activa
-                              ? Border.all(color: const Color(0xFF0288D1), width: 2)
-                              : null,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '${i + 1}',
-                          style: TextStyle(fontWeight: FontWeight.w800, color: fg, fontSize: 13),
-                        ),
-                      ),
-                    );
-                  },
+              boxShadow: [
+                BoxShadow(
+                  color: p.isDark
+                      ? Colors.black.withValues(alpha: 0.30)
+                      : p.accent.withValues(alpha: 0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
-              ),
-            ],
+              ],
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Pregunta ${_indicePregunta + 1} de ${preguntas.length}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                        color: p.titleColor,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        if (_guardandoAutosave) ...[
+                          SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: p.accent,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Guardando...',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: p.subtitleColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ] else ...[
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            size: 14,
+                            color: Color(0xFF10B981),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Guardado',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: p.subtitleColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 38,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: preguntas.length,
+                    itemBuilder: (context, i) {
+                      final preg = preguntas[i];
+                      final activa = i == _indicePregunta;
+                      final respondida = _estaRespondida(preg.id);
+                      final marcada = _marcadasParaRevisar[preg.id] ?? false;
+
+                      Color bg = p.bgColor;
+                      Color fg = p.subtitleColor;
+                      Color border = p.isDark
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : p.accent.withValues(alpha: 0.18);
+
+                      if (activa) {
+                        bg = p.accent;
+                        fg = p.isDark ? Colors.black : Colors.white;
+                        border = p.accent;
+                      } else if (marcada) {
+                        const amber = Color(0xFFF59E0B);
+                        bg = amber.withValues(alpha: p.isDark ? 0.22 : 0.16);
+                        fg = p.isDark
+                            ? Color.lerp(amber, Colors.white, 0.28)!
+                            : Color.lerp(amber, Colors.black, 0.22)!;
+                        border = amber.withValues(alpha: 0.45);
+                      } else if (respondida) {
+                        const green = Color(0xFF10B981);
+                        bg = green.withValues(alpha: p.isDark ? 0.20 : 0.14);
+                        fg = p.isDark
+                            ? Color.lerp(green, Colors.white, 0.28)!
+                            : Color.lerp(green, Colors.black, 0.18)!;
+                        border = green.withValues(alpha: 0.40);
+                      }
+
+                      return GestureDetector(
+                        onTap: () => setState(() => _indicePregunta = i),
+                        child: Container(
+                          width: 38,
+                          margin: const EdgeInsets.only(right: 8),
+                          decoration: BoxDecoration(
+                            color: bg,
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: border,
+                              width: activa ? 1.8 : 1.0,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            '${i + 1}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: fg,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const Divider(height: 1),
 
         // ── TARJETA DE PREGUNTA ──
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Color(preguntaActual.tipo.colorHex).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(20),
+              EstudianteSurfaceCard(
+                padding: const EdgeInsets.all(18),
+                borderRadius: 20,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: EstudianteBadgePill(
+                            label: preguntaActual.tipo.label,
+                            color: Color(preguntaActual.tipo.colorHex),
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            EstudianteBadgePill(
+                              label:
+                                  '${preguntaActual.puntos.toStringAsFixed(0)} pts',
+                              color: const Color(0xFFF59E0B),
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              tooltip: esMarcada
+                                  ? 'Desmarcar revisión'
+                                  : 'Marcar para revisar',
+                              icon: Icon(
+                                esMarcada
+                                    ? Icons.bookmark_rounded
+                                    : Icons.bookmark_border_rounded,
+                                color: esMarcada
+                                    ? const Color(0xFFF59E0B)
+                                    : p.subtitleColor,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _marcadasParaRevisar[preguntaActual.id] =
+                                      !esMarcada;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      preguntaActual.tipo.label,
+                    const SizedBox(height: 12),
+                    Text(
+                      preguntaActual.pregunta,
                       style: TextStyle(
-                        fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: Color(preguntaActual.tipo.colorHex),
+                        fontSize: 17.5,
+                        height: 1.35,
+                        color: p.titleColor,
                       ),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          '${preguntaActual.puntos.toStringAsFixed(0)} pts',
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Colors.amber),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: esMarcada ? 'Desmarcar revisión' : 'Marcar para revisar',
-                        icon: Icon(
-                          esMarcada ? Icons.bookmark : Icons.bookmark_border,
-                          color: esMarcada ? Colors.amber : Colors.grey,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _marcadasParaRevisar[preguntaActual.id] = !esMarcada;
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 14),
-              Text(
-                preguntaActual.pregunta,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, height: 1.3),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 4),
 
               // Respuestas según tipo
               _buildSelectorRespuesta(context, preguntaActual),
@@ -691,35 +846,93 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
 
         // ── BARRA INFERIOR DE NAVEGACIÓN ──
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            border: Border(top: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.2))),
+            color: p.cardBg,
+            border: Border(
+              top: BorderSide(
+                color: p.isDark
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : p.accent.withValues(alpha: 0.14),
+              ),
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: p.titleColor,
+                  side: BorderSide(
+                    color: p.isDark
+                        ? Colors.white.withValues(alpha: 0.18)
+                        : p.accent.withValues(alpha: 0.25),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
                 onPressed: _indicePregunta > 0
                     ? () => setState(() => _indicePregunta--)
                     : null,
-                icon: const Icon(Icons.arrow_back, size: 16),
-                label: const Text('Anterior'),
+                icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                label: const Text(
+                  'Anterior',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
               if (_indicePregunta < preguntas.length - 1)
                 FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.accent,
+                    foregroundColor: p.isDark ? Colors.black : Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 11,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                   onPressed: () => setState(() => _indicePregunta++),
-                  icon: const Icon(Icons.arrow_forward, size: 16),
-                  label: const Text('Siguiente'),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                  label: const Text(
+                    'Siguiente',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 )
               else
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF10B981)),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 11,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                   onPressed: _enviandoEntrega ? null : _confirmarEntrega,
                   icon: _enviandoEntrega
-                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.check, size: 16),
-                  label: const Text('Finalizar Examen'),
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_rounded, size: 16),
+                  label: const Text(
+                    'Finalizar Examen',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
             ],
           ),
@@ -728,7 +941,15 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
     );
   }
 
-  Widget _buildSelectorRespuesta(BuildContext context, PreguntaExamen pregunta) {
+  Widget _buildSelectorRespuesta(
+    BuildContext context,
+    PreguntaExamen pregunta,
+  ) {
+    final p = SelectorHijosPalette.of(context);
+    final fieldBorder = p.isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : p.accent.withValues(alpha: 0.18);
+
     switch (pregunta.tipo) {
       case TipoPreguntaExamen.opcionMultiple:
         return Column(
@@ -737,45 +958,52 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
             final seleccionada = _respuestasOpcion[pregunta.id] == idx;
             final letra = String.fromCharCode(65 + idx); // A, B, C, D...
 
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: seleccionada
-                    ? const Color(0xFF0288D1).withValues(alpha: 0.12)
-                    : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: seleccionada ? const Color(0xFF0288D1) : Theme.of(context).dividerColor.withValues(alpha: 0.3),
-                  width: seleccionada ? 2 : 1,
-                ),
-              ),
-              child: ListTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                onTap: () => _guardarOpcion(pregunta.id, idx),
-                leading: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: seleccionada ? const Color(0xFF0288D1) : Colors.grey.shade300,
-                  child: Text(
-                    letra,
-                    style: TextStyle(
-                      color: seleccionada ? Colors.white : Colors.black87,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+            return EstudianteSurfaceCard(
+              highlighted: seleccionada,
+              accentOverride: p.accent,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              margin: const EdgeInsets.only(bottom: 10),
+              borderRadius: 16,
+              onTap: () => _guardarOpcion(pregunta.id, idx),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: seleccionada
+                        ? p.accent
+                        : p.accent.withValues(alpha: p.isDark ? 0.16 : 0.12),
+                    child: Text(
+                      letra,
+                      style: TextStyle(
+                        color: seleccionada
+                            ? (p.isDark ? Colors.black : Colors.white)
+                            : (p.isDark ? p.accent : p.accentDark),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
-                ),
-                title: Text(
-                  opcionTexto,
-                  style: TextStyle(
-                    fontWeight: seleccionada ? FontWeight.w800 : FontWeight.w500,
-                    fontSize: 15,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      opcionTexto,
+                      style: TextStyle(
+                        fontWeight:
+                            seleccionada ? FontWeight.w800 : FontWeight.w600,
+                        fontSize: 14.5,
+                        color: p.titleColor,
+                      ),
+                    ),
                   ),
-                ),
-                trailing: Icon(
-                  seleccionada ? Icons.radio_button_checked : Icons.radio_button_off,
-                  color: seleccionada ? const Color(0xFF0288D1) : Colors.grey,
-                  size: 22,
-                ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    seleccionada
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    color: seleccionada ? p.accent : p.subtitleColor,
+                    size: 22,
+                  ),
+                ],
               ),
             );
           }),
@@ -788,13 +1016,13 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
             Expanded(
               child: _BotonVerdaderoFalso(
                 label: 'Verdadero',
-                icono: Icons.check_circle_outline,
+                icono: Icons.check_circle_outline_rounded,
                 color: const Color(0xFF10B981),
                 seleccionado: sel == 0,
                 onTap: () => _guardarOpcion(pregunta.id, 0),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             Expanded(
               child: _BotonVerdaderoFalso(
                 label: 'Falso',
@@ -816,10 +1044,24 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
         return TextField(
           controller: controller,
           onChanged: (txt) => _guardarTextoDebounced(pregunta.id, txt),
+          style: TextStyle(color: p.titleColor, fontSize: 14.5),
           decoration: InputDecoration(
             hintText: 'Escribe tu respuesta corta...',
+            hintStyle: TextStyle(color: p.subtitleColor.withValues(alpha: 0.7)),
             filled: true,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            fillColor: p.cardBg,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: fieldBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: fieldBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: p.accent, width: 1.5),
+            ),
           ),
         );
 
@@ -839,45 +1081,103 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
               minLines: 4,
               maxLines: 8,
               onChanged: (txt) => _guardarTextoDebounced(pregunta.id, txt),
+              style: TextStyle(color: p.titleColor, fontSize: 14.5),
               decoration: InputDecoration(
                 hintText: 'Explica o desarrolla tu respuesta detalladamente...',
+                hintStyle:
+                    TextStyle(color: p.subtitleColor.withValues(alpha: 0.7)),
                 filled: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                fillColor: p.cardBg,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: fieldBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: fieldBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: p.accent, width: 1.5),
+                ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
             // Adjunto opcional o requerido
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 OutlinedButton.icon(
-                  onPressed: _subiendoArchivo ? null : () => _adjuntarArchivo(pregunta.id),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: p.isDark ? p.accent : p.accentDark,
+                    side: BorderSide(
+                      color: p.accent.withValues(alpha: p.isDark ? 0.35 : 0.28),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: _subiendoArchivo
+                      ? null
+                      : () => _adjuntarArchivo(pregunta.id),
                   icon: _subiendoArchivo
-                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.attach_file),
-                  label: Text(archivoUrl != null ? 'Cambiar archivo adjunto' : 'Adjuntar foto o archivo'),
+                      ? SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: p.accent,
+                          ),
+                        )
+                      : const Icon(Icons.attach_file_rounded, size: 18),
+                  label: Text(
+                    archivoUrl != null
+                        ? 'Cambiar archivo adjunto'
+                        : 'Adjuntar foto o archivo',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
-                if (pregunta.requiereArchivo) ...[
-                  const SizedBox(width: 8),
-                  const Text('*(Requerido)', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
-                ],
+                if (pregunta.requiereArchivo)
+                  const Text(
+                    '*(Requerido)',
+                    style: TextStyle(
+                      color: Color(0xFFEF4444),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
               ],
             ),
             if (archivoUrl != null) ...[
               const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+              EstudianteSurfaceCard(
+                highlighted: true,
+                accentOverride: const Color(0xFF10B981),
+                margin: EdgeInsets.zero,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle, color: Colors.green, size: 18),
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: Color(0xFF10B981),
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text('Archivo adjuntado con éxito', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    Expanded(
+                      child: Text(
+                        'Archivo adjuntado con éxito',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          color: p.titleColor,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -889,73 +1189,127 @@ class _RendirExamenScreenState extends State<RendirExamenScreen> {
   }
 
   Widget _buildVistaExamenFinalizado(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     final intento = _intentoFinalizado;
     final evaluacion = _datosExamen;
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.task_alt_rounded, color: Color(0xFF10B981), size: 48),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              '¡Examen Finalizado!',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Has completado tu entrega de ${widget.evaluacionNombre}.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Colors.grey),
-            ),
-            const SizedBox(height: 24),
-
-            if (intento?.puntajeObtenido != null) ...[
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: EstudianteSurfaceCard(
+          highlighted: true,
+          accentOverride: const Color(0xFF10B981),
+          borderRadius: 24,
+          padding: const EdgeInsets.all(24),
+          margin: EdgeInsets.zero,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Container(
-                padding: const EdgeInsets.all(18),
+                width: 80,
+                height: 80,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.3)),
+                  color: const Color(0xFF10B981).withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
                 ),
-                child: Column(
-                  children: [
-                    const Text('Puntaje obtenido:', style: TextStyle(fontSize: 13, color: Colors.grey)),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${intento!.puntajeObtenido!.toStringAsFixed(1)} / ${(evaluacion?.puntajeMaximo ?? 100).toStringAsFixed(0)}',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 28, color: Color(0xFF10B981)),
-                    ),
-                    if (!intento.calificadoCompleto) ...[
-                      const SizedBox(height: 6),
-                      const Text(
-                        'ℹ️ El docente revisará las preguntas de desarrollo para el puntaje final.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: Colors.orange, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ],
+                child: const Icon(
+                  Icons.task_alt_rounded,
+                  color: Color(0xFF10B981),
+                  size: 46,
                 ),
               ),
-              const SizedBox(height: 24),
-            ],
+              const SizedBox(height: 18),
+              Text(
+                '¡Examen Finalizado!',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 22,
+                  color: p.titleColor,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Has completado tu entrega de ${widget.evaluacionNombre}.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: p.subtitleColor),
+              ),
+              const SizedBox(height: 22),
 
-            FilledButton.icon(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('Volver a Mis Tareas'),
-            ),
-          ],
+              if (intento?.puntajeObtenido != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: p.bgColor,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.28),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        'Puntaje obtenido',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: p.subtitleColor,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${intento!.puntajeObtenido!.toStringAsFixed(1)} / ${(evaluacion?.puntajeMaximo ?? 100).toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 28,
+                          color: Color(0xFF10B981),
+                        ),
+                      ),
+                      if (!intento.calificadoCompleto) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'El docente revisará las preguntas de desarrollo para el puntaje final.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: p.isDark
+                                ? Color.lerp(
+                                    const Color(0xFFF59E0B),
+                                    Colors.white,
+                                    0.25,
+                                  )
+                                : const Color(0xFFB45309),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+              ],
+
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.accent,
+                    foregroundColor: p.isDark ? Colors.black : Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: const Text(
+                    'Volver a Mis Tareas',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -979,32 +1333,46 @@ class _BotonVerdaderoFalso extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     return Material(
-      color: seleccionado ? color.withValues(alpha: 0.15) : Theme.of(context).cardColor,
-      borderRadius: BorderRadius.circular(16),
+      color: seleccionado
+          ? Color.alphaBlend(
+              color.withValues(alpha: p.isDark ? 0.16 : 0.10),
+              p.cardBg,
+            )
+          : p.cardBg,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: seleccionado ? color : Theme.of(context).dividerColor.withValues(alpha: 0.3),
+              color: seleccionado
+                  ? color
+                  : (p.isDark
+                      ? Colors.white.withValues(alpha: 0.14)
+                      : p.accent.withValues(alpha: 0.14)),
               width: seleccionado ? 2 : 1,
             ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icono, color: seleccionado ? color : Colors.grey, size: 32),
+              Icon(
+                icono,
+                color: seleccionado ? color : p.subtitleColor,
+                size: 32,
+              ),
               const SizedBox(height: 8),
               Text(
                 label,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
-                  color: seleccionado ? color : null,
+                  color: seleccionado ? color : p.titleColor,
                 ),
               ),
             ],

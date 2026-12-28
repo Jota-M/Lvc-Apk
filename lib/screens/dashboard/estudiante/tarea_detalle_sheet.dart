@@ -1,9 +1,10 @@
-import '../../../services/estudiante_service.dart';
 import 'package:flutter/material.dart';
 import '../../../models/tarea.dart';
-import 'pdf_viewer_screen.dart';
+import '../../../services/estudiante_service.dart';
 import 'image_viewer_screen.dart';
+import 'pdf_viewer_screen.dart';
 import 'rendir_examen_screen.dart';
+import 'widgets/estudiante_module_ui.dart';
 
 const Map<String, Color> _dimColores = {
   'SER': Color(0xFF10B981),
@@ -12,7 +13,10 @@ const Map<String, Color> _dimColores = {
   'AUT': Color(0xFF8B5CF6),
 };
 
-Future<bool?> mostrarDetalleTarea(BuildContext context, TareaEstudiante tarea) {
+Future<bool?> mostrarDetalleTarea(
+  BuildContext context,
+  TareaEstudiante tarea,
+) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -25,11 +29,10 @@ class _TareaDetalleSheet extends StatelessWidget {
   const _TareaDetalleSheet({required this.tarea});
   final TareaEstudiante tarea;
 
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = _dimColores[tarea.dimensionCodigo] ?? Colors.blueGrey;
+    final p = SelectorHijosPalette.of(context);
+    final color = _dimColores[tarea.dimensionCodigo] ?? p.accent;
     final tieneCalificacion = tarea.puntajeObtenido != null;
 
     return DraggableScrollableSheet(
@@ -40,8 +43,14 @@ class _TareaDetalleSheet extends StatelessWidget {
       builder: (context, scrollController) {
         return Container(
           decoration: BoxDecoration(
-            color: theme.scaffoldBackgroundColor,
+            color: p.bgColor,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+              top: BorderSide(
+                color: p.accent.withValues(alpha: p.isDark ? 0.22 : 0.14),
+                width: 1.2,
+              ),
+            ),
           ),
           child: ListView(
             controller: scrollController,
@@ -49,78 +58,125 @@ class _TareaDetalleSheet extends StatelessWidget {
             children: [
               Center(
                 child: Container(
-                  width: 40,
+                  width: 42,
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 18),
-                  decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(4)),
+                  decoration: BoxDecoration(
+                    color: p.subtitleColor.withValues(alpha: 0.30),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               ),
 
               // ── Materia + dimensión ──
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
-                    child: Text(tarea.materiaNombre, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: color)),
+                  EstudianteBadgePill(
+                    label: tarea.materiaNombre,
+                    color: color,
                   ),
-                  const SizedBox(width: 8),
-                  Text(tarea.dimensionNombre, style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
-                  if (tarea.tipo != null) ...[
-                    const SizedBox(width: 8),
-                    Text('· ${tarea.tipo}', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500)),
-                  ],
+                  EstudianteBadgePill(
+                    label: tarea.dimensionNombre,
+                    color: p.subtitleColor,
+                  ),
+                  if (tarea.tipo != null && tarea.tipo!.trim().isNotEmpty)
+                    Text(
+                      '· ${tarea.tipo}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: p.subtitleColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
 
               // ── Título ──
-              Text(tarea.evaluacionNombre, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+              Text(
+                tarea.evaluacionNombre,
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 20,
+                  color: p.titleColor,
+                  letterSpacing: -0.3,
+                  height: 1.2,
+                ),
+              ),
               const SizedBox(height: 4),
               Text(
                 'Vale ${tarea.puntajeMaximo.toStringAsFixed(0)} pts'
-                    '${tarea.pesoEnDimension != null ? ' · ${tarea.pesoEnDimension!.toStringAsFixed(0)}% de ${tarea.dimensionNombre}' : ''}',
-                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                '${tarea.pesoEnDimension != null ? ' · ${tarea.pesoEnDimension!.toStringAsFixed(0)}% de ${tarea.dimensionNombre}' : ''}',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: p.subtitleColor,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
 
               if (tarea.esVirtual) ...[
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0288D1).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF0288D1).withValues(alpha: 0.25)),
-                  ),
+                EstudianteSurfaceCard(
+                  highlighted: true,
+                  accentOverride: p.accent,
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.all(15),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.computer_rounded, color: Color(0xFF0288D1), size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'Examen Virtual en Línea',
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: Color(0xFF0288D1)),
+                          EstudianteIconBox(
+                            icon: Icons.computer_rounded,
+                            color: p.accent,
+                            size: 38,
+                            iconSize: 20,
+                            borderRadius: 11,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Examen Virtual en Línea',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.5,
+                                    color: p.isDark ? p.accent : p.accentDark,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  tarea.duracionMinutos != null
+                                      ? 'Duración: ${tarea.duracionMinutos} minutos desde que inicias.'
+                                      : 'Sin límite de tiempo configurado.',
+                                  style: TextStyle(
+                                    fontSize: 12.2,
+                                    color: p.subtitleColor,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        tarea.duracionMinutos != null
-                            ? '⏱️ Duración: ${tarea.duracionMinutos} minutos desde que inicias.'
-                            : '⏱️ Sin límite de tiempo configurado.',
-                        style: TextStyle(fontSize: 12.5, color: theme.colorScheme.onSurface.withValues(alpha: 0.75)),
-                      ),
                       if (tarea.estadoCalculado != EstadoTarea.entregado) ...[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 13),
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF0288D1),
-                              padding: const EdgeInsets.symmetric(vertical: 11),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              backgroundColor: p.accent,
+                              foregroundColor:
+                                  p.isDark ? Colors.black : Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                             onPressed: () {
                               Navigator.pop(context);
@@ -136,7 +192,10 @@ class _TareaDetalleSheet extends StatelessWidget {
                             icon: const Icon(Icons.play_arrow_rounded),
                             label: const Text(
                               'Comenzar Examen Virtual',
-                              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                              ),
                             ),
                           ),
                         ),
@@ -146,75 +205,159 @@ class _TareaDetalleSheet extends StatelessWidget {
                 ),
               ],
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
 
               // ── Fechas ──
               _SeccionFechas(tarea: tarea),
 
-              if (tarea.descripcion != null && tarea.descripcion!.trim().isNotEmpty) ...[
-                const SizedBox(height: 18),
-                const _SeccionTitulo('Descripción'),
-                const SizedBox(height: 6),
-                Text(tarea.descripcion!, style: const TextStyle(fontSize: 14, height: 1.4)),
+              if (tarea.descripcion != null &&
+                  tarea.descripcion!.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                EstudianteSurfaceCard(
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _SeccionTitulo('Descripción'),
+                      const SizedBox(height: 6),
+                      Text(
+                        tarea.descripcion!,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.45,
+                          color: p.titleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
 
-              if (tarea.instrucciones != null && tarea.instrucciones!.trim().isNotEmpty) ...[
-                const SizedBox(height: 18),
-                const _SeccionTitulo('Instrucciones'),
-                const SizedBox(height: 6),
-                Text(tarea.instrucciones!, style: const TextStyle(fontSize: 14, height: 1.4)),
+              if (tarea.instrucciones != null &&
+                  tarea.instrucciones!.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                EstudianteSurfaceCard(
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _SeccionTitulo('Instrucciones'),
+                      const SizedBox(height: 6),
+                      Text(
+                        tarea.instrucciones!,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.45,
+                          color: p.titleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
 
               if (tarea.fotoUrl != null || tarea.pdfUrl != null) ...[
-                const SizedBox(height: 18),
-                const _SeccionTitulo('Adjuntos'),
-                const SizedBox(height: 8),
-                if (tarea.fotoUrl != null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ImageViewerScreen(url: tarea.fotoUrl!, titulo: tarea.evaluacionNombre),
+                const SizedBox(height: 12),
+                EstudianteSurfaceCard(
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _SeccionTitulo('Adjuntos'),
+                      const SizedBox(height: 10),
+                      if (tarea.fotoUrl != null) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: GestureDetector(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ImageViewerScreen(
+                                  url: tarea.fotoUrl!,
+                                  titulo: tarea.evaluacionNombre,
+                                ),
+                              ),
+                            ),
+                            child: Image.network(
+                              tarea.fotoUrl!,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              height: 180,
+                              errorBuilder: (_, _, _) => Container(
+                                height: 100,
+                                color: p.bgColor,
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  color: p.subtitleColor,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                      child: Image.network(
-                        tarea.fotoUrl!,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        height: 180,
-                        errorBuilder: (_, _, _) => Container(
-                          height: 100,
-                          color: Colors.grey.shade200,
-                          alignment: Alignment.center,
-                          child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
+                        const SizedBox(height: 10),
+                      ],
+                      if (tarea.pdfUrl != null)
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor:
+                                  p.isDark ? p.accent : p.accentDark,
+                              side: BorderSide(
+                                color: p.accent
+                                    .withValues(alpha: p.isDark ? 0.35 : 0.28),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => PdfViewerScreen(
+                                  url: tarea.pdfUrl!,
+                                  titulo: tarea.evaluacionNombre,
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.picture_as_pdf_outlined,
+                              size: 18,
+                            ),
+                            label: const Text(
+                              'Ver PDF adjunto',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                ],
-                if (tarea.pdfUrl != null)
-                  OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => PdfViewerScreen(url: tarea.pdfUrl!, titulo: tarea.evaluacionNombre),
-                      ),
-                    ),
-                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                    label: const Text('Ver PDF'),
-                  ),
+                ),
               ],
 
-              const SizedBox(height: 18),
-              if (tarea.dimensionCodigo == 'AUT' || tarea.dimensionCodigo == 'AUTO') ...[
-                const _SeccionTitulo('Autoevaluación'),
+              const SizedBox(height: 16),
+              if (tarea.dimensionCodigo == 'AUT' ||
+                  tarea.dimensionCodigo == 'AUTO') ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 2),
+                  child: _SeccionTitulo('Autoevaluación'),
+                ),
                 const SizedBox(height: 8),
                 _AutoevaluacionForm(tarea: tarea),
               ] else ...[
-                const _SeccionTitulo('Calificación'),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 2),
+                  child: _SeccionTitulo('Calificación'),
+                ),
                 const SizedBox(height: 8),
-                _CalificacionBox(tarea: tarea, tiene: tieneCalificacion, color: color),
+                _CalificacionBox(
+                  tarea: tarea,
+                  tiene: tieneCalificacion,
+                  color: color,
+                ),
               ],
             ],
           ),
@@ -229,10 +372,18 @@ class _SeccionTitulo extends StatelessWidget {
   final String texto;
 
   @override
-  Widget build(BuildContext context) => Text(
-    texto,
-    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.grey.shade500, letterSpacing: 0.3),
-  );
+  Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+    return Text(
+      texto.toUpperCase(),
+      style: TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w800,
+        color: p.subtitleColor,
+        letterSpacing: 0.4,
+      ),
+    );
+  }
 }
 
 class _SeccionFechas extends StatelessWidget {
@@ -250,94 +401,189 @@ class _SeccionFechas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
     final items = <(IconData, String, String)>[
-      if (tarea.fechaEvaluacion != null) (Icons.event_outlined, 'Fecha de evaluación', _fmt(tarea.fechaEvaluacion!)),
-      if (tarea.fechaLimite != null) (Icons.timer_outlined, 'Fecha límite de entrega', _fmt(tarea.fechaLimite!)),
+      if (tarea.fechaEvaluacion != null)
+        (
+          Icons.event_outlined,
+          'Fecha de evaluación',
+          _fmt(tarea.fechaEvaluacion!),
+        ),
+      if (tarea.fechaLimite != null)
+        (
+          Icons.timer_outlined,
+          'Fecha límite de entrega',
+          _fmt(tarea.fechaLimite!),
+        ),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      children: items.map((i) {
-        final (icon, label, valor) = i;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Row(
-            children: [
-              Icon(icon, size: 15, color: Colors.grey.shade500),
-              const SizedBox(width: 8),
-              Text('$label: ', style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600)),
-              Text(valor, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-            ],
-          ),
-        );
-      }).toList(),
+    return EstudianteSurfaceCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  items[i].$1,
+                  size: 16,
+                  color: p.isDark ? p.accent : p.accentDark,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    items[i].$2,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: p.subtitleColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  items[i].$3,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.titleColor,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
 
 class _CalificacionBox extends StatelessWidget {
-  const _CalificacionBox({required this.tarea, required this.tiene, required this.color});
+  const _CalificacionBox({
+    required this.tarea,
+    required this.tiene,
+    required this.color,
+  });
+
   final TareaEstudiante tarea;
   final bool tiene;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+
     if (tarea.estaAusente) {
-      return _box(
-        color: const Color(0xFF6B7280),
-        child: const Text('Marcado como ausente en esta evaluación.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+      return EstudianteSurfaceCard(
+        highlighted: true,
+        accentOverride: const Color(0xFF6B7280),
+        margin: EdgeInsets.zero,
+        child: Row(
+          children: [
+            const EstudianteIconBox(
+              icon: Icons.person_off_rounded,
+              color: Color(0xFF6B7280),
+              size: 38,
+              iconSize: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Marcado como ausente en esta evaluación.',
+                style: TextStyle(
+                  fontSize: 13.2,
+                  fontWeight: FontWeight.w700,
+                  color: p.titleColor,
+                ),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
     if (!tiene) {
-      return _box(
-        color: const Color(0xFFF59E0B),
-        child: const Text('Todavía no fue calificada por el docente.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+      return EstudianteSurfaceCard(
+        highlighted: true,
+        accentOverride: const Color(0xFFF59E0B),
+        margin: EdgeInsets.zero,
+        child: Row(
+          children: [
+            const EstudianteIconBox(
+              icon: Icons.schedule_rounded,
+              color: Color(0xFFF59E0B),
+              size: 38,
+              iconSize: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Todavía no fue calificada por el docente.',
+                style: TextStyle(
+                  fontSize: 13.2,
+                  fontWeight: FontWeight.w700,
+                  color: p.titleColor,
+                ),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
-    return _box(
-      color: color,
+    return EstudianteSurfaceCard(
+      highlighted: true,
+      accentOverride: color,
+      margin: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
                 '${tarea.puntajeObtenido!.toStringAsFixed(1)} / ${tarea.puntajeMaximo.toStringAsFixed(0)}',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: color),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  color: color,
+                ),
               ),
               if (tarea.notaSobre100 != null) ...[
                 const SizedBox(width: 8),
-                Text('(${tarea.notaSobre100!.toStringAsFixed(0)}%)', style: TextStyle(fontSize: 13, color: Colors.grey.shade600)),
+                EstudianteBadgePill(
+                  label: '${tarea.notaSobre100!.toStringAsFixed(0)}%',
+                  color: color,
+                ),
               ],
             ],
           ),
-          if (tarea.observacionDocente != null && tarea.observacionDocente!.trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
+          if (tarea.observacionDocente != null &&
+              tarea.observacionDocente!.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
             Text(
               'Observación del docente:',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: p.subtitleColor,
+              ),
             ),
-            const SizedBox(height: 3),
-            Text(tarea.observacionDocente!, style: const TextStyle(fontSize: 13, height: 1.4)),
+            const SizedBox(height: 4),
+            Text(
+              tarea.observacionDocente!,
+              style: TextStyle(
+                fontSize: 13.2,
+                height: 1.45,
+                color: p.titleColor,
+              ),
+            ),
           ],
         ],
       ),
-    );
-  }
-
-  Widget _box({required Color color, required Widget child}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: child,
     );
   }
 }
@@ -396,7 +642,9 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
     if (_puntaje == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Por favor, selecciona un nivel de autoevaluación (1 al 5).'),
+          content: Text(
+            'Por favor, selecciona un nivel de autoevaluación (1 al 5).',
+          ),
           backgroundColor: Color(0xFFEF4444),
         ),
       );
@@ -451,69 +699,109 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
   @override
   Widget build(BuildContext context) {
     const primaryPurple = Color(0xFF8B5CF6);
-    final theme = Theme.of(context);
-    final esModoOscuro = theme.brightness == Brightness.dark;
+    final p = SelectorHijosPalette.of(context);
 
     final niveles = [
-      (5, '5 pts', 'Excelente', '🌟', const Color(0xFF10B981), 'Cumplí todas mis metas y demostré compromiso total.'),
-      (4, '4 pts', 'Muy bueno', '✨', const Color(0xFF3B82F6), 'Buen desempeño y dedicación constante.'),
-      (3, '3 pts', 'Aceptable', '👍', const Color(0xFFF59E0B), 'Cumplí con lo básico, con esfuerzo regular.'),
-      (2, '2 pts', 'En desarrollo', '⚠️', const Color(0xFFEA580C), 'Me costó cumplir varios objetivos.'),
-      (1, '1 pt', 'Necesito mejorar', '🛑', const Color(0xFFEF4444), 'Poca participación y compromiso personal.'),
+      (
+        5,
+        '5 pts',
+        'Excelente',
+        '🌟',
+        const Color(0xFF10B981),
+        'Cumplí todas mis metas y demostré compromiso total.',
+      ),
+      (
+        4,
+        '4 pts',
+        'Muy bueno',
+        '✨',
+        const Color(0xFF3B82F6),
+        'Buen desempeño y dedicación constante.',
+      ),
+      (
+        3,
+        '3 pts',
+        'Aceptable',
+        '👍',
+        const Color(0xFFF59E0B),
+        'Cumplí con lo básico, con esfuerzo regular.',
+      ),
+      (
+        2,
+        '2 pts',
+        'En desarrollo',
+        '⚠️',
+        const Color(0xFFEA580C),
+        'Me costó cumplir varios objetivos.',
+      ),
+      (
+        1,
+        '1 pt',
+        'Necesito mejorar',
+        '🛑',
+        const Color(0xFFEF4444),
+        'Poca participación y compromiso personal.',
+      ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Banner informativo
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: primaryPurple.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: primaryPurple.withValues(alpha: 0.25)),
-          ),
+        EstudianteSurfaceCard(
+          highlighted: true,
+          accentOverride: primaryPurple,
+          margin: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.psychology_outlined, color: primaryPurple, size: 22),
-                  const SizedBox(width: 8),
-                  const Expanded(
+                  const EstudianteIconBox(
+                    icon: Icons.psychology_outlined,
+                    color: primaryPurple,
+                    size: 36,
+                    iconSize: 20,
+                    borderRadius: 11,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
                     child: Text(
                       'Evaluación Formativa y Reflexiva',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: primaryPurple),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: p.isDark
+                            ? Color.lerp(primaryPurple, Colors.white, 0.25)
+                            : primaryPurple,
+                      ),
                     ),
                   ),
                   if (widget.tarea.puntajeObtenido != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: primaryPurple.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'Actual: ${widget.tarea.puntajeObtenido!.toStringAsFixed(0)}/5 pts',
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: primaryPurple),
-                      ),
+                    EstudianteBadgePill(
+                      label:
+                          'Actual: ${widget.tarea.puntajeObtenido!.toStringAsFixed(0)}/5 pts',
+                      color: primaryPurple,
                     ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 'La autoevaluación equivale al 5% de tu calificación trimestral (sobre 5 puntos según Ley 070). Selecciona tu desempeño honestamente y completa la reflexión.',
-                style: TextStyle(fontSize: 12, height: 1.35, color: esModoOscuro ? Colors.grey.shade300 : Colors.grey.shade700),
+                style: TextStyle(
+                  fontSize: 12.2,
+                  height: 1.4,
+                  color: p.subtitleColor,
+                ),
               ),
             ],
           ),
         ),
 
         const SizedBox(height: 16),
-        Text(
-          '1. SELECCIONA TU NIVEL (1 A 5 PUNTOS)',
-          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.grey.shade500, letterSpacing: 0.3),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 2),
+          child: _SeccionTitulo('1. Selecciona tu nivel (1 a 5 puntos)'),
         ),
         const SizedBox(height: 8),
 
@@ -524,77 +812,80 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: InkWell(
-              onTap: () => setState(() => _puntaje = pts),
-              borderRadius: BorderRadius.circular(12),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
+            child: Material(
+              color: isSelected
+                  ? Color.alphaBlend(
+                      colorNivel.withValues(alpha: p.isDark ? 0.16 : 0.08),
+                      p.cardBg,
+                    )
+                  : p.cardBg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
                   color: isSelected
-                      ? colorNivel.withValues(alpha: esModoOscuro ? 0.2 : 0.08)
-                      : (esModoOscuro ? Colors.grey.shade900 : Colors.grey.shade50),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isSelected ? colorNivel : (esModoOscuro ? Colors.grey.shade800 : Colors.grey.shade200),
-                    width: isSelected ? 2 : 1,
-                  ),
+                      ? colorNivel
+                      : (p.isDark
+                          ? Colors.white.withValues(alpha: 0.12)
+                          : p.accent.withValues(alpha: 0.12)),
+                  width: isSelected ? 1.8 : 1.0,
                 ),
-                child: Row(
-                  children: [
-                    Text(emoji, style: const TextStyle(fontSize: 20)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                titulo,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13.5,
-                                  color: isSelected ? colorNivel : null,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: colorNivel.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  badge,
+              ),
+              child: InkWell(
+                onTap: () => setState(() => _puntaje = pts),
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(emoji, style: const TextStyle(fontSize: 20)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  titulo,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
-                                    fontSize: 11,
-                                    color: colorNivel,
+                                    fontSize: 13.5,
+                                    color:
+                                        isSelected ? colorNivel : p.titleColor,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            desc,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: esModoOscuro ? Colors.grey.shade400 : Colors.grey.shade600,
-                              height: 1.25,
+                                EstudianteBadgePill(
+                                  label: badge,
+                                  color: colorNivel,
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 3),
+                            Text(
+                              desc,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: p.subtitleColor,
+                                height: 1.25,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Radio<int>(
-                      value: pts,
-                      groupValue: _puntaje,
-                      activeColor: colorNivel,
-                      onChanged: (val) => setState(() => _puntaje = val),
-                    ),
-                  ],
+                      Radio<int>(
+                        value: pts,
+                        groupValue: _puntaje,
+                        activeColor: colorNivel,
+                        onChanged: (val) => setState(() => _puntaje = val),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -602,9 +893,9 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
         }),
 
         const SizedBox(height: 14),
-        Text(
-          '2. PREGUNTAS DE REFLEXIÓN (OBLIGATORIAS)',
-          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.grey.shade500, letterSpacing: 0.3),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 2),
+          child: _SeccionTitulo('2. Preguntas de reflexión (obligatorias)'),
         ),
         const SizedBox(height: 10),
 
@@ -618,8 +909,10 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
 
         _campoPregunta(
           numero: '2',
-          pregunta: '¿Cuáles fueron mis mayores dificultades y cómo logré superarlas?',
-          hint: 'Dificultades con tareas, comprensión, estudio y qué hiciste...',
+          pregunta:
+              '¿Cuáles fueron mis mayores dificultades y cómo logré superarlas?',
+          hint:
+              'Dificultades con tareas, comprensión, estudio y qué hiciste...',
           controller: _dificultadesCtrl,
         ),
         const SizedBox(height: 10),
@@ -627,7 +920,8 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
         _campoPregunta(
           numero: '3',
           pregunta: '¿Qué metas o compromisos asumo para el próximo período?',
-          hint: 'Compromisos claros de mejora, hábitos de estudio, participación...',
+          hint:
+              'Compromisos claros de mejora, hábitos de estudio, participación...',
           controller: _metasCtrl,
         ),
 
@@ -641,15 +935,20 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
               backgroundColor: primaryPurple,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              elevation: 0,
             ),
             onPressed: _guardando ? null : _enviar,
             icon: _guardando
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
                 : const Icon(Icons.check_circle_outline_rounded, size: 20),
             label: Text(
@@ -658,7 +957,10 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
                   : (widget.tarea.puntajeObtenido != null
                       ? 'Actualizar mi Autoevaluación'
                       : 'Registrar mi Autoevaluación'),
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 14.5,
+              ),
             ),
           ),
         ),
@@ -672,6 +974,12 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
     required String hint,
     required TextEditingController controller,
   }) {
+    final p = SelectorHijosPalette.of(context);
+    const primaryPurple = Color(0xFF8B5CF6);
+    final borderColor = p.isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : p.accent.withValues(alpha: 0.16);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -679,23 +987,34 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 20,
-              height: 20,
+              width: 22,
+              height: 22,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
+                color: primaryPurple.withValues(alpha: p.isDark ? 0.22 : 0.14),
                 shape: BoxShape.circle,
               ),
               child: Text(
                 numero,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF8B5CF6)),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: p.isDark
+                      ? Color.lerp(primaryPurple, Colors.white, 0.28)
+                      : primaryPurple,
+                ),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 pregunta,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.3),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.8,
+                  height: 1.3,
+                  color: p.titleColor,
+                ),
               ),
             ),
           ],
@@ -705,22 +1024,30 @@ class _AutoevaluacionFormState extends State<_AutoevaluacionForm> {
           controller: controller,
           maxLines: 2,
           minLines: 2,
-          style: const TextStyle(fontSize: 13),
+          style: TextStyle(fontSize: 13.2, color: p.titleColor),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+            hintStyle: TextStyle(
+              fontSize: 12.2,
+              color: p.subtitleColor.withValues(alpha: 0.7),
+            ),
             filled: true,
-            fillColor: Theme.of(context).brightness == Brightness.dark
-                ? Colors.grey.shade900
-                : Colors.grey.shade100,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            fillColor: p.cardBg,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: borderColor),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: borderColor),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFF8B5CF6), width: 1.5),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: primaryPurple, width: 1.5),
             ),
           ),
         ),

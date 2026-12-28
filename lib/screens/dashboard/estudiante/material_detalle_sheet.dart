@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../models/materiales.dart';
 import '../../../services/estudiante_service.dart';
 import 'abrir_material_util.dart';
+import 'widgets/estudiante_module_ui.dart';
 
 Future<void> mostrarDetalleMaterial(
   BuildContext context,
@@ -52,12 +53,6 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
     }
   }
 
-  bool get _esPdf {
-    final mime = (widget.material.tipoMime ?? '').toLowerCase();
-    final url = widget.material.urlAbrir ?? '';
-    return mime.contains('pdf') || url.toLowerCase().endsWith('.pdf');
-  }
-
   Future<void> _abrir() async {
     final url = widget.material.urlAbrir;
     if (url == null) {
@@ -91,14 +86,14 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
     }
   }
 
-  Color get _color {
+  Color _color(Color fallback) {
     if (widget.material.tipoMaterialColor != null) {
       try {
         final h = widget.material.tipoMaterialColor!.replaceFirst('#', '');
         return Color(int.parse('FF$h', radix: 16));
       } catch (_) {}
     }
-    return const Color(0xFF3B82F6);
+    return fallback;
   }
 
   bool get _esImagen {
@@ -111,8 +106,9 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = SelectorHijosPalette.of(context);
     final material = widget.material;
+    final color = _color(p.accent);
 
     return DraggableScrollableSheet(
       initialChildSize: 0.65,
@@ -122,8 +118,14 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
       builder: (context, scrollController) {
         return Container(
           decoration: BoxDecoration(
-            color: theme.scaffoldBackgroundColor,
+            color: p.bgColor,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+              top: BorderSide(
+                color: p.accent.withValues(alpha: p.isDark ? 0.22 : 0.14),
+                width: 1.2,
+              ),
+            ),
           ),
           child: ListView(
             controller: scrollController,
@@ -131,30 +133,23 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
             children: [
               Center(
                 child: Container(
-                  width: 40,
+                  width: 42,
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 18),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade400,
+                    color: p.subtitleColor.withValues(alpha: 0.30),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
               ),
               Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: _color.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      _iconoTipo(material.tipoMaterialNombre),
-                      color: _color,
-                      size: 22,
-                    ),
+                  EstudianteIconBox(
+                    icon: _iconoTipo(material.tipoMaterialNombre),
+                    color: color,
+                    size: 46,
+                    iconSize: 23,
+                    borderRadius: 14,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -163,29 +158,36 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                       children: [
                         Text(
                           material.titulo,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 16,
+                            fontSize: 16.5,
+                            color: p.titleColor,
                           ),
                         ),
-                        if (material.tipoMaterialNombre != null)
+                        if (material.tipoMaterialNombre != null) ...[
+                          const SizedBox(height: 2),
                           Text(
                             material.tipoMaterialNombre!,
                             style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade600,
+                              fontSize: 12.2,
+                              color: p.subtitleColor,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ),
                   IconButton(
                     onPressed: _cargandoFavorito ? null : _toggleFavorito,
                     icon: _cargandoFavorito
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: p.accent,
+                            ),
                           )
                         : Icon(
                             _esFavorito
@@ -193,7 +195,7 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                                 : Icons.star_border_rounded,
                             color: _esFavorito
                                 ? const Color(0xFFF59E0B)
-                                : Colors.grey,
+                                : p.subtitleColor,
                           ),
                   ),
                 ],
@@ -209,7 +211,7 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                     tipoMime: material.tipoMime,
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                     child: Image.network(
                       material.urlAbrir!,
                       fit: BoxFit.cover,
@@ -217,33 +219,41 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                       height: 200,
                       errorBuilder: (_, _, _) => Container(
                         height: 120,
-                        color: Colors.grey.shade200,
+                        color: p.cardBg,
                         alignment: Alignment.center,
-                        child: const Icon(
+                        child: Icon(
                           Icons.broken_image_outlined,
-                          color: Colors.grey,
+                          color: p.subtitleColor,
                         ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
               ],
               if (material.descripcion != null &&
                   material.descripcion!.trim().isNotEmpty) ...[
-                Text(
-                  material.descripcion!,
-                  style: const TextStyle(fontSize: 14, height: 1.4),
+                EstudianteSurfaceCard(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(15),
+                  child: Text(
+                    material.descripcion!,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.45,
+                      color: p.titleColor,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 16),
               ],
               if (material.temas.isNotEmpty) ...[
                 Text(
-                  'Temas vinculados',
+                  'TEMAS VINCULADOS',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w800,
-                    color: Colors.grey.shade500,
+                    color: p.subtitleColor,
+                    letterSpacing: 0.4,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -253,12 +263,9 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                   children: material.temas
                       .where((t) => t.temaTitulo != null)
                       .map(
-                        (t) => Chip(
-                          label: Text(
-                            t.temaTitulo!,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                          visualDensity: VisualDensity.compact,
+                        (t) => EstudianteBadgePill(
+                          label: t.temaTitulo!,
+                          color: color,
                         ),
                       )
                       .toList(),
@@ -269,24 +276,32 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
                 children: [
                   Icon(
                     Icons.visibility_outlined,
-                    size: 14,
-                    color: Colors.grey.shade500,
+                    size: 15,
+                    color: p.subtitleColor,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Text(
                     '${material.contadorVistas} vistas',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 12.2,
+                      color: p.subtitleColor,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Icon(
-                    Icons.chat_bubble_outline,
-                    size: 14,
-                    color: Colors.grey.shade500,
+                    Icons.chat_bubble_outline_rounded,
+                    size: 14.5,
+                    color: p.subtitleColor,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Text(
                     '${material.totalComentarios} comentarios',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 12.2,
+                      color: p.subtitleColor,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -294,29 +309,38 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.accent,
+                    foregroundColor: p.isDark ? Colors.black : Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
                   onPressed: _abriendo ? null : _abrir,
                   icon: _abriendo
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: p.isDark ? Colors.black : Colors.white,
                           ),
                         )
                       : Icon(
                           _esImagen
-                              ? Icons.fullscreen
+                              ? Icons.fullscreen_rounded
                               : (material.requiereDescarga
-                                    ? Icons.download_outlined
-                                    : Icons.open_in_new),
+                                  ? Icons.download_rounded
+                                  : Icons.open_in_new_rounded),
                         ),
                   label: Text(
                     _esImagen
                         ? 'Ver en pantalla completa'
                         : (material.requiereDescarga
-                              ? 'Descargar'
-                              : 'Abrir material'),
+                            ? 'Descargar'
+                            : 'Abrir material'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -329,11 +353,12 @@ class _MaterialDetalleSheetState extends State<_MaterialDetalleSheet> {
 
   IconData _iconoTipo(String? tipo) {
     final t = (tipo ?? '').toLowerCase();
-    if (t.contains('video')) return Icons.play_circle_outline;
-    if (t.contains('pdf') || t.contains('documento'))
+    if (t.contains('video')) return Icons.play_circle_outline_rounded;
+    if (t.contains('pdf') || t.contains('documento')) {
       return Icons.picture_as_pdf_outlined;
+    }
     if (t.contains('imagen') || t.contains('foto')) return Icons.image_outlined;
-    if (t.contains('enlace') || t.contains('link')) return Icons.link;
+    if (t.contains('enlace') || t.contains('link')) return Icons.link_rounded;
     if (t.contains('audio')) return Icons.audiotrack_outlined;
     return Icons.insert_drive_file_outlined;
   }

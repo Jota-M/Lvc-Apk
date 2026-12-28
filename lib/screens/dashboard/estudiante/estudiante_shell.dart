@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import '../../../models/estudiante_perfil.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/estudiante_provider.dart';
 import '../../../widgets/carrusel_colegio.dart';
@@ -25,14 +26,15 @@ class EstudianteShell extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final perfilAsync = ref.watch(estudiantePerfilProvider);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight + 3),
         child: Column(
           children: [
-            // Franja de acento superior, igual a la del header web, Padre y Docente.
-            Container(height: 3, color: const Color(0xFF0288D1)),
+            // Franja de acento superior adaptada al tema (celeste / ámbar).
+            Container(height: 3, color: theme.colorScheme.primary),
             Expanded(
               child: AppBar(
                 titleSpacing: 12,
@@ -106,24 +108,30 @@ class EstudianteShell extends ConsumerWidget {
             crossAxisCount: 2,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 13,
-            mainAxisSpacing: 13,
-            childAspectRatio: 1.14,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 1.45,
             children: [
               ModuloCard(
                 icon: Icons.assignment_rounded,
                 label: 'Tareas',
                 subtitle: 'Revisa y entrega',
                 color: const Color(0xFFB25CE5),
+                badgeText: 'Actividades',
+                style: ModuloCardStyle.obsidian,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const TareasScreen()),
                 ),
               ),
               ModuloCard(
-                icon: Icons.star_rounded,
+                icon: Icons.grade_rounded,
                 label: 'Calificaciones',
                 subtitle: 'Notas y boletín',
-                color: const Color(0xFFF4B400),
+                color: isDark
+                    ? const Color(0xFFFACC15)
+                    : const Color(0xFFF4B400),
+                badgeText: 'Boletín',
+                style: ModuloCardStyle.obsidian,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const NotasScreen()),
                 ),
@@ -132,7 +140,9 @@ class EstudianteShell extends ConsumerWidget {
                 icon: Icons.fact_check_rounded,
                 label: 'Asistencia',
                 subtitle: 'Registro diario',
-                color: const Color(0xFF34C77B),
+                color: const Color(0xFF22C55E),
+                badgeText: 'Diario',
+                style: ModuloCardStyle.obsidian,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AsistenciaScreen()),
                 ),
@@ -142,15 +152,19 @@ class EstudianteShell extends ConsumerWidget {
                 label: 'Horario',
                 subtitle: 'Tus clases de hoy',
                 color: const Color(0xFF3B9CFF),
+                badgeText: 'Clases',
+                style: ModuloCardStyle.obsidian,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const HorarioScreen()),
                 ),
               ),
               ModuloCard(
-                icon: Icons.menu_book_rounded,
+                icon: Icons.auto_stories_rounded,
                 label: 'Materias',
                 subtitle: 'Cursos y temario',
                 color: const Color(0xFF00ACC1),
+                badgeText: 'Cursos',
+                style: ModuloCardStyle.obsidian,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const MateriasScreen()),
                 ),
@@ -160,6 +174,8 @@ class EstudianteShell extends ConsumerWidget {
                 label: 'Materiales',
                 subtitle: 'Recursos y archivos',
                 color: const Color(0xFFF97316),
+                badgeText: 'Recursos',
+                style: ModuloCardStyle.obsidian,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const MaterialesHubScreen()),
                 ),
@@ -207,75 +223,131 @@ class _CircleIconButton extends StatelessWidget {
   }
 }
 
-/// "Hola, [nombre] 👋" + curso/grado + avatar a la derecha. Mismo patrón
-/// visual que el _SaludoHeader de DocenteShell y PadreShell.
+/// Saludo dinámico por hora del día + "Hola, [nombre]" + chip pill de
+/// curso/grado + avatar a la derecha. Mismo patrón visual que DocenteShell y PadreShell.
 class _SaludoHeader extends StatelessWidget {
   const _SaludoHeader({required this.perfil});
 
-  final dynamic perfil; // EstudiantePerfil
+  final EstudiantePerfil perfil;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    final primerNombre = (perfil.nombres as String).split(' ').first;
-    final cursoInfo = [perfil.gradoNombre, perfil.paraleloNombre]
-        .where((e) => e != null && (e as String).isNotEmpty)
-        .join(' - ');
+    final hour = DateTime.now().hour;
+    final saludoHora = hour < 12
+        ? 'Buenos días 👋'
+        : (hour < 19 ? 'Buenas tardes 👋' : 'Buenas noches 👋');
 
-    return Row(
+    final nombreLimpio = perfil.nombres.trim();
+    final primerNombre = nombreLimpio.isNotEmpty
+        ? nombreLimpio.split(RegExp(r'\s+')).first
+        : 'Estudiante';
+    final inicial = nombreLimpio.isNotEmpty ? nombreLimpio[0].toUpperCase() : '?';
+    final fotoValida =
+        perfil.fotoUrl != null && perfil.fotoUrl!.trim().isNotEmpty;
+    final cursoInfo = [perfil.gradoNombre, perfil.paraleloNombre]
+        .where((e) => e != null && e.trim().isNotEmpty)
+        .map((e) => e!.trim())
+        .join(' - ');
+    final chipTexto = cursoInfo.isNotEmpty
+        ? cursoInfo
+        : ((perfil.nivelAcademico != null &&
+                perfil.nivelAcademico!.trim().isNotEmpty)
+            ? perfil.nivelAcademico!.trim()
+            : 'Estudiante');
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Hola, $primerNombre 👋',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
-              ),
-              const SizedBox(height: 6),
-              Row(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.school_outlined, size: 15, color: primary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      cursoInfo.isNotEmpty ? cursoInfo : 'Estudiante',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: primary,
-                      ),
+                  Text(
+                    saludoHora,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.60),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Hola, $primerNombre',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 19,
+                      height: 1.2,
+                      letterSpacing: -0.2,
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        Tooltip(
-          message: 'Mi cuenta y configuración',
-          child: InkWell(
-            borderRadius: BorderRadius.circular(30),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ConfiguracionScreen()),
             ),
-            child: CircleAvatar(
-              radius: 22,
-              backgroundColor: primary.withValues(alpha: 0.15),
-              backgroundImage: perfil.fotoUrl != null && (perfil.fotoUrl as String).isNotEmpty
-                  ? NetworkImage(perfil.fotoUrl!)
-                  : null,
-              child: perfil.fotoUrl == null || (perfil.fotoUrl as String).isEmpty
-                  ? Text(
-                      perfil.nombres.isNotEmpty ? perfil.nombres[0].toUpperCase() : '?',
-                      style: TextStyle(color: primary, fontWeight: FontWeight.w800, fontSize: 16),
-                    )
-                  : null,
+            const SizedBox(width: 12),
+            Tooltip(
+              message: 'Mi cuenta y configuración',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(30),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ConfiguracionScreen()),
+                ),
+                child: CircleAvatar(
+                  radius: 22,
+                  backgroundColor: primary.withValues(alpha: 0.15),
+                  backgroundImage:
+                      fotoValida ? NetworkImage(perfil.fotoUrl!) : null,
+                  child: !fotoValida
+                      ? Text(
+                          inicial,
+                          style: TextStyle(
+                            color: primary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 5,
+            ),
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: primary.withValues(alpha: 0.16),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.school_outlined, size: 14, color: primary),
+                const SizedBox(width: 5),
+                Text(
+                  chipTexto,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: primary,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

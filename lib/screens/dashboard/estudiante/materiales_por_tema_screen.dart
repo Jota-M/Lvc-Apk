@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'materiales_list_view.dart';
+import 'widgets/estudiante_module_ui.dart';
 
 class MaterialesPorTemaScreen extends StatelessWidget {
   const MaterialesPorTemaScreen({
@@ -15,9 +16,29 @@ class MaterialesPorTemaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SelectorHijosPalette.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: Text(temaTitulo)),
-      body: MaterialesListView(asignacionDocenteId: asignacionDocenteId, temaId: temaId),
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: temaTitulo,
+                subtitulo: 'Materiales del tema',
+                trailingIcon: Icons.folder_open_rounded,
+              ),
+              Expanded(
+                child: MaterialesListView(
+                  asignacionDocenteId: asignacionDocenteId,
+                  temaId: temaId,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

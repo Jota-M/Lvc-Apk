@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../models/horario.dart';
 import '../../../providers/horario_provider.dart';
+import 'widgets/estudiante_module_ui.dart';
 
 /// Día de la semana seleccionado en la vista de Horario.
 /// Se inicializa en null; la screen lo setea al día actual (o al primero
@@ -14,53 +14,76 @@ class HorarioScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
+    final accentText = p.isDark ? p.accent : p.accentDark;
     final horarioAsync = ref.watch(horarioProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final marca = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mi Horario')),
-      body: horarioAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error al cargar el horario: $e')),
-        data: (horario) {
-          if (horario == null || horario.grilla.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.event_busy_outlined, size: 48, color: Colors.grey),
-                    SizedBox(height: 12),
-                    Text(
-                      'El horario de tu curso todavía no fue publicado.',
-                      textAlign: TextAlign.center,
+      backgroundColor: p.bgColor,
+      body: SubtleWavesBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              PadreModuleTopBar(
+                titulo: 'Mi Horario',
+                subtitulo: 'Clases y periodos semanales',
+                actions: [
+                  IconButton(
+                    icon: Icon(Icons.refresh_rounded, color: accentText),
+                    tooltip: 'Actualizar horario',
+                    onPressed: () => ref.invalidate(horarioProvider),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: horarioAsync.when(
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: p.accent),
+                  ),
+                  error: (e, _) => RefreshIndicator(
+                    color: p.accent,
+                    onRefresh: () async => ref.invalidate(horarioProvider),
+                    child: EstudiantePullToRefreshState(
+                      icon: Icons.cloud_off_rounded,
+                      mensaje: 'No se pudo cargar el horario.\n$e',
+                      onRetry: () => ref.invalidate(horarioProvider),
                     ),
-                  ],
+                  ),
+                  data: (horario) {
+                    if (horario == null || horario.grilla.isEmpty) {
+                      return RefreshIndicator(
+                        color: p.accent,
+                        onRefresh: () async => ref.invalidate(horarioProvider),
+                        child: const EstudiantePullToRefreshState(
+                          icon: Icons.event_busy_rounded,
+                          mensaje:
+                              'El horario de tu curso todavía no fue publicado.',
+                        ),
+                      );
+                    }
+                    return _HorarioBody(horario: horario);
+                  },
                 ),
               ),
-            );
-          }
-          return _HorarioBody(horario: horario, marca: marca);
-        },
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
 class _HorarioBody extends ConsumerWidget {
-  const _HorarioBody({required this.horario, required this.marca});
+  const _HorarioBody({required this.horario});
   final HorarioEstudiante horario;
-  final Color marca;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = SelectorHijosPalette.of(context);
     final diaSeleccionado = ref.watch(_diaSeleccionadoProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hoy = DateTime.now().weekday; // 1=Lunes ... 7=Domingo
 
     if (diaSeleccionado == null) {
-      final hoy = DateTime.now().weekday; // 1=Lunes ... 7=Domingo
       final diaInicial = horario.grilla.any((d) => d.diaNumero == hoy)
           ? hoy
           : horario.grilla.first.diaNumero;
@@ -70,47 +93,82 @@ class _HorarioBody extends ConsumerWidget {
     }
 
     final diaActual = horario.grilla.firstWhere(
-          (d) => d.diaNumero == diaSeleccionado,
+      (d) => d.diaNumero == diaSeleccionado,
       orElse: () => horario.grilla.first,
     );
     final bloquesOrdenados = [...diaActual.bloques]
       ..sort((a, b) => a.bloqueNumero.compareTo(b.bloqueNumero));
 
+    final totalClasesSemanal = horario.grilla.fold<int>(
+      0,
+      (sum, d) => sum + d.bloques.where((b) => !b.esRecreo).length,
+    );
+
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: SingleChildScrollView(
+        // ── Chips resumen ───────────────────────────────────
+        SizedBox(
+          height: 44,
+          child: ListView(
             scrollDirection: Axis.horizontal,
-            child: Row(
-              children: horario.grilla.map((d) {
-                final activo = d.diaNumero == diaSeleccionado;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(_diaCorto(d.diaNombre)),
-                    selected: activo,
-                    selectedColor: marca.withValues(alpha: isDark ? 0.28 : 0.15),
-                    side: BorderSide(color: activo ? marca : Theme.of(context).dividerColor),
-                    labelStyle: TextStyle(
-                      color: activo ? marca : null,
-                      fontWeight: activo ? FontWeight.w800 : FontWeight.w500,
-                    ),
-                    onSelected: (_) => ref.read(_diaSeleccionadoProvider.notifier).state = d.diaNumero,
-                  ),
-                );
-              }).toList(),
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            children: [
+              EstudianteBadgePill(
+                label:
+                    '$totalClasesSemanal ${totalClasesSemanal == 1 ? 'clase' : 'clases'}/sem',
+                icon: Icons.schedule_rounded,
+              ),
+              const SizedBox(width: 8),
+              EstudianteBadgePill(
+                label:
+                    '${horario.grilla.length} ${horario.grilla.length == 1 ? 'día' : 'días'}',
+                icon: Icons.date_range_rounded,
+              ),
+            ],
           ),
         ),
-        const Divider(height: 1),
+
+        // ── Selector de días ────────────────────────────────
+        SizedBox(
+          height: 48,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            itemCount: horario.grilla.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final d = horario.grilla[i];
+              final activo = d.diaNumero == (diaSeleccionado ?? diaActual.diaNumero);
+              final esHoy = d.diaNumero == hoy;
+              final etiqueta =
+                  esHoy ? '${_diaCorto(d.diaNombre)} · Hoy' : _diaCorto(d.diaNombre);
+              return PadreFilterPill(
+                label: etiqueta,
+                selected: activo,
+                onTap: () => ref.read(_diaSeleccionadoProvider.notifier).state =
+                    d.diaNumero,
+              );
+            },
+          ),
+        ),
+
+        // ── Lista de bloques ────────────────────────────────
         Expanded(
-          child: bloquesOrdenados.isEmpty
-              ? const Center(child: Text('No tenés clases este día.'))
-              : ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: bloquesOrdenados.length,
-            itemBuilder: (context, i) => _BloqueCard(bloque: bloquesOrdenados[i]),
+          child: RefreshIndicator(
+            color: p.accent,
+            onRefresh: () async => ref.invalidate(horarioProvider),
+            child: bloquesOrdenados.isEmpty
+                ? const EstudiantePullToRefreshState(
+                    icon: Icons.weekend_outlined,
+                    mensaje: 'No tenés clases este día.',
+                  )
+                : ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                    itemCount: bloquesOrdenados.length,
+                    itemBuilder: (context, i) =>
+                        _BloqueCard(bloque: bloquesOrdenados[i]),
+                  ),
           ),
         ),
       ],
@@ -127,7 +185,7 @@ class _BloqueCard extends StatelessWidget {
   const _BloqueCard({required this.bloque});
   final BloqueHorario bloque;
 
-  Color _colorMateria() {
+  Color _colorMateria(Color fallback) {
     if (bloque.esRecreo) return const Color(0xFF9CA3AF);
     if (bloque.materiaColor != null) {
       try {
@@ -137,30 +195,40 @@ class _BloqueCard extends StatelessWidget {
         // color inválido, seguimos con el fallback
       }
     }
-    return const Color(0xFF3B82F6);
+    return fallback;
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = _colorMateria();
+    final p = SelectorHijosPalette.of(context);
+    final color = _colorMateria(p.accent);
 
     if (bloque.esRecreo) {
-      return Container(
+      return EstudianteSurfaceCard(
+        highlighted: true,
+        accentOverride: const Color(0xFF9CA3AF),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.2), style: BorderStyle.solid),
-        ),
+        borderRadius: 14,
         child: Row(
           children: [
-            Icon(Icons.free_breakfast_outlined, size: 18, color: color),
-            const SizedBox(width: 10),
-            Text(
-              '${_fmt(bloque.horaInicio)} – ${_fmt(bloque.horaFin)} · ${bloque.bloqueNombre}',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color),
+            const EstudianteIconBox(
+              icon: Icons.free_breakfast_rounded,
+              color: Color(0xFF9CA3AF),
+              size: 34,
+              iconSize: 18,
+              borderRadius: 10,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                '${_fmt(bloque.horaInicio)} – ${_fmt(bloque.horaFin)} · ${bloque.bloqueNombre}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: p.subtitleColor,
+                ),
+              ),
             ),
           ],
         ),
@@ -170,62 +238,114 @@ class _BloqueCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.3)),
+        color: p.cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: p.isDark
+              ? Colors.white.withValues(alpha: 0.12)
+              : color.withValues(alpha: 0.16),
+        ),
         boxShadow: [
-          BoxShadow(color: color.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: p.isDark
+                ? Colors.black.withValues(alpha: 0.32)
+                : color.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
-      child: IntrinsicHeight(
-        child: Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(
           children: [
-            Container(width: 5, decoration: BoxDecoration(color: color, borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)))),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 5,
+              child: ColoredBox(color: color),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(19, 14, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  EstudianteBadgePill(
+                    label:
+                        '${_fmt(bloque.horaInicio)} – ${_fmt(bloque.horaFin)}',
+                    icon: Icons.schedule_rounded,
+                    color: color,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    bloque.materiaNombre ?? bloque.bloqueNombre,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
+                      color: p.titleColor,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  if (bloque.docenteNombreCompleto.isNotEmpty ||
+                      bloque.aula != null) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
                       children: [
-                        Icon(Icons.schedule, size: 13, color: Colors.grey.shade500),
-                        const SizedBox(width: 5),
-                        Text(
-                          '${_fmt(bloque.horaInicio)} – ${_fmt(bloque.horaFin)}',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade600),
-                        ),
+                        if (bloque.docenteNombreCompleto.isNotEmpty)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.person_outline_rounded,
+                                size: 14,
+                                color: p.subtitleColor,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  bloque.docenteNombreCompleto,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.2,
+                                    color: p.subtitleColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (bloque.aula != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.room_outlined,
+                                size: 14,
+                                color: p.subtitleColor,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  bloque.aula!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.2,
+                                    color: p.subtitleColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      bloque.materiaNombre ?? bloque.bloqueNombre,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
-                    ),
-                    if (bloque.docenteNombreCompleto.isNotEmpty || bloque.aula != null) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          if (bloque.docenteNombreCompleto.isNotEmpty) ...[
-                            Icon(Icons.person_outline, size: 14, color: Colors.grey.shade500),
-                            const SizedBox(width: 4),
-                            Text(
-                              bloque.docenteNombreCompleto,
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                            ),
-                          ],
-                          if (bloque.docenteNombreCompleto.isNotEmpty && bloque.aula != null)
-                            const SizedBox(width: 12),
-                          if (bloque.aula != null) ...[
-                            Icon(Icons.room_outlined, size: 14, color: Colors.grey.shade500),
-                            const SizedBox(width: 4),
-                            Text(bloque.aula!, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-                          ],
-                        ],
-                      ),
-                    ],
                   ],
-                ),
+                ],
               ),
             ),
           ],
