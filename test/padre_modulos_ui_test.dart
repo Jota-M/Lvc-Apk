@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lvc_platform/core/theme/app_theme.dart';
+import 'package:lvc_platform/models/boletin_item.dart';
 import 'package:lvc_platform/models/cuota_transporte.dart';
 import 'package:lvc_platform/models/hijo.dart';
 import 'package:lvc_platform/models/hijo_transporte.dart';
@@ -417,7 +418,66 @@ void main() {
     });
   }
 
-  testWidgets('AlertasScreen renders empty state cleanly', (tester) async {
+    testWidgets('NotasScreen Ver en detalle muestra prácticas en curso', (tester) async {
+      configurarPantalla(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            hijosProvider.overrideWith((ref) async => [hijoDemo]),
+            libretaHijoProvider.overrideWith((ref, id) async => libretaDemo),
+            periodosEvaluacionHijoProvider
+                .overrideWith((ref, id) async => periodosDemo),
+            boletinDetalleHijoProvider.overrideWith(
+              (ref, params) async => [
+                BoletinItem(
+                  materiaNombre: 'Religión',
+                  materiaCodigo: 'REL',
+                  notaHacer: 88.9,
+                  notaFinal: null,
+                  notaMinima: 51,
+                  aprobado: false,
+                  estadoPeriodo: 'en_curso',
+                ),
+              ],
+            ),
+            calificacionesDetalleHijoProvider.overrideWith(
+              (ref, params) async => const [
+                CalificacionEvaluacionPadre(
+                  evaluacionId: 77,
+                  matriculaId: 159,
+                  puntajeObtenido: 40,
+                  puntajeMaximo: 45,
+                  evaluacionNombre: 'Práctica de Religión',
+                  evaluacionTipo: 'practica',
+                  dimensionNombre: 'Hacer',
+                  dimensionCodigo: 'HAC',
+                  materiaCodigo: 'REL',
+                  materiaNombre: 'Religión',
+                  visibleParaPadres: true,
+                ),
+              ],
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: NotasScreen(hijo: hijoDemo),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ver en detalle'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Religión'), findsOneWidget);
+      await tester.tap(find.text('Religión'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Práctica de Religión'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('AlertasScreen renders empty state cleanly', (tester) async {
     configurarPantalla(tester);
     await tester.pumpWidget(
       ProviderScope(

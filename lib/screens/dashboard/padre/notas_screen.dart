@@ -110,6 +110,7 @@ class _NotasScreenState extends ConsumerState<NotasScreen> {
         ref.read(periodoSeleccionadoHijoProvider(_hijoActivo.estudianteId));
     if (periodoId != null) {
       ref.invalidate(boletinHijoProvider((matriculaId, periodoId)));
+      ref.invalidate(boletinDetalleHijoProvider((matriculaId, periodoId)));
       ref.invalidate(
         calificacionesDetalleHijoProvider((matriculaId, periodoId)),
       );
@@ -623,8 +624,9 @@ class _BoletinCuantitativoDetalle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final boletinAsync =
-        ref.watch(boletinHijoProvider((matriculaId, periodoEvaluacionId)));
+    final boletinAsync = ref.watch(
+      boletinDetalleHijoProvider((matriculaId, periodoEvaluacionId)),
+    );
 
     return boletinAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
