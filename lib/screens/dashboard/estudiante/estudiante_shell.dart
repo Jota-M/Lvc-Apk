@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../models/estudiante_perfil.dart';
+import '../../../providers/alertas_badge_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/estudiante_provider.dart';
 import '../../../widgets/carrusel_colegio.dart';
 import '../../../widgets/confirmar_logout_dialog.dart';
 import '../../../widgets/institucion_header.dart';
 import '../../../widgets/modulo_card.dart';
+import '../../../widgets/notificacion_campana.dart';
 import '../configuracion_screen.dart';
+import '../padre/alertas_screen.dart';
 import 'notas_screen.dart';
 import 'asistencia_screen.dart';
 import 'horario_screen.dart';
@@ -40,16 +43,11 @@ class EstudianteShell extends ConsumerWidget {
                 titleSpacing: 12,
                 title: const InstitucionHeader(),
                 actions: [
+                  const NotificacionCampana(),
+                  const SizedBox(width: 6),
                   _CircleIconButton(
                     icon: themeMode == ThemeMode.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                     onTap: () => ref.read(themeModeProvider.notifier).toggle(),
-                  ),
-                  const SizedBox(width: 6),
-                  _CircleIconButton(
-                    icon: Icons.manage_accounts_outlined,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ConfiguracionScreen()),
-                    ),
                   ),
                   const SizedBox(width: 6),
                   _CircleIconButton(
@@ -181,6 +179,20 @@ class EstudianteShell extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cardWidth = (constraints.maxWidth - 10) / 2;
+              final cardHeight = cardWidth / 1.45;
+              return Center(
+                child: SizedBox(
+                  width: cardWidth,
+                  height: cardHeight,
+                  child: const _AvisosModuloCard(),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 20),
           Center(
@@ -362,5 +374,38 @@ class _PerfilNoDisponible extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Text('No se pudo cargar tu perfil de estudiante.');
+  }
+}
+
+/// Card de "Avisos" en el grid de módulos — mismo estilo que en PadreShell
+/// y DocenteShell. El contador viene de alertasBadgeProvider.
+class _AvisosModuloCard extends ConsumerWidget {
+  const _AvisosModuloCard();
+
+  static const _color = Color(0xFFFF6B6B);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final badge = ref.watch(alertasBadgeProvider);
+    final hayNuevos = badge.total > 0;
+
+    return ModuloCard(
+      icon: hayNuevos
+          ? Icons.notifications_active_rounded
+          : Icons.campaign_rounded,
+      label: 'Avisos',
+      subtitle: 'Comunicados del colegio',
+      color: _color,
+      badgeText: hayNuevos
+          ? '${badge.total} ${badge.total == 1 ? 'nuevo' : 'nuevos'}'
+          : 'Al día',
+      badgeColor: hayNuevos
+          ? const Color(0xFFDC2626)
+          : const Color(0xFF16A34A),
+      style: ModuloCardStyle.obsidian,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const AlertasScreen()),
+      ),
+    );
   }
 }

@@ -12,6 +12,7 @@ import 'package:lvc_platform/models/materia_resumen.dart';
 import 'package:lvc_platform/models/materiales.dart';
 import 'package:lvc_platform/models/periodo_evaluacion.dart';
 import 'package:lvc_platform/models/tarea.dart';
+import 'package:lvc_platform/providers/alertas_badge_provider.dart';
 import 'package:lvc_platform/providers/asistencia_provider.dart';
 import 'package:lvc_platform/providers/estudiante_provider.dart';
 import 'package:lvc_platform/providers/galeria_provider.dart';
@@ -29,6 +30,15 @@ import 'package:lvc_platform/screens/dashboard/estudiante/notas_screen.dart';
 import 'package:lvc_platform/screens/dashboard/estudiante/tareas_screen.dart';
 import 'package:lvc_platform/screens/dashboard/estudiante/widgets/estudiante_module_ui.dart';
 import 'package:lvc_platform/widgets/modulo_card.dart';
+import 'package:lvc_platform/widgets/notificacion_campana.dart';
+
+class _FakeAlertasBadgeNotifier extends AlertasBadgeNotifier {
+  @override
+  AlertasBadgeState build() => const AlertasBadgeState(noLeidasInstitucional: 2);
+
+  @override
+  Future<void> refrescar() async {}
+}
 
 void main() {
   final perfilDemo = EstudiantePerfil(
@@ -406,14 +416,37 @@ void main() {
         overrides: [
           estudiantePerfilProvider.overrideWith((_) async => perfilDemo),
           galeriaVigentesProvider.overrideWith((_) async => const <FotoGaleria>[]),
+          alertasBadgeProvider.overrideWith(_FakeAlertasBadgeNotifier.new),
         ],
       );
 
+      expect(find.byType(NotificacionCampana), findsOneWidget);
       expect(find.text('Hola, Mateo'), findsOneWidget);
       expect(find.text('3ro Secundaria - A'), findsOneWidget);
-      final cards = tester.widgetList<ModuloCard>(find.byType(ModuloCard)).toList();
-      expect(cards.length, 6);
-      expect(cards.every((c) => c.style == ModuloCardStyle.obsidian), isTrue);
+      final gridCards =
+          tester.widgetList<ModuloCard>(find.byType(ModuloCard)).toList();
+      expect(gridCards.length, greaterThanOrEqualTo(6));
+      expect(gridCards.every((c) => c.style == ModuloCardStyle.obsidian), isTrue);
+
+      await tester.scrollUntilVisible(
+        find.text('Avisos'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Avisos'), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text('Avisos'),
+          matching: find.byType(Center),
+        ),
+        findsWidgets,
+      );
+      final allCards =
+          tester.widgetList<ModuloCard>(find.byType(ModuloCard)).toList();
+      expect(allCards.length, 7);
+      expect(allCards.every((c) => c.style == ModuloCardStyle.obsidian), isTrue);
       expect(tester.takeException(), isNull);
     });
 
@@ -538,9 +571,25 @@ void main() {
           estudiantePerfilProvider.overrideWith((_) async => perfilDemo),
           libretaEstudianteProvider.overrideWith((_) async => libretaDemo),
           periodosEvaluacionProvider.overrideWith((_) async => periodosDemo),
-          boletinProvider.overrideWith((_) async => boletinDemo),
-          calificacionesDetalleEstudianteProvider(1)
-              .overrideWith((_) async => const <CalificacionEvaluacionPadre>[]),
+          boletinDetalleEstudianteProvider(1)
+              .overrideWith((_) async => boletinDemo),
+          calificacionesDetalleEstudianteProvider(1).overrideWith(
+            (_) async => const <CalificacionEvaluacionPadre>[
+              CalificacionEvaluacionPadre(
+                evaluacionId: 501,
+                matriculaId: 50,
+                puntajeObtenido: 40,
+                puntajeMaximo: 45,
+                evaluacionNombre: 'Práctica en curso',
+                evaluacionTipo: 'practica',
+                dimensionNombre: 'Hacer',
+                dimensionCodigo: 'HAC',
+                materiaCodigo: 'MAT',
+                materiaNombre: 'Matemáticas',
+                visibleParaPadres: true,
+              ),
+            ],
+          ),
         ],
       );
 
@@ -559,6 +608,10 @@ void main() {
       expect(find.text('PROMEDIO'), findsOneWidget);
       expect(find.text('1er Trimestre'), findsOneWidget);
       expect(find.text('Matemáticas'), findsOneWidget);
+
+      await tester.tap(find.text('Matemáticas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Práctica en curso'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

@@ -33,6 +33,8 @@ class _NotasScreenState extends ConsumerState<NotasScreen> {
     ref.invalidate(boletinProvider);
     final periodoId = ref.read(periodoSeleccionadoProvider);
     if (periodoId != null) {
+      ref.invalidate(notasPorMateriaTrimestreProvider(periodoId));
+      ref.invalidate(boletinDetalleEstudianteProvider(periodoId));
       ref.invalidate(calificacionesDetalleEstudianteProvider(periodoId));
     }
   }
@@ -344,7 +346,8 @@ class _BoletinDetalleEstudiante extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = SelectorHijosPalette.of(context);
-    final boletinAsync = ref.watch(boletinProvider);
+    final boletinAsync =
+        ref.watch(boletinDetalleEstudianteProvider(periodoEvaluacionId));
     final califsAsync =
         ref.watch(calificacionesDetalleEstudianteProvider(periodoEvaluacionId));
 
@@ -353,7 +356,13 @@ class _BoletinDetalleEstudiante extends ConsumerWidget {
       error: (e, _) => EstudiantePullToRefreshState(
         icon: Icons.cloud_off_rounded,
         mensaje: 'Error al cargar las notas.\n$e',
-        onRetry: () => ref.invalidate(boletinProvider),
+        onRetry: () {
+          ref.invalidate(notasPorMateriaTrimestreProvider(periodoEvaluacionId));
+          ref.invalidate(boletinDetalleEstudianteProvider(periodoEvaluacionId));
+          ref.invalidate(
+            calificacionesDetalleEstudianteProvider(periodoEvaluacionId),
+          );
+        },
       ),
       data: (boletin) => BoletinDetallePadreView(
         boletin: boletin,
